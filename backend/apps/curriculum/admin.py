@@ -18,11 +18,6 @@ class LexemeGlossInline(admin.TabularInline):
     extra = 0
 
 
-class UnitTextInline(admin.TabularInline):
-    model = models.UnitText
-    extra = 0
-
-
 @admin.register(models.Language)
 class LanguageAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "direction", "is_active")
@@ -67,12 +62,3 @@ class LexemeAdmin(admin.ModelAdmin):
     list_select_related = ("level",)
     search_fields = ("lemma",)
     inlines = (LexemeGlossInline,)
-
-
-@admin.register(models.Unit)
-class UnitAdmin(admin.ModelAdmin):
-    list_display = ("title", "level", "order", "is_published")
-    list_filter = ("level",)
-    list_select_related = ("level",)
-    readonly_fields = ("public_id",)
-    inlines = (UnitTextInline,)

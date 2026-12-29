@@ -21,6 +21,12 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.core",
     "apps.curriculum",
+    "apps.content",
+    "apps.assessment",
+    "apps.audio",
+    "apps.pipeline",
+    "apps.publishing",
+    "apps.remote_config",
     "apps.api",
 ]
 

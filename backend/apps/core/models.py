@@ -20,3 +20,12 @@ class PublicModel(TimeStampedModel):
 
     class Meta:
         abstract = True
+
+
+class ReviewedModel(TimeStampedModel):
+    """Produced text that a person may correct. Producing it again keeps the corrected ones."""
+
+    is_edited = models.BooleanField("elle düzeltildi", default=False)
+
+    class Meta:
+        abstract = True

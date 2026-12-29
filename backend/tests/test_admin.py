@@ -2,24 +2,49 @@
 
 import pytest
 from django.contrib import admin
+from django.contrib.auth.models import Group
 from django.urls import reverse
 
-from apps.curriculum.services import seed_curriculum
+from apps.audio.tests.factories import make_voice
+from apps.content.models import Story
+from apps.content.tests.factories import make_story
+from apps.curriculum.models import GrammarTopic, Lexeme
+from apps.pipeline.models import Job, LlmCall, StepRun
+from apps.publishing.tests.factories import make_course, make_release
+from apps.remote_config.models import ConfigEntry
+from apps.remote_config.services import seed_remote_config
 
 MODELS = sorted(admin.site._registry, key=lambda model: model._meta.label)
 
 
+@pytest.fixture
+def records():
+    """At least one record of every model in the panel."""
+    seed_remote_config()
+    Group.objects.create(name="Editors")
+    story = make_story("The bus stops.")
+    Lexeme.objects.create(language=story.language, lemma="bus", pos="NOUN")
+    GrammarTopic.objects.create(
+        language=story.language, code="present", title="Present", intro_level=story.unit.level, order=1
+    )
+    make_voice(language=story.language)
+    make_release(make_course(), 1)
+    job = Job.objects.create(kind=Job.Kind.PRODUCE_STORY, story=story)
+    StepRun.objects.create(job=job, step="write")
+    LlmCall.objects.create(job=job, purpose="story", provider="fake", model="fake", request={"text": "ğ"})
+    return story
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("model", MODELS, ids=lambda model: model._meta.label)
-def test_the_list_and_the_forms_of_a_model_open(admin_client, model):
-    seed_curriculum()
+def test_the_list_and_the_forms_of_a_model_open(admin_client, records, model):
     name = f"admin:{model._meta.app_label}_{model._meta.model_name}"
     assert admin_client.get(reverse(f"{name}_changelist")).status_code == 200
     if admin.site._registry[model].has_add_permission(admin_client.get("/").wsgi_request):
         assert admin_client.get(reverse(f"{name}_add")).status_code == 200
     record = model._default_manager.first()
-    if record:
-        assert admin_client.get(reverse(f"{name}_change", args=[record.pk])).status_code == 200
+    assert record, "Add one to the `records` fixture."
+    assert admin_client.get(reverse(f"{name}_change", args=[record.pk])).status_code == 200
 
 
 @pytest.mark.django_db
@@ -27,3 +52,30 @@ def test_the_panel_needs_a_login(client):
     response = client.get(reverse("admin:index"))
     assert response.status_code == 302
     assert "/login/" in response.url
+
+
+@pytest.mark.django_db
+def test_the_status_of_a_story_cannot_be_typed_in(admin_client, records):
+    page = reverse("admin:content_story_change", args=[records.pk])
+    form = {"unit": records.unit_id, "order": 1, "title": "New title", "status": "published"}
+    form |= {"texts-TOTAL_FORMS": 0, "texts-INITIAL_FORMS": 0}
+    assert admin_client.post(page, form).status_code == 302
+    story = Story.objects.get(pk=records.pk)
+    assert (story.title, story.status) == ("New title", "draft")
+
+
+@pytest.mark.django_db
+def test_a_wrong_setting_is_refused_with_a_reason(admin_client, records):
+    entry = ConfigEntry.objects.get(key="review_daily_limit")
+    page = reverse("admin:remote_config_configentry_change", args=[entry.pk])
+    response = admin_client.post(page, {"value": '"many"', "is_public": "on"})
+    assert "Bu ayarın değeri tam sayı olmalı." in response.content.decode()
+    entry.refresh_from_db()
+    assert entry.value == 30
+
+
+@pytest.mark.django_db
+def test_the_unit_list_counts_its_stories(admin_client, records):
+    make_story(unit=records.unit, order=2)
+    page = admin_client.get(reverse("admin:curriculum_unit_changelist"))
+    assert page.context["cl"].queryset.get(pk=records.unit_id).story_count == 2

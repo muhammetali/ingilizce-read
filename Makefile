@@ -4,11 +4,12 @@ DART := fvm dart
 DART_PACKAGES := packages/design_system packages/reader spike/reader_app
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
-WEB_RUN := $(COMPOSE) run --rm -T web
+# --build: a changed uv.lock reaches the container without anyone having to remember it.
+WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -17,6 +18,7 @@ setup: env ## First run: .env, images, database
 	$(COMPOSE) build
 	$(MAKE) migrate
 	$(MAKE) seed-curriculum
+	$(MAKE) seed-config
 	@echo "Ready. Start it with 'make up'; create an admin user with 'make admin'."
 
 env:
@@ -40,6 +42,9 @@ migrate: database ## Apply the database migrations
 seed-curriculum: database ## Add the missing languages, levels and grammar topics
 	$(WEB_RUN) python manage.py seed_curriculum
 
+seed-config: database ## Add the missing settings of the app
+	$(WEB_RUN) python manage.py seed_remote_config
+
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations
 
@@ -59,7 +64,7 @@ format: database ## Format the backend code
 	$(WEB_RUN) sh -c "ruff format . && ruff check --fix . && ruff format ."
 
 test: database ## Tests of the backend
-	$(WEB_RUN) pytest -q
+	$(WEB_RUN) pytest -q -n 4
 
 tools-test: database ## Tests of the scripts in tools/
 	$(COMPOSE) run --rm -T --no-deps -v "$(CURDIR):/repo:ro" -w /repo web pytest -q -p no:django -p no:cacheprovider tools
