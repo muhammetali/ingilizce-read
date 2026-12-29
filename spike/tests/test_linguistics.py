@@ -5,7 +5,7 @@ import pytest
 
 from pipeline.base_layer import build_base_layer
 from pipeline.linguistics import Parsed, analyze, lemma_and_pos, lexeme_key, load_parser
-from pipeline.tokenize import tokenize
+from language.tokenize import tokenize
 
 STORY = json.loads((Path(__file__).parent.parent / "stories" / "wrong-bus" / "story.json").read_text(encoding="utf-8"))
 

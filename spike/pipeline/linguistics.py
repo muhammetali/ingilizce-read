@@ -1,6 +1,6 @@
 """Lemma and part of speech for our words.
 
-spaCy only informs: word boundaries stay the ones from `pipeline.tokenize`.
+spaCy only informs: word boundaries stay the ones from `language.tokenize`.
 Each of our words takes the values of the first spaCy token overlapping it.
 """
 

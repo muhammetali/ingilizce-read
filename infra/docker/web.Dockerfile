@@ -19,6 +19,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 
 FROM base AS dev
+# Encodes the sounds of the stories.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 RUN uv sync --locked
 USER app
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]

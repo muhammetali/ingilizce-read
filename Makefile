@@ -9,10 +9,12 @@ COMPOSE := docker compose
 WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
-SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
+# The trial scripts use the word and sentence boundaries of the backend.
+SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" -v "$(CURDIR)/backend/apps/pipeline/language:/shared/language:ro" \
+	-e PYTHONPATH=/shared litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -47,6 +49,9 @@ seed-curriculum: database ## Add the missing languages, levels and grammar topic
 
 seed-config: database ## Add the missing settings of the app
 	$(WEB_RUN) python manage.py seed_remote_config
+
+demo-content: database ## Produce and publish two example stories without a network or a key
+	$(WEB_RUN) python manage.py make_demo_content
 
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations

@@ -2,9 +2,9 @@
 
 import json
 
-from pipeline.sentences import split_sentences
-from pipeline.text import normalize_text
-from pipeline.tokenize import tokenize
+from language.sentences import split_sentences
+from language.text import normalize_text
+from language.tokenize import tokenize
 
 SCHEMA_VERSION = 1
 

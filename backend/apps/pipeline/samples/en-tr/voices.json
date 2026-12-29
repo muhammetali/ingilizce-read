@@ -1,0 +1,4 @@
+[
+  {"code": "demo-1", "display_name": "Deneme sesi 1", "accent": "en-US", "gender": "female", "provider_voice": "hum-1", "is_default": true},
+  {"code": "demo-2", "display_name": "Deneme sesi 2", "accent": "en-US", "gender": "male", "provider_voice": "hum-2", "is_default": false}
+]

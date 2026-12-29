@@ -1,0 +1,88 @@
+"""Providers without a network or a key. The same request always gets the same answer.
+
+The stories come from `samples/`, written by hand; the voice hums one tone for every word.
+"""
+
+import json
+import math
+from array import array
+from collections.abc import Sequence
+from functools import cache
+
+from pydantic import BaseModel
+
+from apps.audio.models import Voice
+from apps.pipeline.language.tokenize import tokenize
+from apps.pipeline.models import LlmCall
+from apps.pipeline.samples import Sample, load_samples
+from apps.pipeline.sound import to_wav
+
+from .base import EngineWord, LlmResult, ProviderRejected, SynthesisResult, WordForm
+
+SAMPLE_RATE = 24_000
+WORD_MS = 240
+PAUSE_MS = 60
+EDGE_MS = 100
+_LOUDNESS = 3000  # of 32767
+_FADE_MS = 10
+
+
+class FakeLlm:
+    def generate[T: BaseModel](self, *, system: str, user: str, schema: type[T], purpose: str) -> LlmResult[T]:
+        sample = _sample_in(user)
+        answers = {LlmCall.Purpose.STORY: sample.story, LlmCall.Purpose.ANNOTATION: sample.annotation}
+        if purpose not in answers:
+            raise ProviderRejected(f"The fake model has no answer for {purpose!r}.")
+        return LlmResult(schema.model_validate(answers[purpose]), stop_reason="end_turn")
+
+
+class FakeAnalyzer:
+    def analyze(self, sentence: str, words: Sequence[str]) -> list[WordForm]:
+        for sample in load_samples():
+            for known, forms in sample.words:
+                if known == sentence and len(forms) == len(words):
+                    return [WordForm(lemma, pos) for lemma, pos in forms]
+        raise ProviderRejected("The fake analyzer knows the sentences of the samples only.")
+
+
+class FakeTts:
+    def synthesize(self, text: str, voice: Voice) -> SynthesisResult:
+        words, time = [], EDGE_MS
+        for token in tokenize(text, voice.language.code):
+            words.append(EngineWord(token.text, time, time + WORD_MS))
+            time += WORD_MS + PAUSE_MS
+        if not words:
+            raise ProviderRejected("There is no word to speak.")
+        silence = array("h", bytes(2 * _samples(PAUSE_MS)))
+        edge = array("h", bytes(2 * _samples(EDGE_MS)))
+        sound = edge[:]
+        for _ in words:
+            sound += _tone(voice.provider_voice) + silence
+        sound += edge
+        return SynthesisResult(to_wav(sound.tobytes(), SAMPLE_RATE), words)
+
+
+def _sample_in(request: str) -> Sample:
+    """The sample the request is about: it names the note on the story or holds its text."""
+    for sample in load_samples():
+        if any(json.dumps(text, ensure_ascii=False)[1:-1] in request for text in (sample.brief, sample.words[0][0])):
+            return sample
+    raise ProviderRejected("The fake model knows the stories of the samples only.")
+
+
+def _samples(milliseconds: int) -> int:
+    return milliseconds * SAMPLE_RATE // 1000
+
+
+@cache
+def _tone(name: str) -> array:
+    """The hum of a voice: every voice has its own pitch, without a click at its ends."""
+    pitch = 220 + 40 * (sum(name.encode()) % 6)
+    count, fade = _samples(WORD_MS), _samples(_FADE_MS)
+    return array(
+        "h",
+        (
+            round(_LOUDNESS * min(1, i / fade, (count - i) / fade) * math.sin(2 * math.pi * pitch * i / SAMPLE_RATE))
+            for i in range(count)
+        ),
+    )

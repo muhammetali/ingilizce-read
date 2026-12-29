@@ -3,8 +3,9 @@
 Annotation, audio timings and tap handling all refer to the indexes produced here.
 """
 
-import re
 from dataclasses import dataclass
+
+from .rules import rules_of
 
 
 @dataclass(frozen=True)
@@ -15,19 +16,8 @@ class TokenSpan:
     text: str
 
 
-# A number with inner separators ("8:30", "2.5"), or a run of letters and digits
-# that may be joined by apostrophes or hyphens ("don't", "well-known").
-_ENGLISH_WORD = re.compile(r"\d+(?:[.,:]\d+)+|[^\W_]+(?:['\-][^\W_]+)*")
-
-_WORD_PATTERNS = {"en": _ENGLISH_WORD}
-
-
 def tokenize(text: str, language_code: str) -> list[TokenSpan]:
-    try:
-        pattern = _WORD_PATTERNS[language_code]
-    except KeyError:
-        raise ValueError(f"no tokenizer registered for language {language_code!r}") from None
     return [
         TokenSpan(index, match.start(), match.end(), match.group())
-        for index, match in enumerate(pattern.finditer(text))
+        for index, match in enumerate(rules_of(language_code).word.finditer(text))
     ]

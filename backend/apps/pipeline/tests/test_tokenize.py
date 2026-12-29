@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.tokenize import tokenize
+from apps.pipeline.language.tokenize import tokenize
 
 
 @pytest.mark.parametrize(
@@ -26,5 +26,5 @@ def test_words(text, words):
 
 
 def test_unknown_language_is_an_error():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="no word and sentence rules"):
         tokenize("Merhaba", "xx")

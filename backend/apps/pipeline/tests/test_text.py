@@ -2,7 +2,7 @@ import unicodedata
 
 import pytest
 
-from pipeline.text import normalize_text
+from apps.pipeline.language.text import normalize_text
 
 
 def test_curly_marks_become_plain():
@@ -20,5 +20,5 @@ def test_text_is_stored_in_nfc():
 
 
 def test_characters_outside_the_bmp_are_rejected():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="outside the Basic Multilingual Plane"):
         normalize_text("Nice bus \U0001f68c")

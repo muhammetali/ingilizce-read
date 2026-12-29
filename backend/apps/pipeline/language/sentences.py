@@ -5,22 +5,13 @@ Joining the result with single spaces always gives back the paragraph.
 
 import re
 
-from pipeline.tokenize import tokenize
+from .rules import rules_of
+from .tokenize import tokenize
 
 MIN_SENTENCE_WORDS = 3
 
 _TERMINATOR = re.compile(r"[.!?]+[\"']?(?=\s|$)")
 
-_ABBREVIATIONS = {"en": {"Mr", "Mrs", "Ms", "Dr"}}
-
-# A quote followed by "... Mia asks." stays one unit even though "Mia" is capitalized.
-_REPORTING_VERBS = {
-    "en": {
-        "says", "said", "asks", "asked", "shouts", "shouted", "answers", "answered",
-        "replies", "replied", "whispers", "whispered", "cries", "cried", "calls",
-        "called", "thinks", "thought", "adds", "added", "yells", "yelled",
-    }
-}
 _REPORTING_WINDOW = 3
 
 
@@ -49,14 +40,14 @@ def _ends_abbreviation(paragraph: str, match: re.Match, language_code: str) -> b
     if not match.group().startswith("."):
         return False
     word = re.search(r"\w+$", paragraph[: match.start()])
-    return bool(word) and word.group() in _ABBREVIATIONS.get(language_code, set())
+    return bool(word) and word.group() in rules_of(language_code).abbreviations
 
 
 def _reports_quote(terminator: str, rest: str, language_code: str) -> bool:
     if not terminator.endswith(('"', "'")):
         return False
     opening_words = re.findall(r"[^\W_]+", rest)[:_REPORTING_WINDOW]
-    verbs = _REPORTING_VERBS.get(language_code, set())
+    verbs = rules_of(language_code).reporting_verbs
     return any(word.lower() in verbs for word in opening_words)
 
 

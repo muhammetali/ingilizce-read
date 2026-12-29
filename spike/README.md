@@ -19,11 +19,13 @@ shasum -a 256 kokoro-v1.0.onnx voices-v1.0.bin
 # bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin
 cd ..
 docker build -t litline-spike .
-docker run --rm -v "$PWD:/spike" litline-spike python -m pytest -q -p no:cacheprovider
-docker run --rm -v "$PWD:/spike" litline-spike python build_content.py  # stories/ -> out/<ad>/base.json, support-tr.json
-docker run --rm -v "$PWD:/spike" litline-spike python narrate.py        # her ses: m4a, zamanlar, sync.html
-docker run --rm -v "$PWD:/spike" litline-spike python record_words.py  # her ses: kelimelerin tek tek kayıtları
-docker run --rm -v "$PWD:/spike" litline-spike python tts_listen.py    # ses karşılaştırma sayfası
+# Kelime ve cümle bölme kuralları backend'dedir; betikler oradan okur.
+run() { docker run --rm -v "$PWD:/spike" -v "$PWD/../backend/apps/pipeline/language:/shared/language:ro" -e PYTHONPATH=/shared litline-spike python "$@"; }
+run -m pytest -q -p no:cacheprovider
+run build_content.py  # stories/ -> out/<ad>/base.json, support-tr.json
+run narrate.py        # her ses: m4a, zamanlar, sync.html
+run record_words.py  # her ses: kelimelerin tek tek kayıtları
+run tts_listen.py    # ses karşılaştırma sayfası
 ```
 
 Hikâyeler `stories/<ad>/` altındadır: `story.json` (metin) ve `annotation.json` (Türkçe açıklamalar). Sonuçlar `out/<ad>/` altındadır: `base.json`, `support-tr.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `words-<ses>.m4a`, `words-<ses>.json`, `sync.html`. Ses karşılaştırma sayfası `out/listen/index.html`.

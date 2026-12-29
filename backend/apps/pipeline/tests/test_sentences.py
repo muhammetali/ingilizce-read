@@ -1,6 +1,6 @@
 import pytest
 
-from pipeline.sentences import split_sentences
+from apps.pipeline.language.sentences import split_sentences
 
 
 def split(paragraph, max_words=10):
