@@ -4,7 +4,7 @@ import '../colors.dart';
 
 /// The name with its highlighter stroke, the same drawing as on the launch screen.
 ///
-/// The images come from tool/brand/make.sh.
+/// The images come from tools/brand/make.sh.
 class Wordmark extends StatelessWidget {
   const Wordmark({super.key});
 

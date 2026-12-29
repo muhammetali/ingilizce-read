@@ -24,10 +24,14 @@ GoogleService-Info.plist
 *service-account*.json
 *credentials*.json
 .claude/settings.local.json
+mobile/env/*.json
+!mobile/env/example.json
 
 # Üretilen içerik ve yerel veri (dosya deposunda durur, depoda değil)
 media/
 data/
+backups/
+mobile/assets/seed/
 *.sqlite3
 *.dump
 

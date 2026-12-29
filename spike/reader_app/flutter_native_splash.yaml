@@ -1,4 +1,4 @@
-# Read by `dart run flutter_native_splash:create` (tool/brand/make.sh runs it).
+# Read by `dart run flutter_native_splash:create` (tools/brand/make.sh runs it).
 # The background is the paper of the white and night themes.
 flutter_native_splash:
   color: "#FBFBF8"

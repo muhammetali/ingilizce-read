@@ -66,5 +66,5 @@ python3 measure.py iphone <udid>
 Çizimler `packages/design_system/brand/` altındadır. Simgeler, açılış ekranı ve uygulama içi yazı onlardan üretilir; elle düzenlenmez. Depo kökünden:
 
 ```sh
-tool/brand/make.sh spike/reader_app   # Docker ve FVM gerekir
+tools/brand/make.sh spike/reader_app   # Docker ve FVM gerekir
 ```

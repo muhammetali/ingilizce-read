@@ -1,5 +1,5 @@
-# Read by `dart run flutter_launcher_icons` (tool/brand/make.sh runs it).
-# The images are drawn by tool/brand/make_brand.py.
+# Read by `dart run flutter_launcher_icons` (tools/brand/make.sh runs it).
+# The images are drawn by tools/brand/make_brand.py.
 flutter_launcher_icons:
   android: true
   ios: true
