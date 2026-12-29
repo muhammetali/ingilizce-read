@@ -1,7 +1,7 @@
 # Every command of the project. `make -j4 check` runs the independent parts side by side.
 FLUTTER := fvm flutter
 DART := fvm dart
-DART_PACKAGES := packages/design_system packages/reader spike/reader_app
+DART_PACKAGES := packages/api_client packages/design_system packages/reader spike/reader_app
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
 # --build: a changed uv.lock reaches the container without anyone having to remember it.
@@ -9,7 +9,7 @@ WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -63,12 +63,18 @@ lint: database ## Lint and format check of the backend
 format: database ## Format the backend code
 	$(WEB_RUN) sh -c "ruff format . && ruff check --fix . && ruff format ."
 
-gen: database ## Write the generated files: contracts/openapi.json
+gen: database mobile-get ## Write the generated files: contracts/openapi.json and the classes of packages/api_client
 	$(WEB_RUN) python manage.py export_openapi > contracts/openapi.json.new
 	mv contracts/openapi.json.new contracts/openapi.json
+	cd packages/api_client && $(DART) run swagger_parser -f swagger_parser.yaml
 
-gen-check: database ## The generated files are the ones the code gives now
+gen-check: contract-check client-check ## The generated files are the ones the code gives now
+
+contract-check: database
 	$(WEB_RUN) python manage.py export_openapi | diff -u contracts/openapi.json - || { echo "Run 'make gen'."; exit 1; }
+
+client-check: mobile-get
+	cd packages/api_client && $(DART) run swagger_parser --check -f swagger_parser.yaml || { echo "Run 'make gen'."; exit 1; }
 
 test: database ## Tests of the backend
 	$(WEB_RUN) pytest -q -n 4

@@ -5,6 +5,7 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - packages/api_client
   - packages/design_system
   - packages/reader
   - spike/reader_app

@@ -29,6 +29,7 @@ services:
       APP_VERSION: ${APP_VERSION}
     volumes:
       - ./backend:/app
+      - ./contracts:/contracts:ro
       - work:/data/work
       - publish:/data/publish
     depends_on:

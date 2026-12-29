@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "story_id": "6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11",
+  "language": "tr",
+  "base_hash": "e7729b445e9ff30c",
+  "title": "Yanlış otobüs",
+  "sentences": [
+    {
+      "index": 0,
+      "translation": "Deniz otobüse biner.",
+      "note": null,
+      "tokens": [
+        {
+          "index": 0,
+          "gloss": "Deniz (özel ad)",
+          "note": null
+        },
+        {
+          "index": 1,
+          "gloss": "biner",
+          "note": "get on: binmek"
+        },
+        {
+          "index": 2,
+          "gloss": "-e, üzerine",
+          "note": null
+        },
+        {
+          "index": 3,
+          "gloss": "belirli bir şeyi gösterir",
+          "note": null
+        },
+        {
+          "index": 4,
+          "gloss": "otobüs",
+          "note": null
+        }
+      ],
+      "chunks": [
+        {
+          "index": 0,
+          "gloss": "(taşıta) binmek",
+          "note": null
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "translation": "Deniz, \"Bu benim otobüsüm değil!\" der.",
+      "note": "Geniş zamanda he, she ve it ile fiil -s alır: says.",
+      "tokens": [
+        {
+          "index": 0,
+          "gloss": "bu",
+          "note": null
+        },
+        {
+          "index": 1,
+          "gloss": "-dır",
+          "note": null
+        },
+        {
+          "index": 2,
+          "gloss": "değil",
+          "note": null
+        },
+        {
+          "index": 3,
+          "gloss": "benim",
+          "note": null
+        },
+        {
+          "index": 4,
+          "gloss": "otobüs",
+          "note": null
+        },
+        {
+          "index": 5,
+          "gloss": "der",
+          "note": null
+        },
+        {
+          "index": 6,
+          "gloss": "Deniz (özel ad)",
+          "note": null
+        }
+      ],
+      "chunks": []
+    }
+  ],
+  "questions": [
+    {
+      "index": 0,
+      "prompt": "Deniz nerede?",
+      "options": [
+        "Otobüste",
+        "Evde",
+        "Dükkânda"
+      ],
+      "explanation": "İlk cümle: Deniz otobüse biner."
+    },
+    {
+      "index": 1,
+      "prompt": "Bu doğru otobüs.",
+      "options": [
+        "Doğru",
+        "Yanlış"
+      ],
+      "explanation": "Deniz, otobüsün kendi otobüsü olmadığını söyler."
+    }
+  ],
+  "vocab_items": [
+    {
+      "index": 0,
+      "sentence_index": 0,
+      "token_index": 4,
+      "options": [
+        "otobüs",
+        "bilet",
+        "durak"
+      ],
+      "answer": 0
+    }
+  ],
+  "lexemes": {
+    "get|VERB": {
+      "gloss": "almak; ulaşmak"
+    },
+    "on|ADP": {
+      "gloss": "üzerinde"
+    },
+    "the|DET": {
+      "gloss": "belirli bir şeyi gösterir"
+    },
+    "bus|NOUN": {
+      "gloss": "otobüs"
+    },
+    "this|PRON": {
+      "gloss": "bu"
+    },
+    "be|AUX": {
+      "gloss": "olmak"
+    },
+    "not|PART": {
+      "gloss": "değil"
+    },
+    "my|PRON": {
+      "gloss": "benim"
+    },
+    "say|VERB": {
+      "gloss": "söylemek, demek"
+    }
+  }
+}

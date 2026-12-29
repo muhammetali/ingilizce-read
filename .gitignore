@@ -45,6 +45,7 @@ __pycache__/
 
 # Flutter ve Dart
 .dart_tool/
+.swagger_parser.lock
 .fvm/
 build/
 .flutter-plugins

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "course": "en-tr",
+  "version": 12,
+  "manifest": {
+    "path": "v1/courses/en-tr/catalog/000012-abb537b5cdec78ce.json",
+    "sha256": "abb537b5cdec78ce4cf0e4d45da9470af28f91a1ad1c9d752a8d513cc44ae6f4",
+    "bytes": 3081
+  }
+}

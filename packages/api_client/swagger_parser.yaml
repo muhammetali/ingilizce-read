@@ -1,0 +1,18 @@
+# `make gen` writes lib/src/generated with these settings. Only the classes: the app makes its requests itself.
+swagger_parser:
+  schema_path: ../../contracts/openapi.json
+  output_directory: lib/src/generated
+  generation:
+    serializer: plain
+    http_client: http
+    page_width: 120
+    # A word type or question kind added later must not make a story unreadable for an older app.
+    unknown_enum_values: preserve
+    naming:
+      replace_rules:
+        # Otherwise it would be called num2, because num is a type of Dart.
+        - target: enum_values
+          pattern: '^NUM$'
+          replacement: numeral
+    operation_filters:
+      include_paths: []

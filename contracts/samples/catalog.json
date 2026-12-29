@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "course": "en-tr",
+  "version": 12,
+  "generated_at": "2027-02-01T10:00:00Z",
+  "learning_language": "en",
+  "support_language": "tr",
+  "voices": [
+    {
+      "code": "en-us-1",
+      "name": "Heart",
+      "accent": "en-US",
+      "gender": "female",
+      "is_default": true
+    },
+    {
+      "code": "en-us-2",
+      "name": "Michael",
+      "accent": "en-US",
+      "gender": "male",
+      "is_default": false
+    }
+  ],
+  "levels": [
+    {
+      "code": "A1",
+      "order": 1,
+      "title": "Başlangıç",
+      "description": "Kısa ve basit cümleler.",
+      "sample": "This is Deniz. Deniz is new here."
+    },
+    {
+      "code": "A2",
+      "order": 2,
+      "title": "Temel",
+      "description": "Günlük olaylar.",
+      "sample": "Deniz has a new job."
+    }
+  ],
+  "units": [
+    {
+      "id": "0d4b7c1e-2f3a-4b5c-8d6e-7f8091a2b3c4",
+      "level": "A1",
+      "order": 1,
+      "title": "Deniz in a New City",
+      "title_support": "Deniz yeni şehirde",
+      "summary": "Deniz yeni bir şehre taşınır.",
+      "stories": [
+        "6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11"
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11",
+      "unit": "0d4b7c1e-2f3a-4b5c-8d6e-7f8091a2b3c4",
+      "order": 1,
+      "level": "A1",
+      "title": "The Wrong Bus",
+      "title_support": "Yanlış otobüs",
+      "word_count": 12,
+      "sentence_count": 2,
+      "new_lexemes": [
+        "get|VERB",
+        "bus|NOUN"
+      ],
+      "files": {
+        "base": {
+          "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/base-e7729b445e9ff30c.json",
+          "sha256": "e7729b445e9ff30c584e98a039984e1ef24e5f48a1b77d5807fe260bab5f83cc",
+          "bytes": 2033
+        },
+        "support": {
+          "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/support-tr-1e5fcc4b70eb6a40.json",
+          "sha256": "1e5fcc4b70eb6a409baf10478dd93066720c72f6079119a4e7b2db16e43496a3",
+          "bytes": 1708
+        },
+        "narrations": {
+          "en-us-1": {
+            "duration_ms": 5400,
+            "audio": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/audio-en-us-1-1a2b3c4d5e6f7081.m4a",
+              "sha256": "1a2b3c4d5e6f7081000000000000000000000000000000000000000000000000",
+              "bytes": 43000
+            },
+            "timings": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/timings-en-us-1-b3864d1bd21d68b5.json",
+              "sha256": "b3864d1bd21d68b59224aaca69634f6ad70ffa81c6056e5daa10bbbe4769e0a7",
+              "bytes": 444
+            },
+            "words_audio": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/words-en-us-1-5e6f70811a2b3c4d.m4a",
+              "sha256": "5e6f70811a2b3c4d000000000000000000000000000000000000000000000000",
+              "bytes": 88000
+            },
+            "words": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/words-en-us-1-ab35356e8528a378.json",
+              "sha256": "ab35356e8528a3780d2bd529b2711624b12d777a7fb8bbefa3d5d8cf8098e0f3",
+              "bytes": 335
+            }
+          },
+          "en-us-2": {
+            "duration_ms": 5400,
+            "audio": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/audio-en-us-2-1a2b3c4d5e6f7081.m4a",
+              "sha256": "1a2b3c4d5e6f7081000000000000000000000000000000000000000000000000",
+              "bytes": 43000
+            },
+            "timings": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/timings-en-us-2-37fe699ea9927809.json",
+              "sha256": "37fe699ea9927809f8917b4db79fe102093e077d812f847b66ee2c0fc9c82043",
+              "bytes": 444
+            },
+            "words_audio": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/words-en-us-2-5e6f70811a2b3c4d.m4a",
+              "sha256": "5e6f70811a2b3c4d000000000000000000000000000000000000000000000000",
+              "bytes": 88000
+            },
+            "words": {
+              "path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/words-en-us-2-c10fdda64383e497.json",
+              "sha256": "c10fdda64383e4970ea175ad68bb8e07205321ef9289744b068677c7809ac0aa",
+              "bytes": 335
+            }
+          }
+        }
+      }
+    }
+  ]
+}

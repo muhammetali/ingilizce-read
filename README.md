@@ -11,6 +11,7 @@ Uygulama geliştirme aşamasındadır.
 | `backend` | Yönetim paneli, API ve içerik üretimi (Django) |
 | `contracts` | Sunucu ile uygulama arasındaki sözleşme; `make gen` yazar |
 | `infra` | Docker ve Caddy ayarları |
+| `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
 | `spike` | İlk denemeler ve deneme uygulaması |

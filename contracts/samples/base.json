@@ -1,0 +1,206 @@
+{
+  "schema": 1,
+  "story_id": "6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11",
+  "language": "en",
+  "level": "A1",
+  "title": "The Wrong Bus",
+  "paragraphs": [
+    [
+      0
+    ],
+    [
+      1
+    ]
+  ],
+  "sentences": [
+    {
+      "index": 0,
+      "text": "Deniz gets on the bus.",
+      "tokens": [
+        {
+          "index": 0,
+          "start": 0,
+          "end": 5,
+          "lemma": "Deniz",
+          "pos": "PROPN",
+          "lexeme": null
+        },
+        {
+          "index": 1,
+          "start": 6,
+          "end": 10,
+          "lemma": "get",
+          "pos": "VERB",
+          "lexeme": "get|VERB"
+        },
+        {
+          "index": 2,
+          "start": 11,
+          "end": 13,
+          "lemma": "on",
+          "pos": "ADP",
+          "lexeme": "on|ADP"
+        },
+        {
+          "index": 3,
+          "start": 14,
+          "end": 17,
+          "lemma": "the",
+          "pos": "DET",
+          "lexeme": "the|DET"
+        },
+        {
+          "index": 4,
+          "start": 18,
+          "end": 21,
+          "lemma": "bus",
+          "pos": "NOUN",
+          "lexeme": "bus|NOUN"
+        }
+      ],
+      "chunks": [
+        {
+          "index": 0,
+          "start_token": 1,
+          "end_token": 2,
+          "kind": "phrasal_verb"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "text": "\"This is not my bus!\" says Deniz.",
+      "tokens": [
+        {
+          "index": 0,
+          "start": 1,
+          "end": 5,
+          "lemma": "this",
+          "pos": "PRON",
+          "lexeme": "this|PRON"
+        },
+        {
+          "index": 1,
+          "start": 6,
+          "end": 8,
+          "lemma": "be",
+          "pos": "AUX",
+          "lexeme": "be|AUX"
+        },
+        {
+          "index": 2,
+          "start": 9,
+          "end": 12,
+          "lemma": "not",
+          "pos": "PART",
+          "lexeme": "not|PART"
+        },
+        {
+          "index": 3,
+          "start": 13,
+          "end": 15,
+          "lemma": "my",
+          "pos": "PRON",
+          "lexeme": "my|PRON"
+        },
+        {
+          "index": 4,
+          "start": 16,
+          "end": 19,
+          "lemma": "bus",
+          "pos": "NOUN",
+          "lexeme": "bus|NOUN"
+        },
+        {
+          "index": 5,
+          "start": 22,
+          "end": 26,
+          "lemma": "say",
+          "pos": "VERB",
+          "lexeme": "say|VERB"
+        },
+        {
+          "index": 6,
+          "start": 27,
+          "end": 32,
+          "lemma": "Deniz",
+          "pos": "PROPN",
+          "lexeme": null
+        }
+      ],
+      "chunks": []
+    }
+  ],
+  "questions": [
+    {
+      "index": 0,
+      "kind": "mcq",
+      "prompt": "Where is Deniz?",
+      "options": [
+        "On a bus",
+        "At home",
+        "In a shop"
+      ],
+      "answer": 0,
+      "evidence_sentence": 0
+    },
+    {
+      "index": 1,
+      "kind": "true_false",
+      "prompt": "It is the right bus.",
+      "options": [
+        "True",
+        "False"
+      ],
+      "answer": 1,
+      "evidence_sentence": 1
+    }
+  ],
+  "lexemes": {
+    "get|VERB": {
+      "lemma": "get",
+      "pos": "VERB",
+      "level": "A1"
+    },
+    "on|ADP": {
+      "lemma": "on",
+      "pos": "ADP",
+      "level": "A1"
+    },
+    "the|DET": {
+      "lemma": "the",
+      "pos": "DET",
+      "level": "A1"
+    },
+    "bus|NOUN": {
+      "lemma": "bus",
+      "pos": "NOUN",
+      "level": "A1"
+    },
+    "this|PRON": {
+      "lemma": "this",
+      "pos": "PRON",
+      "level": "A1"
+    },
+    "be|AUX": {
+      "lemma": "be",
+      "pos": "AUX",
+      "level": "A1"
+    },
+    "not|PART": {
+      "lemma": "not",
+      "pos": "PART",
+      "level": null
+    },
+    "my|PRON": {
+      "lemma": "my",
+      "pos": "PRON",
+      "level": "A1"
+    },
+    "say|VERB": {
+      "lemma": "say",
+      "pos": "VERB",
+      "level": "A1"
+    }
+  }
+}

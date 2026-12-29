@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "courses": [
+    {
+      "code": "en-tr",
+      "learning_language": "en",
+      "support_language": "tr",
+      "title": "İngilizce",
+      "current": "v1/courses/en-tr/current.json"
+    }
+  ]
+}
