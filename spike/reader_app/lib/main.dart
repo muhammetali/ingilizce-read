@@ -105,8 +105,8 @@ class _StoryListPageState extends State<StoryListPage> {
             return ListView(
               padding: const EdgeInsets.all(Space.screen),
               children: [
-                Text(appName, style: AppText.screenTitle.copyWith(color: colors.ink)),
-                const SizedBox(height: Space.s4),
+                const Align(alignment: Alignment.centerLeft, child: Wordmark()),
+                const SizedBox(height: Space.s5),
                 for (final story in stories)
                   InkWell(
                     onTap: () => _open(story, voices),

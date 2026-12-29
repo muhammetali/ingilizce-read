@@ -51,3 +51,18 @@ python make_long.py && python narrate.py long-story   # imajın içinde, build_c
 ../copy_assets.sh                                     # reader_app/ içinden
 fvm flutter drive --profile --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <cihaz>
 ```
+
+Gerçek iPhone'da `--no-dds` eklenmelidir. Ölçüm, telefondaki uygulamanın yerine duraklatılmış başlayan bir test kurulumu koyar; Mac bağlanamazsa uygulama açılış ekranında kalır. Ölçümden sonra normal sürüm yeniden kurulur:
+
+```sh
+fvm flutter build ios --release
+xcrun devicectl device install app --device <cihaz> build/ios/iphoneos/Runner.app
+```
+
+## Logo ve simgeler
+
+Çizimler `packages/design_system/brand/` altındadır. Simgeler, açılış ekranı ve uygulama içi yazı onlardan üretilir; elle düzenlenmez. Depo kökünden:
+
+```sh
+tool/brand/make.sh spike/reader_app   # Docker ve FVM gerekir
+```
