@@ -7,22 +7,31 @@ from typing import NamedTuple, Protocol
 from pydantic import BaseModel
 
 from apps.audio.models import Voice
+from apps.pipeline.errors import ProductionError
 
 
-class ProviderError(Exception):
+class ProviderError(ProductionError):
     """A provider did not do its work."""
 
 
 class ProviderUnavailable(ProviderError):
     """Not now; the same request may work later."""
 
+    panel_text = "Dış hizmet yanıt vermedi."
+
 
 class ProviderRejected(ProviderError):
     """Not this request; asking again does not help."""
 
+    panel_text = "Dış hizmet isteği geri çevirdi."
+    try_again = False
+
 
 class ProviderMisconfigured(ProviderError):
     """The settings do not name a provider that works."""
+
+    panel_text = "Dış hizmetin ayarı eksik ya da yanlış."
+    try_again = False
 
 
 @dataclass(frozen=True)

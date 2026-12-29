@@ -1,6 +1,7 @@
 """The sounds of a story in one voice: every sentence, the whole story, and every word alone."""
 
 import hashlib
+from collections.abc import Callable
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -8,9 +9,15 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 
 from apps.audio.models import Narration, SentenceAudio, Voice, WordRecording
+from apps.audio.selectors import required_voices
 from apps.content.models import Sentence, Story
 from apps.pipeline import sound
+from apps.pipeline.errors import ProductionError
+from apps.pipeline.models import Job
+from apps.pipeline.providers import tts_provider
 from apps.pipeline.providers.base import SynthesisResult, TtsProvider
+
+from .base import Context, Step
 
 LEAD_IN_MS = 200
 SENTENCE_GAP_MS = 300
@@ -21,8 +28,10 @@ CLIP_MARGIN_MS = 80
 """Silence that belongs to the recording of a word, on both sides."""
 
 
-class SpeechError(Exception):
+class SpeechError(ProductionError):
     """The voice did not speak the text that it was given."""
+
+    panel_text = "Ses, metindeki kelimelerle örtüşmüyor."
 
 
 class Spoken(NamedTuple):
@@ -39,10 +48,13 @@ class Joined(NamedTuple):
     """Where every part starts, in milliseconds."""
 
 
-@transaction.atomic
-def speak_story(story: Story, voice: Voice, tts: TtsProvider) -> Narration:
+def speak_story(story: Story, voice: Voice, tts: TtsProvider, beat: Callable[[], None] = lambda: None) -> Narration:
+    """`beat` is called after every recording, because this can take minutes."""
     sentences = list(story.sentences.prefetch_related("tokens"))
-    spoken = [_speak_sentence(sentence, voice, tts) for sentence in sentences]
+    spoken = []
+    for sentence in sentences:
+        spoken.append(_speak_sentence(sentence, voice, tts))
+        beat()
     paragraphs = [sentence.paragraph_index for sentence in sentences]
     gaps = [SENTENCE_GAP_MS if before == after else PARAGRAPH_GAP_MS for before, after in pairwise(paragraphs)]
     whole = join(spoken, gaps, LEAD_IN_MS, TAIL_MS)
@@ -53,7 +65,10 @@ def speak_story(story: Story, voice: Voice, tts: TtsProvider) -> Narration:
 
     forms: dict[str, int] = {}
     uses = [[forms.setdefault(_pronunciation(token.text), len(forms)) for token in s.tokens.all()] for s in sentences]
-    recordings = [_record_word(form, voice, tts) for form in forms]
+    recordings = []
+    for form in forms:
+        recordings.append(_record_word(form, voice, tts))
+        beat()
     words = join(recordings, [WORD_GAP_MS] * (len(recordings) - 1), WORD_GAP_MS, WORD_GAP_MS)
     clips = [
         [place + part.times[0][1] - CLIP_MARGIN_MS, place + part.times[-1][2] + CLIP_MARGIN_MS]
@@ -71,7 +86,9 @@ def speak_story(story: Story, voice: Voice, tts: TtsProvider) -> Narration:
     folder = f"stories/{story.public_id}/{voice.code}"
     narration.file.save(f"{folder}/story.m4a", ContentFile(sound.to_m4a(whole.samples, whole.rate)), save=False)
     narration.words_file.save(f"{folder}/words.m4a", ContentFile(sound.to_m4a(words.samples, words.rate)), save=False)
-    narration.save()
+    with transaction.atomic():
+        story.narrations.filter(voice=voice).delete()
+        narration.save()
     return narration
 
 
@@ -101,7 +118,9 @@ def _speak_sentence(sentence: Sentence, voice: Voice, tts: TtsProvider) -> Spoke
     )
     name = f"sentences/{sentence.story.public_id}/{voice.code}/{sentence.index}.wav"
     audio.file.save(name, ContentFile(result.wav), save=False)
-    audio.save()
+    with transaction.atomic():
+        sentence.audios.filter(voice=voice).delete()
+        audio.save()
     return spoken
 
 
@@ -146,3 +165,18 @@ def _hash(voice: Voice, *texts: str) -> str:
     return hashlib.sha256(
         "\0".join([voice.provider, voice.provider_voice, str(voice.rate), *texts]).encode()
     ).hexdigest()
+
+
+def _run(context: Context) -> None:
+    story = context.job.story
+    for voice in required_voices(story):
+        narration = speak_story(story, voice, tts_provider(), context.beat)
+        context.log(f"{voice}: {narration.duration_ms / 1000:.0f} sn")
+
+
+def _inputs(job: Job) -> object:
+    texts = job.story.sentences.values_list("paragraph_index", "text")
+    return [[_hash(voice) for voice in required_voices(job.story)], [list(text) for text in texts]]
+
+
+STEP = Step("speak", _run, _inputs)

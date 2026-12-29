@@ -1,0 +1,131 @@
+"""The queue of the worker: one row per job, no other service. Only this module changes the status of a job."""
+
+import logging
+from datetime import timedelta
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from apps.content.models import Story
+
+from .models import Job, StepRun
+
+logger = logging.getLogger(__name__)
+Status = Job.Status
+
+FIRST_WAIT = timedelta(seconds=30)
+"""Before the second attempt; four times as long before each further one."""
+SILENCE_LIMIT = timedelta(minutes=15)
+"""A worker that has not been heard of for so long is gone."""
+
+
+FREE = {"locked_by": "", "locked_at": None}
+
+
+class JobLost(Exception):
+    """The job was cancelled, or another worker has it: whoever worked on it must stop."""
+
+
+@transaction.atomic
+def enqueue(kind: Job.Kind, story: Story | None = None, **values: object) -> Job:
+    """`values` are other fields of the job, such as `payload` and `created_by`."""
+    if story:
+        # Two people who press the button together: the second one waits here and then finds the job of the first.
+        Story.objects.select_for_update().get(pk=story.pk)
+        _check_free(story)
+    return Job.objects.create(kind=kind, story=story, **values)
+
+
+@transaction.atomic
+def claim(worker: str, only: Job | None = None) -> Job | None:
+    """The job that has waited longest, from now on in the hands of this worker."""
+    now = timezone.now()
+    waiting = Job.objects.filter(status=Status.QUEUED, run_after__lte=now)
+    if only:
+        waiting = waiting.filter(pk=only.pk)
+    job = waiting.select_for_update(skip_locked=True).order_by("run_after", "id").first()
+    if job is None:
+        return None
+    job.status, job.attempts = Status.RUNNING, job.attempts + 1
+    job.locked_by, job.locked_at = worker, now
+    job.started_at, job.finished_at, job.error = job.started_at or now, None, ""
+    job.save()
+    return job
+
+
+def beat(job: Job) -> None:
+    """Say that the worker is alive. Raises when the job is not its own any more."""
+    _update_own(job, locked_at=timezone.now())
+
+
+def succeed(job: Job) -> None:
+    _update_own(job, status=Status.SUCCEEDED, finished_at=timezone.now(), **FREE)
+
+
+def fail(job: Job, error: str, *, try_again: bool) -> None:
+    """Put the job back for a later attempt, or end it when there is no use or no attempt left."""
+    now = timezone.now()
+    if try_again and job.attempts < job.max_attempts:
+        wait = FIRST_WAIT * 4 ** (job.attempts - 1)
+        _update_own(job, status=Status.QUEUED, run_after=now + wait, error=error, **FREE)
+    else:
+        _update_own(job, status=Status.FAILED, finished_at=now, error=error, **FREE)
+
+
+def hand_back(job: Job) -> None:
+    """The worker stops before the job is done; this was not an attempt."""
+    _update_own(job, status=Status.QUEUED, attempts=job.attempts - 1, run_after=timezone.now(), **FREE)
+
+
+@transaction.atomic
+def requeue_abandoned() -> int:
+    """Take back the jobs of workers that are gone. A job that keeps ending its worker is given up in the end."""
+    now = timezone.now()
+    jobs = Job.objects.select_for_update(skip_locked=True).filter(
+        status=Status.RUNNING, locked_at__lt=now - SILENCE_LIMIT
+    )
+    for job in jobs:
+        logger.warning("job %s: worker %s is gone", job.pk, job.locked_by)
+        job.steps.filter(status=StepRun.Status.RUNNING).update(status=StepRun.Status.FAILED, finished_at=now)
+        fail(job, "İşçi işi yarıda bıraktı.", try_again=True)
+    return len(jobs)
+
+
+@transaction.atomic
+def cancel(job: Job) -> None:
+    """A waiting job never starts; a running one stops at the next sign of life of its worker."""
+    job = Job.objects.select_for_update().get(pk=job.pk)
+    if job.status not in Job.ACTIVE:
+        raise ValidationError(f"{job}: yalnızca sıradaki ya da çalışan iş iptal edilir.")
+    job.status, job.finished_at = Status.CANCELLED, timezone.now()
+    job.save()
+
+
+@transaction.atomic
+def retry(job: Job) -> None:
+    """Start a job that has ended badly once more. The steps that it had finished are not done again."""
+    if job.story_id:
+        Story.objects.select_for_update().get(pk=job.story_id)
+    job = Job.objects.select_for_update(of=("self",)).select_related("story").get(pk=job.pk)
+    if job.status not in {Status.FAILED, Status.CANCELLED}:
+        raise ValidationError(f"{job}: yalnızca hata vermiş ya da iptal edilmiş iş yeniden denenir.")
+    if job.story:
+        _check_free(job.story)
+    job.status, job.attempts, job.run_after = Status.QUEUED, 0, timezone.now()
+    job.finished_at, job.locked_by, job.locked_at = None, "", None
+    job.save()
+
+
+def _update_own(job: Job, **values: object) -> None:
+    """Change the job only if this worker still has it."""
+    mine = Job.objects.filter(pk=job.pk, status=Status.RUNNING, locked_by=job.locked_by)
+    if not mine.update(updated_at=timezone.now(), **values):
+        raise JobLost(f"job {job.pk}")
+    for name, value in values.items():
+        setattr(job, name, value)
+
+
+def _check_free(story: Story) -> None:
+    if active := story.jobs.filter(status__in=Job.ACTIVE).first():
+        raise ValidationError(f"“{story.title}” hikâyesinin bitmemiş bir işi var: {active}.")

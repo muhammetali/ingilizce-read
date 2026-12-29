@@ -5,23 +5,18 @@ from django.db import transaction
 from django.db.models import Max
 
 from apps.audio.models import Voice
-from apps.audio.selectors import required_voices
 from apps.content.models import Story
-from apps.content.services import change_status
 from apps.curriculum.models import Course, Unit, UnitText
 from apps.publishing.models import Release
 from apps.publishing.services import publish_course
 
-from .models import ValidationReport
-from .providers import ProviderMisconfigured, llm_provider, tts_provider, word_analyzer
+from .models import Job, ValidationReport
+from .providers.base import ProviderMisconfigured
 from .samples import Sample, load_samples, load_voices
 from .services import approve_story
-from .steps.annotate import annotate_story
-from .steps.speak import speak_story
-from .steps.write import write_story
+from .worker import run_now
 
 
-@transaction.atomic
 def make_demo_content() -> list[Release]:
     """Produce the stories that are missing and publish a new version of their courses."""
     if (settings.LLM_PROVIDER, settings.TTS_PROVIDER) != ("fake", "fake"):
@@ -30,12 +25,12 @@ def make_demo_content() -> list[Release]:
     for sample in load_samples():
         course = courses.setdefault(sample.course, Course.objects.get(code=sample.course))
         unit = _unit(course, sample)
-        if not unit.stories.filter(brief=sample.brief).exists():
-            _produce(course, unit, sample)
+        _produce(course, unit, sample)
     Course.objects.filter(code__in=courses).update(is_published=True)
     return [publish_course(course, notes="Örnek içerik").release for course in courses.values()]
 
 
+@transaction.atomic
 def _unit(course: Course, sample: Sample) -> Unit:
     values = sample.unit
     level = course.learning_language.levels.get(code=values["level"])
@@ -50,20 +45,21 @@ def _unit(course: Course, sample: Sample) -> Unit:
 
 
 def _produce(course: Course, unit: Unit, sample: Sample) -> None:
+    """The same way as from the panel, but here and now. A story that a failed run left behind is taken up again."""
     last = unit.stories.aggregate(last=Max("order"))["last"] or 0
-    story = Story.objects.create(unit=unit, order=last + 1, title="-", brief=sample.brief)
-    write_story(story, llm_provider(), word_analyzer())
-    annotate_story(story, course.support_language, llm_provider())
-    for voice in _voices(course, story):
-        speak_story(story, voice, tts_provider())
-    ValidationReport.objects.create(story=story, passed=True, metrics={"source": "sample"})
-    change_status(story, Story.Status.IN_REVIEW)
-    approve_story(story)
+    story, _ = unit.stories.get_or_create(brief=sample.brief, defaults={"order": last + 1, "title": "-"})
+    if story.status == Story.Status.DRAFT:
+        _add_voices(course)
+        run_now(Job.Kind.PRODUCE_STORY, story)
+        story.refresh_from_db()
+    if story.status == Story.Status.IN_REVIEW:
+        ValidationReport.objects.create(story=story, passed=True, metrics={"source": "sample"})
+        approve_story(story)
 
 
-def _voices(course: Course, story: Story) -> list[Voice]:
-    """The voices of the language; a language without one gets the humming voices of the samples."""
-    if not required_voices(story):
+def _add_voices(course: Course) -> None:
+    """A language without a voice gets the humming ones of the samples."""
+    language = course.learning_language
+    if not language.voices.filter(is_active=True).exists():
         for values in load_voices(course.code):
-            Voice.objects.create(language=course.learning_language, provider=Voice.Provider.FAKE, **values)
-    return required_voices(story)
+            Voice.objects.create(language=language, provider=Voice.Provider.FAKE, **values)

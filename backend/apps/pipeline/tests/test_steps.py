@@ -130,6 +130,14 @@ def test_an_explanation_that_does_not_fit_is_refused_and_leaves_nothing(written,
     assert not written.questions.exists()
 
 
+def test_explaining_again_takes_the_place_of_the_first_time(written, turkish):
+    annotate_story(written, turkish, FakeLlm())
+    annotate_story(written, turkish, FakeLlm())
+    assert written.texts.count() == 1
+    assert written.questions.count() == 3
+    assert written.sentences.get(index=5).chunks.count() == 1
+
+
 # Speaking
 
 
@@ -161,6 +169,13 @@ def test_sentences_are_apart_and_paragraphs_further(written, voice):
         assert after["start_ms"] - before["end_ms"] == rest + gap
     last = audio[len(paragraphs) - 1]
     assert narration.duration_ms == narration.timings[-1]["end_ms"] + last.duration_ms - last.timings[-1][2] + TAIL_MS
+
+
+def test_speaking_again_takes_the_place_of_the_first_time(written, voice):
+    speak_story(written, voice, FakeTts())
+    speak_story(written, voice, FakeTts())
+    assert written.narrations.count() == 1
+    assert len(voice_audios(written)) == written.sentence_count
 
 
 def voice_audios(story):

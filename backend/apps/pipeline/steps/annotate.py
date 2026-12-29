@@ -2,6 +2,7 @@
 
 import json
 
+from django.conf import settings
 from django.db import transaction
 
 from apps.assessment.models import Question, QuestionText
@@ -17,20 +18,51 @@ from apps.content.models import (
 )
 from apps.content.services import replace_chunks
 from apps.curriculum.models import Language, Lexeme, LexemeGloss
+from apps.curriculum.selectors import support_languages
 from apps.pipeline.answers import SentenceAnswer, StoryAnnotation
-from apps.pipeline.models import LlmCall
+from apps.pipeline.errors import ProductionError
+from apps.pipeline.models import Job, LlmCall
+from apps.pipeline.providers import llm_provider
 from apps.pipeline.providers.base import LlmProvider
 
+from .base import Context, Step
 
-class AnnotationError(Exception):
+
+class AnnotationError(ProductionError):
     """The answer does not fit the story."""
 
+    panel_text = "Modelin açıklaması hikâyeye uymuyor."
 
-@transaction.atomic
+
 def annotate_story(story: Story, language: Language, llm: LlmProvider) -> None:
     sentences = list(story.sentences.prefetch_related("tokens__lexeme"))
     lexemes = _lexemes(sentences)
-    request = {
+    answer = llm.generate(
+        system="",
+        user=json.dumps(_request(story, sentences, language), ensure_ascii=False),
+        schema=StoryAnnotation,
+        purpose=LlmCall.Purpose.ANNOTATION,
+    ).parsed
+    if problems := annotation_problems(sentences, lexemes, answer):
+        raise AnnotationError(" ".join(problems))
+    with transaction.atomic():
+        _forget(story, language)
+        StoryText.objects.create(story=story, language=language, title=answer.title)
+        for sentence, part in zip(sentences, answer.sentences, strict=True):
+            _write_sentence(sentence, part, language)
+        _write_questions(story, language, answer)
+        # A dictionary word keeps the meaning it got with an earlier story.
+        LexemeGloss.objects.bulk_create(
+            [
+                LexemeGloss(lexeme=lexemes[entry.lexeme], language=language, gloss=entry.gloss)
+                for entry in answer.lexemes
+                if not lexemes[entry.lexeme].glosses.filter(language=language).exists()
+            ]
+        )
+
+
+def _request(story: Story, sentences: list[Sentence], language: Language) -> dict:
+    return {
         "level": story.unit.level.code,
         "support_language": language.name,
         "sentences": [
@@ -41,29 +73,20 @@ def annotate_story(story: Story, language: Language, llm: LlmProvider) -> None:
             }
             for sentence in sentences
         ],
-        "lexemes": sorted(lexemes),
+        "lexemes": sorted(_lexemes(sentences)),
     }
-    answer = llm.generate(
-        system="",
-        user=json.dumps(request, ensure_ascii=False),
-        schema=StoryAnnotation,
-        purpose=LlmCall.Purpose.ANNOTATION,
-    ).parsed
-    if problems := annotation_problems(sentences, lexemes, answer):
-        raise AnnotationError(" ".join(problems))
 
-    StoryText.objects.create(story=story, language=language, title=answer.title)
-    for sentence, part in zip(sentences, answer.sentences, strict=True):
-        _write_sentence(sentence, part, language)
-    _write_questions(story, language, answer)
-    # A dictionary word keeps the meaning it got with an earlier story.
-    LexemeGloss.objects.bulk_create(
-        [
-            LexemeGloss(lexeme=lexemes[entry.lexeme], language=language, gloss=entry.gloss)
-            for entry in answer.lexemes
-            if not lexemes[entry.lexeme].glosses.filter(language=language).exists()
-        ]
-    )
+
+def _forget(story: Story, language: Language) -> None:
+    """Remove what an earlier run wrote."""
+    story.texts.filter(language=language).delete()
+    story.questions.all().delete()
+    for model, path in (
+        (SentenceTranslation, "sentence"),
+        (SentenceNote, "sentence"),
+        (TokenGloss, "token__sentence"),
+    ):
+        model.objects.filter(**{f"{path}__story": story}, language=language).delete()
 
 
 def annotation_problems(sentences: list[Sentence], lexemes: dict[str, Lexeme], answer: StoryAnnotation) -> list[str]:
@@ -141,3 +164,22 @@ def _write_questions(story: Story, language: Language, answer: StoryAnnotation) 
             options=entry.options_support,
             explanation=entry.explanation,
         )
+
+
+def _run(context: Context) -> None:
+    story = context.job.story
+    for language in support_languages(story.language):
+        annotate_story(story, language, llm_provider())
+        context.beat()
+
+
+def _inputs(job: Job) -> object:
+    story = job.story
+    sentences = list(story.sentences.prefetch_related("tokens__lexeme"))
+    return [
+        settings.LLM_PROVIDER,
+        *(_request(story, sentences, language) for language in support_languages(story.language)),
+    ]
+
+
+STEP = Step("annotate", _run, _inputs)

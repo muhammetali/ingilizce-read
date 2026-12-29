@@ -2,6 +2,7 @@
 
 import json
 
+from django.conf import settings
 from django.db import transaction
 
 from apps.content.models import Story, Token
@@ -11,20 +12,28 @@ from apps.pipeline.answers import StoryDraft
 from apps.pipeline.language.sentences import split_sentences
 from apps.pipeline.language.text import normalize_text
 from apps.pipeline.language.tokenize import TokenSpan, tokenize
-from apps.pipeline.models import LlmCall
+from apps.pipeline.models import Job, LlmCall
+from apps.pipeline.providers import llm_provider, word_analyzer
 from apps.pipeline.providers.base import LlmProvider, WordAnalyzer, WordForm
 
+from .base import Context, Step
 
-@transaction.atomic
+
 def write_story(story: Story, llm: LlmProvider, analyzer: WordAnalyzer) -> None:
     """Let the model write, then cut the text into sentences and words: where a word ends is decided here."""
-    request = {"level": story.unit.level.code, "series": story.unit.premise, "story": story.brief}
+    request = _request(story)
     draft = llm.generate(
         system="", user=json.dumps(request, ensure_ascii=False), schema=StoryDraft, purpose=LlmCall.Purpose.STORY
     ).parsed
-    story.title = normalize_text(draft.title)
-    story.save(update_fields=("title", "updated_at"))
-    replace_sentences(story, sentence_drafts(story, draft.paragraphs, analyzer))
+    drafts = sentence_drafts(story, draft.paragraphs, analyzer)
+    with transaction.atomic():
+        story.title = normalize_text(draft.title)
+        story.save(update_fields=("title", "updated_at"))
+        replace_sentences(story, drafts)
+
+
+def _request(story: Story) -> dict:
+    return {"level": story.unit.level.code, "series": story.unit.premise, "story": story.brief}
 
 
 def sentence_drafts(story: Story, paragraphs: list[str], analyzer: WordAnalyzer) -> list[SentenceDraft]:
@@ -59,3 +68,15 @@ def _lexeme(span: TokenSpan, form: WordForm, language: Language) -> Lexeme | Non
         language=language, lemma=form.lemma, pos=form.pos, defaults={"source": "story"}
     )
     return lexeme
+
+
+def _run(context: Context) -> None:
+    write_story(context.job.story, llm_provider(), word_analyzer())
+
+
+def _inputs(job: Job) -> object:
+    level = job.story.unit.level
+    return [settings.LLM_PROVIDER, _request(job.story), level.max_sentence_words]
+
+
+STEP = Step("write", _run, _inputs)

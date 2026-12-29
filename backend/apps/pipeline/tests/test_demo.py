@@ -8,6 +8,9 @@ from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
 from apps.curriculum.models import Course
 from apps.curriculum.services import seed_curriculum
+from apps.pipeline.models import Job
+from apps.pipeline.providers.base import ProviderUnavailable
+from apps.pipeline.providers.fake import FakeTts
 from apps.pipeline.samples import load_samples
 from apps.publishing import schemas
 from apps.publishing.files import pointer_path, sha256
@@ -55,6 +58,19 @@ def test_a_phone_finds_both_stories_with_everything_that_belongs_to_them():
             check_layers(base, support, timings, words)
             for ref in (narration.audio, narration.words_audio):
                 assert publish_storage().read(ref.path)[4:8] == b"ftyp"
+
+
+def test_a_story_that_a_failed_run_left_behind_is_finished_by_the_next_one(monkeypatch):
+    def unavailable(self, text, voice):
+        raise ProviderUnavailable("away")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(FakeTts, "synthesize", unavailable)
+        with pytest.raises(RuntimeError, match="Dış hizmet yanıt vermedi"):
+            call_command("make_demo_content")
+    assert Job.objects.get().status == Job.Status.FAILED
+    call_command("make_demo_content")
+    assert [story.status for story in Story.objects.all()] == [Story.Status.PUBLISHED] * 2
 
 
 def test_a_second_run_keeps_the_stories_and_publishes_a_new_version():

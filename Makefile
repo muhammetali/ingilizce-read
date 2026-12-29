@@ -31,6 +31,7 @@ env:
 
 up: env ## Start the environment on http://localhost:8080
 	$(COMPOSE) up -d --build --wait
+	$(COMPOSE) restart worker # unlike the web server it does not notice changed code
 
 down: ## Stop the environment; the data stays
 	$(COMPOSE) down

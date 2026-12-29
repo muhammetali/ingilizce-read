@@ -25,6 +25,8 @@ class Job(TimeStampedModel):
         FAILED = "failed", "hata verdi"
         CANCELLED = "cancelled", "iptal edildi"
 
+    ACTIVE = (Status.QUEUED, Status.RUNNING)
+
     kind = models.CharField("tür", max_length=24, choices=Kind)
     # A job outlives its story: its model calls are the record of what the production cost.
     story = models.ForeignKey(Story, models.SET_NULL, related_name="jobs", verbose_name="hikâye", null=True, blank=True)
@@ -47,6 +49,11 @@ class Job(TimeStampedModel):
         verbose_name_plural = "işler"
         ordering = ("-created_at", "-id")
         indexes = (models.Index(fields=("run_after",), condition=Q(status="queued"), name="job_queue"),)
+        constraints = (
+            models.UniqueConstraint(
+                fields=("story",), condition=Q(status__in=("queued", "running")), name="job_one_active_per_story"
+            ),
+        )
 
     def __str__(self):
         return f"{self.get_kind_display()} #{self.pk}"

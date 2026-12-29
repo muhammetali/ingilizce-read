@@ -6,13 +6,17 @@ import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .errors import ProductionError
+
 SAMPLE_BYTES = 2
 OUTPUT_RATE = 44_100
 BITRATE = "64k"
 
 
-class SoundError(Exception):
+class SoundError(ProductionError):
     """The sound cannot be read or written."""
+
+    panel_text = "Ses dosyası işlenemedi."
 
 
 def to_wav(samples: bytes, rate: int) -> bytes:

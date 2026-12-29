@@ -15,6 +15,9 @@ addopts = "--ds=config.settings.test --strict-markers -p no:cacheprovider"
 testpaths = ["tests", "apps"]
 xfail_strict = true
 filterwarnings = ["error"]
+# A test that hangs says where and ends the run.
+faulthandler_timeout = 60
+faulthandler_exit_on_timeout = true
 
 [tool.ruff]
 line-length = 120
