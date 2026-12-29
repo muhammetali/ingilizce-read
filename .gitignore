@@ -54,3 +54,6 @@ build/
 
 # Faz 0 denemelerinin ürettiği dosyalar
 spike/out/
+
+# Model dosyaları (indirilir, depoya girmez)
+spike/models/
