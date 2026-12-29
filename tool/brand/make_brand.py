@@ -27,6 +27,7 @@ FLUTTER_ASSETS = DESIGN / "assets/brand"
 
 HEADER_WIDTH = 120  # logical pixels of the wordmark inside the app
 SPLASH_WIDTH = 180  # logical pixels of the wordmark on the launch screen
+SPLASH_MARK_SHARE = 0.78  # Android 12 cuts its launch image to a circle; this keeps the letter off the edge
 
 
 def theme_color(theme: str, field: str) -> str:
@@ -39,6 +40,12 @@ def render(svg: str, width: int, height: int | None = None) -> Image.Image:
     command = ["rsvg-convert", "-w", str(width), "-h", str(height or width)]
     png = subprocess.run(command, input=svg.encode(), capture_output=True, check=True).stdout
     return Image.open(io.BytesIO(png))
+
+
+def on_wider_canvas(image: Image.Image, size: int) -> Image.Image:
+    canvas = Image.new("RGBA", (size, size))
+    canvas.paste(image, ((size - image.width) // 2, (size - image.height) // 2))
+    return canvas
 
 
 def save(image: Image.Image, path: Path, *, opaque: bool = False) -> None:
@@ -100,7 +107,7 @@ def main() -> None:
     save(render(icon, 1024), MASTERS / "icon.png", opaque=True)
     save(render(mark, 1024), MASTERS / "icon_mark.png")
     save(render(re.sub(r'fill="#[0-9A-Fa-f]{6}"', 'fill="#FFFFFF"', mark), 1024), MASTERS / "icon_monochrome.png")
-    save(render(mark, 960), MASTERS / "splash_android12.png")
+    save(on_wider_canvas(render(mark, round(960 * SPLASH_MARK_SHARE)), 960), MASTERS / "splash_android12.png")
 
     for suffix, ink in (("", navy), ("_night", theme_color("night", "ink"))):
         svg, ratio = wordmark(ink, yellow)

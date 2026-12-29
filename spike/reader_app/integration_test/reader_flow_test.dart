@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -20,7 +21,14 @@ void main() {
     expect(finder, findsWidgets);
   }
 
+  var readable = defaultTargetPlatform != TargetPlatform.android;
+
   Future<void> shot(WidgetTester tester, String name) async {
+    if (!readable) {
+      // Android can only be photographed after this.
+      await binding.convertFlutterSurfaceToImage();
+      readable = true;
+    }
     await wait(tester, const Duration(milliseconds: 500));
     await binding.takeScreenshot(name);
   }
