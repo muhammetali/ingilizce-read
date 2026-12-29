@@ -22,16 +22,17 @@ docker build -t litline-spike .
 docker run --rm -v "$PWD:/spike" litline-spike python -m pytest -q -p no:cacheprovider
 docker run --rm -v "$PWD:/spike" litline-spike python build_content.py  # stories/ -> out/<ad>/base.json, support-tr.json
 docker run --rm -v "$PWD:/spike" litline-spike python narrate.py        # her ses: m4a, zamanlar, sync.html
+docker run --rm -v "$PWD:/spike" litline-spike python record_words.py  # her ses: kelimelerin tek tek kayıtları
 docker run --rm -v "$PWD:/spike" litline-spike python tts_listen.py    # ses karşılaştırma sayfası
 ```
 
-Hikâyeler `stories/<ad>/` altındadır: `story.json` (metin) ve `annotation.json` (Türkçe açıklamalar). Sonuçlar `out/<ad>/` altındadır: `base.json`, `support-tr.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `sync.html`. Ses karşılaştırma sayfası `out/listen/index.html`.
+Hikâyeler `stories/<ad>/` altındadır: `story.json` (metin) ve `annotation.json` (Türkçe açıklamalar). Sonuçlar `out/<ad>/` altındadır: `base.json`, `support-tr.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `words-<ses>.m4a`, `words-<ses>.json`, `sync.html`. Ses karşılaştırma sayfası `out/listen/index.html`.
 
 Model ve sesler Apache 2.0; kullanılan espeak-ng GPL 3.0 lisanslıdır ve yalnızca içerik üretiminde çalışır, uygulamaya girmez.
 
 ## Okuyucuyu cihazda denemek
 
-`build_content.py` ve `narrate.py` sonrasında, `reader_app/` içinde:
+`build_content.py`, `narrate.py` ve `record_words.py` sonrasında, `reader_app/` içinde:
 
 ```sh
 ../copy_assets.sh   # out/ -> assets/generated
@@ -47,7 +48,7 @@ fvm flutter drive --driver=test_driver/integration_test.dart --target=integratio
 Uzun metinle akıcılık ölçümü (648 kelime). Uzun metin bir kez hazırlanır:
 
 ```sh
-python make_long.py && python narrate.py long-story   # imajın içinde, build_content.py'den sonra
+python make_long.py && python narrate.py long-story && python record_words.py   # imajın içinde, build_content.py'den sonra
 ./copy_assets.sh
 ```
 

@@ -1,3 +1,5 @@
+import 'models.dart';
+
 /// Where the narration of a story lives.
 sealed class AudioLocation {
   const AudioLocation(this.path);
@@ -32,5 +34,17 @@ abstract interface class AudioEngine {
   /// Fires when playback must stop: a call, another app, headphones removed.
   Stream<void> get interrupted;
 
+  Future<void> dispose();
+}
+
+/// Plays short recordings out of one file, such as single words.
+///
+/// The player itself ends a clip; nothing has to watch its position.
+abstract interface class ClipPlayer {
+  Future<void> load(AudioLocation location);
+
+  /// Plays [clip] from its start, instead of any clip still sounding.
+  Future<void> play(AudioClip clip);
+  Future<void> stop();
   Future<void> dispose();
 }

@@ -18,7 +18,9 @@ void main() {
     Future<void> wait(Duration time) => tester.pump(time);
     ReaderController controller() => tester.widget<ReaderView>(find.byType(ReaderView)).controller;
 
-    await tester.pumpWidget(TrialApp(createEngine: () => JustAudioEngine(volume: 0)));
+    await tester.pumpWidget(
+      TrialApp(createEngine: () => JustAudioEngine(volume: 0), createClipPlayer: () => JustAudioClipPlayer(volume: 0)),
+    );
     for (var i = 0; i < 100 && find.text('A Long Story').evaluate().isEmpty; i++) {
       await wait(const Duration(milliseconds: 100));
     }

@@ -47,12 +47,20 @@ Future<StorySummary> loadSummary(String folder) async {
   );
 }
 
-/// The story as narrated by one voice, and where its audio is.
-Future<(ReaderStory, AudioLocation)> loadNarration(String folder, Voice voice) async {
+/// The story as narrated by one voice, and where its audio and its single words are.
+Future<({ReaderStory story, AudioLocation audio, AudioLocation words})> loadNarration(
+  String folder,
+  Voice voice,
+) async {
   final story = readStory(
     base: await _json('$folder/base.json'),
     support: await _json('$folder/support-tr.json'),
     timings: await _json('$folder/timings-${voice.code}.json'),
+    words: await _json('$folder/words-${voice.code}.json'),
   );
-  return (story, AssetAudio('$_root/$folder/audio-${voice.code}.m4a'));
+  return (
+    story: story,
+    audio: AssetAudio('$_root/$folder/audio-${voice.code}.m4a'),
+    words: AssetAudio('$_root/$folder/words-${voice.code}.m4a'),
+  );
 }

@@ -36,7 +36,9 @@ void main() {
       text: 'Run!',
       startMs: 100,
       endMs: 400,
-      tokens: [ReaderToken(index: 0, start: 0, end: 3, startMs: 100, endMs: 400, lemma: 'run', pos: 'VERB')],
+      tokens: [
+        ReaderToken(index: 0, start: 0, end: 3, startMs: 100, endMs: 400, clip: noClip, lemma: 'run', pos: 'VERB'),
+      ],
     );
     expect(locate([one], 100), (sentence: 0, token: 0));
     expect(locate([one], 99), (sentence: null, token: null));

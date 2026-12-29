@@ -37,6 +37,19 @@ class _Engine implements AudioEngine {
   Future<void> dispose() async {}
 }
 
+class _Clips implements ClipPlayer {
+  AudioLocation? loaded;
+
+  @override
+  Future<void> load(AudioLocation location) async => loaded = location;
+  @override
+  Future<void> play(AudioClip clip) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> dispose() async {}
+}
+
 /// Three one-word sentences, as the pack files hold them.
 Map<String, Object?> _file(String name) => switch (name) {
   'base.json' => {
@@ -72,6 +85,17 @@ Map<String, Object?> _file(String name) => switch (name) {
         },
     ],
   },
+  'words-f.json' || 'words-m.json' => {
+    'base_hash': 'abc',
+    'clips': [
+      [0, 700],
+    ],
+    'sentences': [
+      [0],
+      [0],
+      [0],
+    ],
+  },
   _ => {
     'base_hash': 'abc',
     'duration_ms': 3000,
@@ -92,6 +116,7 @@ void main() {
   /// Files whose reading waits until the test lets them through.
   final gates = <String, Completer<void>>{};
   late _Engine engine;
+  late _Clips clips;
   late ReaderSettings settings;
   late Map<String, int> positions;
 
@@ -99,6 +124,7 @@ void main() {
     gates.clear();
     rootBundle.clear();
     engine = _Engine();
+    clips = _Clips();
     settings = ReaderSettings();
     positions = {};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -121,6 +147,7 @@ void main() {
         settings: settings,
         positions: positions,
         createEngine: () => engine,
+        createClipPlayer: () => clips,
       ),
     ),
   );
@@ -166,6 +193,7 @@ void main() {
     settings.voice = VoiceGender.male;
     await tester.pumpAndSettle();
     expect(engine.loaded!.path, endsWith('audio-m.m4a'));
+    expect(clips.loaded!.path, endsWith('words-m.m4a'), reason: 'words are spoken by the chosen voice');
     expect(controllerOf(tester).currentSentence, 0);
     expect(controllerOf(tester).finishedSentences, 2);
   });

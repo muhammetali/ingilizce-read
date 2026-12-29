@@ -2,15 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
+import 'support.dart';
+
 const sentence = ReaderSentence(
   index: 0,
   text: 'We get on.',
   startMs: 0,
   endMs: 900,
   tokens: [
-    ReaderToken(index: 0, start: 0, end: 2, startMs: 0, endMs: 200, lemma: 'we', pos: 'PRON'),
-    ReaderToken(index: 1, start: 3, end: 6, startMs: 300, endMs: 500, lemma: 'get', pos: 'VERB'),
-    ReaderToken(index: 2, start: 7, end: 9, startMs: 600, endMs: 900, lemma: 'on', pos: 'ADP'),
+    ReaderToken(index: 0, start: 0, end: 2, startMs: 0, endMs: 200, clip: noClip, lemma: 'we', pos: 'PRON'),
+    ReaderToken(index: 1, start: 3, end: 6, startMs: 300, endMs: 500, clip: noClip, lemma: 'get', pos: 'VERB'),
+    ReaderToken(index: 2, start: 7, end: 9, startMs: 600, endMs: 900, clip: noClip, lemma: 'on', pos: 'ADP'),
   ],
 );
 

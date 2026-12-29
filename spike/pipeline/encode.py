@@ -4,6 +4,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import numpy as np
+
 TARGET_LUFS = -19.0
 TARGET_PEAK_DBTP = -1.5
 TARGET_RANGE_LU = 11.0
@@ -38,13 +40,18 @@ def encode_aac(wav: Path, m4a: Path) -> None:
     )
 
 
-def duration_ms(path: Path) -> int:
-    """Length of the decoded audio. The duration stored in the file is coarsely rounded."""
+def decode(path: Path) -> np.ndarray:
+    """The audio as a player hears it, at OUTPUT_RATE, between -1 and 1."""
     result = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(path), "-f", "s16le", "-ac", "1", "-ar", str(OUTPUT_RATE), "-"],
         check=True, capture_output=True,
     )
-    return round(len(result.stdout) / 2 / OUTPUT_RATE * 1000)
+    return np.frombuffer(result.stdout, np.int16).astype(np.float32) / 32768
+
+
+def duration_ms(path: Path) -> int:
+    """Length of the decoded audio. The duration stored in the file is coarsely rounded."""
+    return round(len(decode(path)) / OUTPUT_RATE * 1000)
 
 
 def _ffmpeg(*arguments: str) -> str:

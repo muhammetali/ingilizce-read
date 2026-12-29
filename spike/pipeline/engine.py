@@ -38,8 +38,14 @@ class KokoroEngine:
         return self._kokoro.tokenizer.phonemize(text, voice.accent.lower())
 
     def synthesize(self, text: str, voice: Voice) -> SynthesisResult:
+        return self._create(text, voice, is_phonemes=False)
+
+    def synthesize_phonemes(self, phonemes: str, voice: Voice) -> SynthesisResult:
+        return self._create(phonemes, voice, is_phonemes=True)
+
+    def _create(self, text: str, voice: Voice, *, is_phonemes: bool) -> SynthesisResult:
         samples, sample_rate, timings = self._kokoro.create_timed(
-            text, voice=voice.provider_voice, speed=voice.rate, lang=voice.accent.lower()
+            text, voice=voice.provider_voice, speed=voice.rate, lang=voice.accent.lower(), is_phonemes=is_phonemes
         )
         marks = [Mark(t.phoneme, round(t.start * 1000), round(t.end * 1000)) for t in timings]
         return SynthesisResult(samples, sample_rate, marks)

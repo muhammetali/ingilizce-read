@@ -72,7 +72,13 @@ void main() {
   }
 
   testWidgets('a story is read aloud and can be explored', (tester) async {
-    await tester.pumpWidget(TrialApp(createEngine: () => JustAudioEngine(volume: 0)));
+    late JustAudioClipPlayer words;
+    await tester.pumpWidget(
+      TrialApp(
+        createEngine: () => JustAudioEngine(volume: 0),
+        createClipPlayer: () => words = JustAudioClipPlayer(volume: 0),
+      ),
+    );
     await waitFor(tester, find.text('The Wrong Bus'));
     await shot(tester, '01-liste');
 
@@ -101,9 +107,20 @@ void main() {
     await waitFor(tester, find.byType(WordBubble));
     await shot(tester, '04-balon');
 
-    await tester.tap(find.byTooltip('Kelimeyi dinle'));
-    await wait(tester, const Duration(seconds: 2));
-    expect(controllerOf(tester).phase, ReaderPhase.paused, reason: 'one word only');
+    // A word sounds from its own recording, twice in a row, and ends by itself.
+    final clip = controllerOf(tester).story!.sentences[1].tokens[3].clip;
+    for (var time = 1; time <= 2; time++) {
+      final playing = Stopwatch()..start();
+      Duration? endedAfter;
+      final ending = words.ended.listen((_) => endedAfter ??= playing.elapsed);
+      await tester.tap(find.byTooltip('Kelimeyi dinle'));
+      await wait(tester, const Duration(seconds: 3));
+      await ending.cancel();
+      debugPrint('word clip $time of ${clip.to - clip.from} ended after $endedAfter');
+      expect(endedAfter, isNotNull, reason: 'time $time: the clip did not end by itself');
+      expect(endedAfter, greaterThan((clip.to - clip.from) * 0.9), reason: 'time $time: the clip was cut short');
+      expect(controllerOf(tester).phase, ReaderPhase.paused, reason: 'the story stays where it is');
+    }
 
     await setting(tester, 'Saman', shotName: '05-ayarlar-saman');
     await shot(tester, '06-saman');

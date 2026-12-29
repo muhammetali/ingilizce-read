@@ -18,6 +18,7 @@ class ReaderPage extends StatefulWidget {
     required this.settings,
     required this.positions,
     required this.createEngine,
+    required this.createClipPlayer,
     this.showHint = false,
   });
 
@@ -25,6 +26,7 @@ class ReaderPage extends StatefulWidget {
   final List<Voice> voices;
   final ReaderSettings settings;
   final AudioEngine Function() createEngine;
+  final ClipPlayer Function() createClipPlayer;
 
   /// The sentence each unfinished story was left at.
   final Map<String, int> positions;
@@ -37,6 +39,7 @@ class ReaderPage extends StatefulWidget {
 class _ReaderPageState extends State<ReaderPage> {
   late final ReaderController _controller = ReaderController(
     engine: widget.createEngine(),
+    words: widget.createClipPlayer(),
     highlightLead: _settings.highlightLead,
     pauseMode: _settings.pauseMode,
     speed: _settings.speedFor(_level),
@@ -71,12 +74,13 @@ class _ReaderPageState extends State<ReaderPage> {
   Future<void> _load({required int startSentence, bool autoPlay = false}) async {
     final wanted = _voice;
     final voice = widget.voices.firstWhere((voice) => voice.gender == wanted, orElse: () => widget.voices.first);
-    final (story, audio) = await loadNarration(_folder, voice);
+    final (:story, :audio, :words) = await loadNarration(_folder, voice);
     // Another voice may have been chosen while this one was being read.
     if (!mounted || wanted != _voice) return;
     await _controller.load(
       story,
       audio,
+      words: words,
       startSentence: startSentence,
       finishedSentences: _controller.finishedSentences,
       autoPlay: autoPlay,

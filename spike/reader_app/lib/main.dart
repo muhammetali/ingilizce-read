@@ -12,9 +12,10 @@ import 'strings.dart';
 void main() => runApp(const TrialApp());
 
 class TrialApp extends StatefulWidget {
-  const TrialApp({super.key, this.createEngine = JustAudioEngine.new});
+  const TrialApp({super.key, this.createEngine = JustAudioEngine.new, this.createClipPlayer = JustAudioClipPlayer.new});
 
   final AudioEngine Function() createEngine;
+  final ClipPlayer Function() createClipPlayer;
 
   @override
   State<TrialApp> createState() => _TrialAppState();
@@ -41,7 +42,11 @@ class _TrialAppState extends State<TrialApp> {
           // Without a choice the app follows the device.
           theme: buildAppTheme(chosen == null ? AppColors.white : AppColors.forPaper(chosen)),
           darkTheme: chosen == null ? buildAppTheme(AppColors.night) : null,
-          home: StoryListPage(settings: _settings, createEngine: widget.createEngine),
+          home: StoryListPage(
+            settings: _settings,
+            createEngine: widget.createEngine,
+            createClipPlayer: widget.createClipPlayer,
+          ),
         );
       },
     );
@@ -49,10 +54,11 @@ class _TrialAppState extends State<TrialApp> {
 }
 
 class StoryListPage extends StatefulWidget {
-  const StoryListPage({super.key, required this.settings, required this.createEngine});
+  const StoryListPage({super.key, required this.settings, required this.createEngine, required this.createClipPlayer});
 
   final ReaderSettings settings;
   final AudioEngine Function() createEngine;
+  final ClipPlayer Function() createClipPlayer;
 
   @override
   State<StoryListPage> createState() => _StoryListPageState();
@@ -77,6 +83,7 @@ class _StoryListPageState extends State<StoryListPage> {
             voices: voices,
             settings: widget.settings,
             createEngine: widget.createEngine,
+            createClipPlayer: widget.createClipPlayer,
             positions: _positions,
             showHint: showHint,
           ),

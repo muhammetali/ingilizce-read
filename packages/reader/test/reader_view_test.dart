@@ -36,6 +36,7 @@ String _dictionaryLine(String lemma, String pos) => '$lemma, $pos';
 
 void main() {
   late FakeAudioEngine engine;
+  late FakeClipPlayer words;
   late ReaderController controller;
   late List<TokenRef> tapped;
   late List<int> revealed;
@@ -50,10 +51,11 @@ void main() {
   }) async {
     mode = translation;
     engine = FakeAudioEngine()..failToLoad = failToLoad;
-    controller = ReaderController(engine: engine, pauseMode: pauseMode);
+    words = FakeClipPlayer();
+    controller = ReaderController(engine: engine, words: words, pauseMode: pauseMode);
     tapped = [];
     revealed = [];
-    await controller.load(sampleStory(), const AssetAudio('story.m4a'));
+    await controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -141,11 +143,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Kelimeyi dinle'));
     await tester.pump();
-    expect(engine.playing, isTrue);
-    expect(engine.at, const Duration(milliseconds: 1700));
-    engine.at = const Duration(milliseconds: 2100);
-    await tester.pump(const Duration(milliseconds: 16));
+    expect(words.sounding, controller.story!.sentences[1].tokens[1].clip);
     expect(engine.playing, isFalse);
+    expect(find.byType(WordBubble), findsOneWidget);
   });
 
   testWidgets('the page does not move under an open bubble', (tester) async {

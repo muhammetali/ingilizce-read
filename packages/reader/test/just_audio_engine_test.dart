@@ -55,4 +55,14 @@ void main() {
     expect(session.interruptions.hasListener, isFalse);
     expect(session.noisy.hasListener, isFalse);
   });
+
+  test('a clip player closed while it is being set up does not listen either', () async {
+    final clips = JustAudioClipPlayer(openSession: () async => session);
+    runZonedGuarded(() => unawaited(clips.load(const AssetAudio('words.m4a'))), (_, _) {});
+    await pumpEventQueue();
+    await clips.dispose();
+    session.configured.complete();
+    await pumpEventQueue();
+    expect(session.interruptions.hasListener, isFalse);
+  });
 }

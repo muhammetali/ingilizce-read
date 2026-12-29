@@ -52,6 +52,24 @@ class ReaderSentence {
   }
 }
 
+/// A stretch of an audio file that starts and ends in silence.
+@immutable
+class AudioClip {
+  const AudioClip({required this.from, required this.to});
+
+  final Duration from;
+  final Duration to;
+
+  @override
+  bool operator ==(Object other) => other is AudioClip && other.from == from && other.to == to;
+
+  @override
+  int get hashCode => Object.hash(from, to);
+
+  @override
+  String toString() => 'AudioClip($from, $to)';
+}
+
 @immutable
 class ReaderToken {
   const ReaderToken({
@@ -60,6 +78,7 @@ class ReaderToken {
     required this.end,
     required this.startMs,
     required this.endMs,
+    required this.clip,
     required this.lemma,
     required this.pos,
     this.gloss,
@@ -74,6 +93,9 @@ class ReaderToken {
   final int end;
   final int startMs;
   final int endMs;
+
+  /// The word spoken on its own, in the file with the word recordings.
+  final AudioClip clip;
   final String lemma;
   final String pos;
   final String? gloss;

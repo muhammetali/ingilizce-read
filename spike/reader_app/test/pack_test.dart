@@ -57,9 +57,20 @@ Map<String, Object?> timings() => {
   ],
 };
 
+Map<String, Object?> words({String hash = 'abc'}) => {
+  'base_hash': hash,
+  'clips': <Object?>[
+    <Object?>[0, 700],
+    <Object?>[700, 1500],
+  ],
+  'sentences': <Object?>[
+    <Object?>[1, 0],
+  ],
+};
+
 void main() {
   test('the three layers become one story', () {
-    final story = readStory(base: base(), support: support(), timings: timings());
+    final story = readStory(base: base(), support: support(), timings: timings(), words: words());
     final sentence = story.sentences.single;
     expect(story.supportTitle, 'Örnek');
     expect(story.duration, const Duration(milliseconds: 1200));
@@ -67,6 +78,10 @@ void main() {
     expect(sentence.text.substring(sentence.tokens[0].start, sentence.tokens[0].end), 'get');
     expect(sentence.text.substring(sentence.tokens[1].start, sentence.tokens[1].end), 'on');
     expect(sentence.tokens[1].startMs, 550);
+    expect(
+      sentence.tokens[0].clip,
+      const AudioClip(from: Duration(milliseconds: 700), to: Duration(milliseconds: 1500)),
+    );
     expect(sentence.tokens[1].gloss, 'üstüne');
     expect(sentence.chunkOf(1)!.gloss, '(taşıta) binmek');
   });
@@ -77,9 +92,28 @@ void main() {
         base: base(),
         support: support(hash: 'old'),
         timings: timings(),
+        words: words(),
       ),
       throwsFormatException,
     );
+    expect(
+      () => readStory(
+        base: base(),
+        support: support(),
+        timings: timings(),
+        words: words(hash: 'old'),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('a broken word recording is an error, not a shift of the words after it', () {
+    final broken = words()
+      ..['clips'] = <Object?>[
+        <Object?>[0],
+        <Object?>[700, 1500],
+      ];
+    expect(() => readStory(base: base(), support: support(), timings: timings(), words: broken), throwsStateError);
   });
 
   test('defaults follow the level until the reader chooses', () {

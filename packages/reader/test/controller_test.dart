@@ -8,16 +8,19 @@ import 'support.dart';
 
 void main() {
   late FakeAudioEngine engine;
+  late FakeClipPlayer words;
   late ReaderController controller;
   late List<int> finished;
   late int completions;
 
   void build({PauseMode pauseMode = PauseMode.oneSecond, Duration lead = Duration.zero}) {
     engine = FakeAudioEngine();
+    words = FakeClipPlayer();
     finished = [];
     completions = 0;
     controller = ReaderController(
       engine: engine,
+      words: words,
       pauseMode: pauseMode,
       highlightLead: lead,
       onSentenceFinished: finished.add,
@@ -33,7 +36,7 @@ void main() {
   }) {
     fakeAsync((async) {
       build(pauseMode: pauseMode, lead: lead);
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       async.flushMicrotasks();
       body(async);
       controller.dispose();
@@ -64,7 +67,7 @@ void main() {
     fakeAsync((async) {
       build();
       engine.failToLoad = true;
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       async.flushMicrotasks();
       expect(controller.phase, ReaderPhase.error);
       controller.play();
@@ -78,7 +81,7 @@ void main() {
     fakeAsync((async) {
       build();
       engine.loadGate = Completer<void>();
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       async.flushMicrotasks();
       controller.toggle();
       async.flushMicrotasks();
@@ -97,7 +100,7 @@ void main() {
     fakeAsync((async) {
       build();
       engine.loadGate = Completer<void>();
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       controller.toggle();
       controller.toggle();
       async.flushMicrotasks();
@@ -312,16 +315,96 @@ void main() {
     });
   });
 
-  test('one word can be played alone', () {
-    run((async) {
+  group('one word', () {
+    const word = AudioClip(from: Duration(seconds: 2), to: Duration(milliseconds: 2700));
+
+    void speak(FakeAsync async) {
       controller.playToken(const TokenRef(1, 0));
       async.flushMicrotasks();
-      expect(engine.at, const Duration(milliseconds: 1300));
-      expect(engine.playing, isTrue);
-      tickAt(async, 1600);
-      expect(engine.playing, isFalse);
-      expect(controller.phase, ReaderPhase.paused);
-      expect(controller.activeSentence.value, 1);
+    }
+
+    test('sounds from its own recording, not from a cut of the story', () {
+      run((async) {
+        final before = engine.at;
+        speak(async);
+        expect(words.loaded!.path, 'words.m4a');
+        expect(words.sounding, word);
+        expect(engine.playing, isFalse);
+        expect(engine.at, before);
+        expect(controller.phase, ReaderPhase.paused);
+      });
+    });
+
+    test('stops the story first', () {
+      run((async) {
+        start(async);
+        speak(async);
+        expect(engine.playing, isFalse);
+        expect(controller.phase, ReaderPhase.paused);
+        expect(words.sounding, word);
+      });
+    });
+
+    test('never sounds over the story', () {
+      run((async) {
+        for (final begin in <Future<void> Function()>[
+          controller.play,
+          () => controller.playFromSentence(0),
+          () => controller.playSentenceOnce(1),
+          controller.nextSentence,
+        ]) {
+          controller.pause();
+          speak(async);
+          expect(words.sounding, word);
+          unawaited(begin());
+          async.flushMicrotasks();
+          expect(words.sounding, isNull);
+        }
+      });
+    });
+
+    test('stops when the reader is paused, as when the app is left', () {
+      run((async) {
+        speak(async);
+        controller.pause();
+        async.flushMicrotasks();
+        expect(words.sounding, isNull);
+      });
+    });
+
+    test('waits for the recordings of the voice that was chosen last', () {
+      run((async) {
+        words.gates['first.m4a'] = Completer<void>();
+        words.gates['second.m4a'] = Completer<void>();
+        for (final file in ['first.m4a', 'second.m4a']) {
+          controller.load(sampleStory(), const AssetAudio('story.m4a'), words: AssetAudio(file));
+          async.flushMicrotasks();
+        }
+        words.gates['first.m4a']!.complete();
+        async.flushMicrotasks();
+        speak(async);
+        expect(words.sounding, isNull, reason: 'the second file is not there yet');
+        words.gates['second.m4a']!.complete();
+        async.flushMicrotasks();
+        speak(async);
+        expect(words.sounding, word);
+      });
+    });
+
+    test('a story whose word recordings are broken can still be read', () {
+      fakeAsync((async) {
+        build();
+        words.failToLoad = true;
+        controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
+        async.flushMicrotasks();
+        expect(controller.phase, ReaderPhase.paused);
+        speak(async);
+        expect(words.sounding, isNull);
+        start(async);
+        expect(engine.playing, isTrue);
+        controller.dispose();
+        expect(words.disposed, isTrue);
+      });
     });
   });
 
@@ -348,7 +431,13 @@ void main() {
   test('another narration continues from the same sentence', () {
     run((async) {
       start(async);
-      controller.load(sampleStory(), const AssetAudio('other.m4a'), startSentence: 1, autoPlay: true);
+      controller.load(
+        sampleStory(),
+        const AssetAudio('other.m4a'),
+        words: const AssetAudio('words.m4a'),
+        startSentence: 1,
+        autoPlay: true,
+      );
       async.flushMicrotasks();
       expect(engine.loaded!.path, 'other.m4a');
       expect(controller.activeSentence.value, 1);
@@ -414,7 +503,12 @@ void main() {
     fakeAsync((async) {
       build();
       engine.loadGate = Completer<void>();
-      controller.load(sampleStory(), const AssetAudio('story.m4a'), autoPlay: true);
+      controller.load(
+        sampleStory(),
+        const AssetAudio('story.m4a'),
+        words: const AssetAudio('words.m4a'),
+        autoPlay: true,
+      );
       async.flushMicrotasks();
       controller.dispose();
       engine.loadGate!.complete();
@@ -426,7 +520,7 @@ void main() {
   test('closing the reader during a jump does not start the audio', () {
     fakeAsync((async) {
       build();
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       async.flushMicrotasks();
       engine.seekGate = Completer<void>();
       controller.playFromSentence(1);
@@ -440,7 +534,7 @@ void main() {
   test('closing the reader right after a speed change is safe', () {
     fakeAsync((async) {
       build();
-      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
       async.flushMicrotasks();
       controller.setSpeed(0.75);
       controller.dispose();
@@ -451,7 +545,13 @@ void main() {
 
   test('another narration keeps the progress of a reader who went back', () {
     run((async) {
-      controller.load(sampleStory(), const AssetAudio('other.m4a'), startSentence: 0, finishedSentences: 2);
+      controller.load(
+        sampleStory(),
+        const AssetAudio('other.m4a'),
+        words: const AssetAudio('words.m4a'),
+        startSentence: 0,
+        finishedSentences: 2,
+      );
       async.flushMicrotasks();
       expect(controller.currentSentence, 0);
       expect(controller.finishedSentences, 2);

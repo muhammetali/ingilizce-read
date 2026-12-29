@@ -26,6 +26,7 @@ enum PauseMode {
 class ReaderController extends ChangeNotifier {
   ReaderController({
     required this._engine,
+    required this._words,
     this.highlightLead = Duration.zero,
     this._pauseMode = PauseMode.oneSecond,
     this._speed = 1,
@@ -47,6 +48,7 @@ class ReaderController extends ChangeNotifier {
   static const _restartWindowMs = 500;
 
   final AudioEngine _engine;
+  final ClipPlayer _words;
 
   /// How far the marker runs ahead of the sound.
   Duration highlightLead;
@@ -67,7 +69,8 @@ class ReaderController extends ChangeNotifier {
   bool _announced = false;
   int? _pendingNext;
   int? _stopAtMs;
-  bool _stopIsToken = false;
+  bool _wordsLoaded = false;
+  int _wordLoads = 0;
   bool _otherSpeed = false;
   bool _restartCurrent = false;
   bool _seeking = false;
@@ -101,6 +104,7 @@ class ReaderController extends ChangeNotifier {
   Future<void> load(
     ReaderStory story,
     AudioLocation audio, {
+    required AudioLocation words,
     int startSentence = 0,
     int finishedSentences = 0,
     bool autoPlay = false,
@@ -114,6 +118,7 @@ class ReaderController extends ChangeNotifier {
     activeSentence.value = _current;
     activeToken.value = null;
     _setPhase(ReaderPhase.loading);
+    unawaited(_loadWords(words));
     try {
       await _engine.load(audio);
       await _engine.setSpeed(_speed);
@@ -130,10 +135,25 @@ class ReaderController extends ChangeNotifier {
     if (_playWhenLoaded) await playFromSentence(_current);
   }
 
+  /// The story can be read without them, so a failure here only silences words.
+  Future<void> _loadWords(AudioLocation location) async {
+    _wordsLoaded = false;
+    final load = ++_wordLoads;
+    try {
+      await _words.stop();
+      await _words.load(location);
+      // Another voice may have been chosen meanwhile.
+      if (load == _wordLoads) _wordsLoaded = true;
+    } on Object catch (error, stack) {
+      debugPrint('reader: word recordings failed to load: $error\n$stack');
+    }
+  }
+
   Future<void> play() async {
     // The first load takes a moment; a press during it must not be lost.
     if (_phase == ReaderPhase.loading) return _requestPlay(true);
     if (!_ready || _phase == ReaderPhase.playing) return;
+    unawaited(_words.stop());
     _wait?.cancel();
     final next = _phase == ReaderPhase.finished ? 0 : _pendingNext;
     if (next != null) return playFromSentence(next);
@@ -143,6 +163,7 @@ class ReaderController extends ChangeNotifier {
   }
 
   Future<void> pause() async {
+    unawaited(_words.stop());
     if (_phase == ReaderPhase.loading) return _requestPlay(false);
     if (!_ready || _phase == ReaderPhase.paused || _phase == ReaderPhase.finished) return;
     _generation++;
@@ -202,14 +223,11 @@ class ReaderController extends ChangeNotifier {
     await _playOnce(_startOf(index), speed: speed);
   }
 
-  /// Plays one word of the narration and stops.
+  /// Stops the story and plays the recording of one word.
   Future<void> playToken(TokenRef ref) async {
     if (!_ready) return;
-    final token = _story!.sentences[ref.sentence].tokens[ref.token];
-    _moveTo(ref.sentence);
-    _stopAtMs = token.endMs;
-    _stopIsToken = true;
-    await _playOnce(Duration(milliseconds: token.startMs));
+    await pause();
+    if (_wordsLoaded) await _words.play(_story!.sentences[ref.sentence].tokens[ref.token].clip);
   }
 
   Future<void> setSpeed(double speed) async {
@@ -239,7 +257,7 @@ class ReaderController extends ChangeNotifier {
     final position = _engine.position.inMilliseconds;
     final stopAt = _stopAtMs;
     if (stopAt != null) {
-      if (!_stopIsToken) _mark(position, within: _current);
+      _mark(position, within: _current);
       if (position >= stopAt) _endOnce();
       return;
     }
@@ -266,6 +284,7 @@ class ReaderController extends ChangeNotifier {
       unawaited(subscription.cancel());
     }
     unawaited(_engine.dispose());
+    unawaited(_words.dispose());
     activeSentence.dispose();
     activeToken.dispose();
     super.dispose();
@@ -339,7 +358,6 @@ class ReaderController extends ChangeNotifier {
 
   void _leaveOnce() {
     _stopAtMs = null;
-    _stopIsToken = false;
     _restartCurrent = true;
     if (_otherSpeed) {
       _otherSpeed = false;
@@ -349,6 +367,7 @@ class ReaderController extends ChangeNotifier {
 
   /// Makes [index] the current sentence and forgets anything in progress.
   void _moveTo(int index) {
+    unawaited(_words.stop());
     _wait?.cancel();
     if (_stopAtMs != null) _leaveOnce();
     _current = index;
@@ -380,7 +399,6 @@ class ReaderController extends ChangeNotifier {
     _announced = false;
     _pendingNext = null;
     _stopAtMs = null;
-    _stopIsToken = false;
     _otherSpeed = false;
     _restartCurrent = false;
     _seeking = false;
