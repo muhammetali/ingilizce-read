@@ -1,0 +1,100 @@
+"""Settings every environment shares. Environment variables are read here and in the sibling modules only."""
+
+from pathlib import Path
+
+from config import env
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+
+SECRET_KEY = env.required("SECRET_KEY")
+DEBUG = False
+ALLOWED_HOSTS = env.items("ALLOWED_HOSTS")
+ADMIN_PATH = env.optional("ADMIN_PATH", "admin")
+APP_VERSION = env.optional("APP_VERSION", "unknown")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "apps.api",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+DATABASES = {"default": env.database("DATABASE_URL")}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{name}"}
+    for name in (
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    )
+]
+
+# The language of the admin panel, not of any course.
+LANGUAGE_CODE = "tr"
+TIME_ZONE = "Europe/Istanbul"
+USE_TZ = True
+
+STATIC_URL = "static/"
+
+# Working files (sentence sounds, intermediate results) stay private; published files are served as they are.
+WORK_STORAGE_DIR = Path(env.required("WORK_STORAGE_DIR"))
+PUBLISH_STORAGE = env.choice("PUBLISH_STORAGE", {"filesystem", "s3"})
+if PUBLISH_STORAGE == "filesystem":
+    PUBLISH_DIR = Path(env.required("PUBLISH_DIR"))
+else:
+    PUBLISH_S3_ENDPOINT = env.required("PUBLISH_S3_ENDPOINT")
+    PUBLISH_S3_BUCKET = env.required("PUBLISH_S3_BUCKET")
+    PUBLISH_S3_ACCESS_KEY = env.required("PUBLISH_S3_ACCESS_KEY")
+    PUBLISH_S3_SECRET_KEY = env.required("PUBLISH_S3_SECRET_KEY")
+CONTENT_PUBLIC_BASE_URL = env.required("CONTENT_PUBLIC_BASE_URL").rstrip("/")
+
+LLM_PROVIDER = env.choice("LLM_PROVIDER", {"anthropic", "fake"})
+if LLM_PROVIDER == "anthropic":
+    LLM_MODEL = env.required("LLM_MODEL")
+    LLM_EFFORT = env.required("LLM_EFFORT")
+    ANTHROPIC_API_KEY = env.required("ANTHROPIC_API_KEY")
+
+TTS_PROVIDER = env.choice("TTS_PROVIDER", {"kokoro", "azure", "fake"})
+if TTS_PROVIDER == "azure":
+    AZURE_SPEECH_KEY = env.required("AZURE_SPEECH_KEY")
+    AZURE_SPEECH_REGION = env.required("AZURE_SPEECH_REGION")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"line": {"format": "{asctime} {levelname} {name} {message}", "style": "{"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "stream": "ext://sys.stdout", "formatter": "line"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}

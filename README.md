@@ -8,6 +8,8 @@ Uygulama geliştirme aşamasındadır.
 
 | Klasör | Ne var |
 |---|---|
+| `backend` | Yönetim paneli, API ve içerik üretimi (Django) |
+| `infra` | Docker ve Caddy ayarları |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
 | `spike` | İlk denemeler ve deneme uygulaması |
@@ -18,9 +20,14 @@ Uygulama geliştirme aşamasındadır.
 Gerekenler: Docker ve [FVM](https://fvm.app). Python paketleri bilgisayara kurulmaz, Docker içinde çalışır.
 
 ```sh
+make setup   # ilk kurulum: .env, imajlar, veritabanı
+make admin   # panel için yönetici kullanıcı oluşturur
+make up      # http://localhost:8080
 make help    # bütün komutlar
 make check   # bütün denetimler ve testler
 ```
+
+Panel `http://localhost:8080/admin/` adresindedir. `make setup` yerel parolaları kendisi üretip `.env` dosyasına yazar; bu dosya depoya girmez.
 
 Deneme uygulamasını telefonda açmak için `spike/README.md` dosyasına bakın.
 

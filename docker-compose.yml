@@ -1,0 +1,62 @@
+# The local environment. Use it through the Makefile: `make setup`, `make up`.
+name: litline
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: litline
+      POSTGRES_DB: litline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make setup first}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while the image prepares a new database it listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litline", "-d", "litline"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: backend
+      dockerfile: ../infra/docker/web.Dockerfile
+      target: dev
+    image: litline-web
+    init: true
+    env_file: .env
+    environment:
+      APP_VERSION: ${APP_VERSION}
+    volumes:
+      - ./backend:/app
+      - work:/data/work
+      - publish:/data/publish
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://localhost:8000/v1/health", timeout=3)
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  caddy:
+    image: caddy:2-alpine
+    user: "10001:10001"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - publish:/srv/publish:ro
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  work:
+  publish:

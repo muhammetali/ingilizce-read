@@ -1,0 +1,31 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	handle_path /content/* {
+		root * /srv/publish
+		# Exactly one of these three matches a request: Caddy does not promise an order between them.
+		# Files that change in place.
+		@changing {
+			file
+			path */current.json */courses.json
+		}
+		# Every other file has its hash in its name.
+		@fixed {
+			file
+			not path */current.json */courses.json
+		}
+		# "Not found" must be asked again.
+		@missing not file
+		header @changing Cache-Control "public, max-age=60"
+		header @fixed Cache-Control "public, max-age=31536000, immutable"
+		header @missing Cache-Control "no-store"
+		file_server
+	}
+	handle {
+		reverse_proxy web:8000
+	}
+}

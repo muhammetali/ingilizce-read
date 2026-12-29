@@ -2,15 +2,68 @@
 FLUTTER := fvm flutter
 DART := fvm dart
 DART_PACKAGES := packages/design_system packages/reader spike/reader_app
+export APP_VERSION := $(shell git rev-parse --short HEAD)
+COMPOSE := docker compose
+WEB_RUN := $(COMPOSE) run --rm -T web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-check: mobile-check spike-test ## Run every check and every test
+setup: env ## First run: .env, images, database
+	$(COMPOSE) build
+	$(MAKE) migrate
+	@echo "Ready. Start it with 'make up'; create an admin user with 'make admin'."
+
+env:
+	tools/make_env.sh
+
+up: env ## Start the environment on http://localhost:8080
+	$(COMPOSE) up -d --build --wait
+
+down: ## Stop the environment; the data stays
+	$(COMPOSE) down
+
+logs: ## Follow the logs
+	$(COMPOSE) logs -f --tail=100
+
+database: env
+	$(COMPOSE) up -d --wait postgres
+
+migrate: database ## Apply the database migrations
+	$(WEB_RUN) python manage.py migrate
+
+makemigrations: database ## Write migrations for changed models
+	$(WEB_RUN) python manage.py makemigrations
+
+admin: database ## Create an admin user (asks for a password)
+	$(COMPOSE) run --rm web python manage.py createsuperuser
+
+shell: database ## Open the Django shell
+	$(COMPOSE) run --rm web python manage.py shell
+
+lock: env ## Update uv.lock to the newest allowed versions
+	$(COMPOSE) run --rm -T --no-deps web uv lock --upgrade
+
+lint: database ## Lint and format check of the backend
+	$(WEB_RUN) sh -c "ruff check . && ruff format --check ."
+
+format: database ## Format the backend code
+	$(WEB_RUN) sh -c "ruff format . && ruff check --fix . && ruff format ."
+
+test: database ## Tests of the backend
+	$(WEB_RUN) pytest -q
+
+tools-test: database ## Tests of the scripts in tools/
+	$(COMPOSE) run --rm -T --no-deps -v "$(CURDIR):/repo:ro" -w /repo web pytest -q -p no:django -p no:cacheprovider tools
+
+caddy-test: ## Cache rules of the published files
+	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
+
+check: lint test tools-test caddy-test mobile-check spike-test ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 
