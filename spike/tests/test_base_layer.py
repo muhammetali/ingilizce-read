@@ -5,7 +5,7 @@ import pytest
 
 from pipeline.base_layer import build_base_layer, canonical_json
 
-STORY = json.loads((Path(__file__).parent.parent / "story.json").read_text(encoding="utf-8"))
+STORY = json.loads((Path(__file__).parent.parent / "stories" / "wrong-bus" / "story.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,238 @@
+{
+  "title_support": "Kayıp Anahtarlar",
+  "sentences": [
+    {
+      "translation": "Geçen cumartesi Deniz erken uyandı.",
+      "glosses": [["Last", "geçen"], ["Saturday", "cumartesi"], ["Deniz", "Deniz (özel ad)"], ["woke", "uyandı", "wake fiilinin geçmiş hâli"], ["up", "yukarı (wake up birlikte)"], ["early", "erken"]],
+      "chunks": [{"start": 3, "end": 4, "kind": "phrasal_verb", "gloss": "uyandı"}]
+    },
+    {
+      "translation": "Güzel bir kahvaltı hazırlamak istiyordu, bu yüzden markete yürüdü.",
+      "note": "\"so\" burada sonuç bildirir: bu yüzden.",
+      "glosses": [["She", "o (kadın)"], ["wanted", "istedi"], ["to", "-mek, -mak"], ["make", "yapmak, hazırlamak"], ["a", "bir"], ["big", "büyük, bol"], ["breakfast", "kahvaltı"], ["so", "bu yüzden"], ["she", "o (kadın)"], ["walked", "yürüdü"], ["to", "-e doğru"], ["the", "belirli bir şeyi gösterir"], ["shop", "market, dükkân"]]
+    },
+    {
+      "translation": "Ekmek, yumurta ve biraz peynir aldı.",
+      "glosses": [["She", "o (kadın)"], ["bought", "satın aldı", "buy fiilinin geçmiş hâli"], ["bread", "ekmek"], ["eggs", "yumurta"], ["and", "ve"], ["some", "biraz"], ["cheese", "peynir"]]
+    },
+    {
+      "translation": "Eve varınca kapıda durdu.",
+      "glosses": [["When", "-ince, -diğinde"], ["she", "o (kadın)"], ["got", "vardı", "get fiilinin geçmiş hâli"], ["home", "eve"], ["she", "o (kadın)"], ["stopped", "durdu"], ["at", "-de"], ["the", "belirli bir şeyi gösterir"], ["door", "kapı"]],
+      "chunks": [{"start": 2, "end": 3, "kind": "fixed_phrase", "gloss": "eve vardı"}]
+    },
+    {
+      "translation": "Anahtarları neredeydi?",
+      "note": "\"were\", \"are\" fiilinin geçmiş hâlidir.",
+      "glosses": [["Where", "nerede"], ["were", "idi (be'nin geçmişi)"], ["her", "onun (kadın)"], ["keys", "anahtarlar"]]
+    },
+    {
+      "translation": "Montunun cebinde de çantasında da değildi.",
+      "glosses": [["They", "onlar"], ["were", "idi (be'nin geçmişi)"], ["not", "değil"], ["in", "içinde"], ["her", "onun (kadın)"], ["coat", "mont, palto"], ["or", "ya da"], ["in", "içinde"], ["her", "onun (kadın)"], ["bag", "çanta"]]
+    },
+    {
+      "translation": "Komşusu Tom bisikletini yıkıyordu.",
+      "note": "\"was washing\" geçmişte o sırada süren bir işi anlatır: yıkıyordu.",
+      "glosses": [["Her", "onun (kadın)"], ["neighbor", "komşu"], ["Tom", "Tom (özel ad)"], ["was", "-yordu yapan yardımcı"], ["washing", "yıkıyor"], ["his", "onun (erkek)"], ["bike", "bisiklet"]]
+    },
+    {
+      "translation": "\"Ne oldu?\" diye sordu.",
+      "glosses": [["What", "ne"], ["happened", "oldu"], ["he", "o (erkek)"], ["asked", "sordu"]]
+    },
+    {
+      "translation": "\"Sanırım anahtarlarımı markette kaybettim,\" dedi Deniz.",
+      "glosses": [["I", "ben"], ["think", "sanmak, düşünmek"], ["I", "ben"], ["lost", "kaybettim", "lose fiilinin geçmiş hâli"], ["my", "benim"], ["keys", "anahtarlar"], ["at", "-de"], ["the", "belirli bir şeyi gösterir"], ["shop", "market, dükkân"], ["Deniz", "Deniz (özel ad)"], ["said", "dedi", "say fiilinin geçmiş hâli"]]
+    },
+    {
+      "translation": "\"Geri dönmem gerek.\"",
+      "note": "\"have to\" zorunluluk bildirir: -mem gerek.",
+      "glosses": [["I", "ben"], ["have", "zorunda olmak (have to)"], ["to", "-meye, -maya"], ["go", "gitmek"], ["back", "geri"]],
+      "chunks": [
+        {"start": 1, "end": 2, "kind": "fixed_phrase", "gloss": "-mem gerek"},
+        {"start": 3, "end": 4, "kind": "phrasal_verb", "gloss": "geri dönmek"}
+      ]
+    },
+    {
+      "translation": "Markete koştu ve oradaki adama sordu.",
+      "glosses": [["She", "o (kadın)"], ["ran", "koştu", "run fiilinin geçmiş hâli"], ["to", "-e doğru"], ["the", "belirli bir şeyi gösterir"], ["shop", "market, dükkân"], ["and", "ve"], ["asked", "sordu"], ["the", "belirli bir şeyi gösterir"], ["man", "adam"], ["there", "orada"]]
+    },
+    {
+      "translation": "Adam masanın altına ve kapının yanına baktı.",
+      "glosses": [["He", "o (erkek)"], ["looked", "baktı"], ["under", "altına"], ["the", "belirli bir şeyi gösterir"], ["table", "masa"], ["and", "ve"], ["near", "yakınına"], ["the", "belirli bir şeyi gösterir"], ["door", "kapı"]]
+    },
+    {
+      "translation": "\"Üzgünüm,\" dedi.",
+      "glosses": [["Sorry", "üzgünüm"], ["he", "o (erkek)"], ["said", "dedi", "say fiilinin geçmiş hâli"]]
+    },
+    {
+      "translation": "\"Burada hiç anahtar yok.\"",
+      "note": "\"There are no ...\" bir şeyin hiç olmadığını söyler: ... yok.",
+      "glosses": [["There", "var/yok cümlesi kurar"], ["are", "-dır (çoğul)"], ["no", "hiç"], ["keys", "anahtarlar"], ["here", "burada"]]
+    },
+    {
+      "translation": "Deniz eve yavaş yavaş yürüdü.",
+      "glosses": [["Deniz", "Deniz (özel ad)"], ["walked", "yürüdü"], ["home", "eve"], ["slowly", "yavaşça"]]
+    },
+    {
+      "translation": "Yorgun ve çok açtı.",
+      "glosses": [["She", "o (kadın)"], ["was", "idi"], ["tired", "yorgun"], ["and", "ve"], ["very", "çok"], ["hungry", "aç"]]
+    },
+    {
+      "translation": "\"Kapıyı denedin mi?\" diye sordu Tom.",
+      "glosses": [["Did", "geçmiş zaman sorusu kurar"], ["you", "sen"], ["try", "denemek"], ["the", "belirli bir şeyi gösterir"], ["door", "kapı"], ["Tom", "Tom (özel ad)"], ["asked", "sordu"]]
+    },
+    {
+      "translation": "\"Hayır,\" dedi Deniz.",
+      "glosses": [["No", "hayır"], ["said", "dedi", "say fiilinin geçmiş hâli"], ["Deniz", "Deniz (özel ad)"]]
+    },
+    {
+      "translation": "\"Kilitli.\"",
+      "glosses": [["It", "o (kapı)"], ["is", "-dir (olmak)"], ["locked", "kilitli"]]
+    },
+    {
+      "translation": "Tom gülümsedi ve kapıyı itti.",
+      "glosses": [["Tom", "Tom (özel ad)"], ["smiled", "gülümsedi"], ["and", "ve"], ["pushed", "itti"], ["the", "belirli bir şeyi gösterir"], ["door", "kapı"]]
+    },
+    {
+      "translation": "Kapı açıldı! Anahtarlar mutfak masasının üstündeydi.",
+      "glosses": [["It", "o (kapı)"], ["opened", "açıldı"], ["The", "belirli bir şeyi gösterir"], ["keys", "anahtarlar"], ["were", "idi (be'nin geçmişi)"], ["on", "üstünde"], ["the", "belirli bir şeyi gösterir"], ["kitchen", "mutfak"], ["table", "masa"]]
+    },
+    {
+      "translation": "Deniz uzun uzun güldü.",
+      "glosses": [["Deniz", "Deniz (özel ad)"], ["laughed", "güldü"], ["for", "boyunca"], ["a", "bir"], ["long", "uzun"], ["time", "süre, zaman"]],
+      "chunks": [{"start": 2, "end": 5, "kind": "fixed_phrase", "gloss": "uzun süre"}]
+    },
+    {
+      "translation": "\"Teşekkürler Tom,\" dedi.",
+      "glosses": [["Thank", "teşekkür etmek"], ["you", "sana"], ["Tom", "Tom (özel ad)"], ["she", "o (kadın)"], ["said", "dedi", "say fiilinin geçmiş hâli"]],
+      "chunks": [{"start": 0, "end": 1, "kind": "fixed_phrase", "gloss": "teşekkür ederim"}]
+    },
+    {
+      "translation": "\"Açsan sana kahvaltı hazırlarım.\"",
+      "note": "\"If ..., I will ...\" gerçekleşebilecek bir koşulu anlatır: ...-sen ...-rım.",
+      "glosses": [["If", "eğer, -se"], ["you", "sen"], ["are", "-sın (olmak)"], ["hungry", "aç"], ["I", "ben"], ["will", "gelecek zaman: -ecek"], ["make", "yapmak, hazırlamak"], ["breakfast", "kahvaltı"], ["for", "için"], ["you", "sana"]]
+    }
+  ],
+  "questions": [
+    {
+      "kind": "mcq",
+      "prompt": "Why did Deniz walk to the shop?",
+      "options": ["To buy food for breakfast", "To wash her bike", "To see her neighbor"],
+      "answer": 0,
+      "evidence": 1,
+      "prompt_support": "Deniz markete neden yürüdü?",
+      "options_support": ["Kahvaltılık almak için", "Bisikletini yıkamak için", "Komşusunu görmek için"],
+      "explanation": "Kahvaltı hazırlamak istiyordu: ... so she walked to the shop."
+    },
+    {
+      "kind": "mcq",
+      "prompt": "Who was washing a bike?",
+      "options": ["Tom", "The man in the shop", "Deniz"],
+      "answer": 0,
+      "evidence": 6,
+      "prompt_support": "Bisiklet yıkayan kimdi?",
+      "options_support": ["Tom", "Marketteki adam", "Deniz"],
+      "explanation": "Her neighbor Tom was washing his bike."
+    },
+    {
+      "kind": "true_false",
+      "prompt": "The keys were in Deniz's bag.",
+      "options": ["True", "False"],
+      "answer": 1,
+      "evidence": 20,
+      "prompt_support": "Anahtarlar Deniz'in çantasındaydı.",
+      "options_support": ["Doğru", "Yanlış"],
+      "explanation": "Anahtarlar mutfak masasının üstündeydi."
+    }
+  ],
+  "lexeme_glosses": {
+    "I|PRON": "ben",
+    "and|CCONJ": "ve",
+    "ask|VERB": "sormak",
+    "at|ADP": "-de",
+    "a|DET": "bir",
+    "back|ADV": "geri",
+    "bag|NOUN": "çanta",
+    "be|AUX": "olmak",
+    "be|VERB": "olmak; bulunmak",
+    "big|ADJ": "büyük",
+    "bike|NOUN": "bisiklet",
+    "bread|NOUN": "ekmek",
+    "breakfast|NOUN": "kahvaltı",
+    "buy|VERB": "satın almak",
+    "cheese|NOUN": "peynir",
+    "coat|NOUN": "mont, palto",
+    "door|NOUN": "kapı",
+    "do|AUX": "soru ve olumsuzluk yardımcısı",
+    "early|ADV": "erken",
+    "egg|NOUN": "yumurta",
+    "for|ADP": "için; boyunca",
+    "get|VERB": "almak; varmak",
+    "go|VERB": "gitmek",
+    "happen|VERB": "olmak, meydana gelmek",
+    "have|VERB": "sahip olmak; zorunda olmak",
+    "here|ADV": "burada",
+    "her|PRON": "onun, onu (kadın)",
+    "he|PRON": "o (erkek)",
+    "his|PRON": "onun (erkek)",
+    "home|ADV": "eve",
+    "home|NOUN": "ev, yuva",
+    "hungry|ADJ": "aç",
+    "if|SCONJ": "eğer",
+    "in|ADP": "içinde, -de",
+    "it|PRON": "o",
+    "key|NOUN": "anahtar",
+    "kitchen|NOUN": "mutfak",
+    "last|ADJ": "geçen; son",
+    "laugh|VERB": "gülmek",
+    "lock|VERB": "kilitlemek",
+    "long|ADJ": "uzun",
+    "look|VERB": "bakmak",
+    "lose|VERB": "kaybetmek",
+    "make|VERB": "yapmak",
+    "man|NOUN": "adam",
+    "my|PRON": "benim",
+    "near|ADP": "yakınında",
+    "neighbor|NOUN": "komşu",
+    "not|PART": "değil",
+    "no|DET": "hiç",
+    "no|INTJ": "hayır",
+    "on|ADP": "üzerinde",
+    "open|VERB": "açmak; açılmak",
+    "or|CCONJ": "ya da",
+    "push|VERB": "itmek",
+    "run|VERB": "koşmak",
+    "say|VERB": "demek, söylemek",
+    "she|PRON": "o (kadın)",
+    "shop|NOUN": "dükkân, market",
+    "slowly|ADV": "yavaşça",
+    "smile|VERB": "gülümsemek",
+    "some|DET": "biraz, birkaç",
+    "sorry|INTJ": "üzgünüm, pardon",
+    "so|ADV": "bu yüzden",
+    "stop|VERB": "durmak",
+    "table|NOUN": "masa",
+    "thank|VERB": "teşekkür etmek",
+    "there|ADV": "orada",
+    "there|PRON": "var, yok cümlesi kurar",
+    "they|PRON": "onlar",
+    "the|DET": "belirli bir şeyi gösterir",
+    "think|VERB": "düşünmek, sanmak",
+    "time|NOUN": "zaman, süre",
+    "tired|ADJ": "yorgun",
+    "to|ADP": "-e doğru",
+    "to|PART": "-mek, -mak",
+    "try|VERB": "denemek",
+    "under|ADP": "altında",
+    "up|ADP": "yukarı",
+    "very|ADV": "çok",
+    "wake|VERB": "uyanmak",
+    "walk|VERB": "yürümek",
+    "want|VERB": "istemek",
+    "wash|VERB": "yıkamak",
+    "what|PRON": "ne",
+    "when|SCONJ": "-ince, -diğinde",
+    "where|SCONJ": "nerede",
+    "will|AUX": "gelecek zaman: -ecek",
+    "you|PRON": "sen, sana"
+  }
+}

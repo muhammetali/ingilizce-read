@@ -55,3 +55,12 @@ def test_page_wraps_every_word_and_escapes_text():
     assert '<span id="w0-0">Run</span>' in page
     assert "A &lt;Bus&gt;" in page
     assert page.count("</script>") == 1
+
+
+def test_page_shows_translations_and_meanings_when_given():
+    base = {"title": "T", "paragraphs": [[0]], "sentences": [
+        {"index": 0, "text": "Run!", "tokens": [{"index": 0, "start": 0, "end": 3}]}]}
+    support = {"sentences": [{"translation": "Koş!", "tokens": [{"gloss": "\"koş\""}]}]}
+    page = build_sync_page(base, [], support)
+    assert "<small>Koş!</small>" in page
+    assert 'title="&quot;koş&quot;"' in page

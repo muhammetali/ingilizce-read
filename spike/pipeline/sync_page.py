@@ -4,13 +4,20 @@ import html
 import json
 
 
-def build_sync_page(base: dict, narrations: list[dict]) -> str:
-    """`narrations` entries: voice, label, audio file name, sentences, guessed words, suspect words."""
+def build_sync_page(base: dict, narrations: list[dict], support: dict | None = None) -> str:
+    """`narrations` entries: voice, label, audio file name, sentences, guessed words, suspect words.
+
+    With a support layer each sentence shows its translation and each word its meaning on hover.
+    """
     paragraphs = []
     for paragraph in base["paragraphs"]:
         sentences = []
         for index in paragraph:
-            sentences.append(_sentence_html(base["sentences"][index]))
+            translated = support["sentences"][index] if support else None
+            text = _sentence_html(base["sentences"][index], translated)
+            if translated:
+                text = f'<span class="sentence">{text}</span><small>{html.escape(translated["translation"])}</small>'
+            sentences.append(text)
         paragraphs.append(f"<p>{' '.join(sentences)}</p>")
     data = json.dumps(narrations, ensure_ascii=False).replace("<", "\\u003c")
     return _PAGE.replace("__TITLE__", html.escape(base["title"])).replace("__TEXT__", "\n".join(paragraphs)).replace(
@@ -18,12 +25,14 @@ def build_sync_page(base: dict, narrations: list[dict]) -> str:
     )
 
 
-def _sentence_html(sentence: dict) -> str:
+def _sentence_html(sentence: dict, translated: dict | None) -> str:
     text, parts, cursor = sentence["text"], [], 0
     for token in sentence["tokens"]:
         parts.append(html.escape(text[cursor : token["start"]]))
+        meaning = f' title="{html.escape(translated["tokens"][token["index"]]["gloss"])}"' if translated else ""
         parts.append(
-            f'<span id="w{sentence["index"]}-{token["index"]}">{html.escape(text[token["start"]:token["end"]])}</span>'
+            f'<span id="w{sentence["index"]}-{token["index"]}"{meaning}>'
+            f'{html.escape(text[token["start"]:token["end"]])}</span>'
         )
         cursor = token["end"]
     parts.append(html.escape(text[cursor:]))
@@ -42,6 +51,7 @@ _PAGE = """<!doctype html>
   .controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
   audio { width: 100%; margin: .75rem 0; }
   .note { color: #5a5f68; }
+  article small { display: block; font: 0.95rem/1.4 system-ui, sans-serif; color: #2b4a8b; margin-bottom: .5rem; }
 </style>
 <h1>__TITLE__</h1>
 <p class="note">Oynat ve sarı işaretin sesle birlikte ilerleyip ilerlemediğine bak. Bir kelimeye tıklarsan ses oradan başlar.</p>

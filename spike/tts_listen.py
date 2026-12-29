@@ -115,7 +115,7 @@ ses perdesi değişmez.</p>
 
 
 def main() -> None:
-    story = json.loads((SPIKE_DIR / "story.json").read_text(encoding="utf-8"))
+    story = json.loads((SPIKE_DIR / "stories" / "wrong-bus" / "story.json").read_text(encoding="utf-8"))
     base = build_base_layer(story)
     words = sum(len(sentence["tokens"]) for sentence in base["sentences"])
     kokoro = Kokoro(str(SPIKE_DIR / "models" / "kokoro-v1.0.onnx"), str(SPIKE_DIR / "models" / "voices-v1.0.bin"))

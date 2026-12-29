@@ -1,20 +1,19 @@
-"""Narrate the sample story with every voice and write audio, word timings and a test page.
+"""Narrate every built story with every voice: audio, word timings and a test page.
 
-Run inside the TTS image from the spike directory. Output goes to out/.
+Run build_content.py first. Run inside the spike image from the spike directory.
 """
 
-import hashlib
 import json
 from pathlib import Path
 
 import soundfile as sf
 
 from pipeline.assemble import Recording, join, to_ms, trim
-from pipeline.base_layer import SCHEMA_VERSION, build_base_layer, canonical_json
+from build_content import content_hash
+from pipeline.base_layer import SCHEMA_VERSION, canonical_json
 from pipeline.checks import silent_stretches, timing_problems, words_over_silence
 from pipeline.encode import duration_ms, encode_aac
 from pipeline.engine import KokoroEngine, Voice
-from pipeline.linguistics import analyze, load_parser
 from pipeline.speech import speech_text
 from pipeline.sync_page import build_sync_page
 from pipeline.timing_map import Word, map_timings, needs_review
@@ -22,10 +21,6 @@ from pipeline.timing_map import Word, map_timings, needs_review
 SPIKE_DIR = Path(__file__).parent
 OUT_DIR = SPIKE_DIR / "out"
 GENDER_LABELS = {"female": "Kadın", "male": "Erkek"}
-
-
-def content_hash(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()[:16]
 
 
 def record_sentence(engine: KokoroEngine, voice: Voice, sentence: dict, language: str):
@@ -38,7 +33,7 @@ def record_sentence(engine: KokoroEngine, voice: Voice, sentence: dict, language
     return trim(Recording(result.samples, times), result.sample_rate), result.sample_rate, needs_review(times)
 
 
-def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str) -> dict:
+def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str, out: Path) -> dict:
     recordings, review = [], []
     for sentence in base["sentences"]:
         recording, sample_rate, doubtful = record_sentence(engine, voice, sentence, base["language"])
@@ -47,8 +42,8 @@ def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str) -> d
             review.append(sentence["index"])
     audio, sentences = join(recordings, base["paragraphs"], sample_rate)
 
-    wav = OUT_DIR / f"audio-{voice.code}.wav"
-    m4a = OUT_DIR / f"audio-{voice.code}.m4a"
+    wav = out / f"audio-{voice.code}.wav"
+    m4a = out / f"audio-{voice.code}.m4a"
     sf.write(wav, audio, sample_rate)
     encode_aac(wav, m4a)
     wav.unlink()
@@ -63,7 +58,7 @@ def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str) -> d
         "duration_ms": audio_ms,
         "sentences": sentences,
     }
-    (OUT_DIR / f"timings-{voice.code}.json").write_bytes(canonical_json(timings))
+    (out / f"timings-{voice.code}.json").write_bytes(canonical_json(timings))
 
     guessed = [[s, w.index] for s, r in enumerate(recordings) for w in r.words if w.interpolated]
     suspect = [[s, w] for s, w, _ in words_over_silence(sentences, silent_stretches(audio, sample_rate))]
@@ -88,16 +83,16 @@ def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str) -> d
 
 
 def main() -> None:
-    story = json.loads((SPIKE_DIR / "story.json").read_text(encoding="utf-8"))
     voices = [Voice(**v) for v in json.loads((SPIKE_DIR / "voices.json").read_text(encoding="utf-8"))["voices"]]
-    base = analyze(build_base_layer(story), load_parser())
-    OUT_DIR.mkdir(exist_ok=True)
-    (OUT_DIR / "base.json").write_bytes(canonical_json(base))
     engine = KokoroEngine(SPIKE_DIR / "models")
-    base_hash = content_hash(canonical_json(base))
-    narrations = [narrate(engine, voice, base, base_hash) for voice in voices]
-    (OUT_DIR / "sync.html").write_text(build_sync_page(base, narrations), encoding="utf-8")
-    print("page:", OUT_DIR / "sync.html")
+    for folder in sorted(p for p in OUT_DIR.iterdir() if (p / "base.json").is_file()):
+        data = (folder / "base.json").read_bytes()
+        base = json.loads(data)
+        print(f"== {folder.name}")
+        narrations = [narrate(engine, voice, base, content_hash(data), folder) for voice in voices]
+        support = json.loads((folder / "support-tr.json").read_text(encoding="utf-8"))
+        (folder / "sync.html").write_text(build_sync_page(base, narrations, support), encoding="utf-8")
+        print("page:", folder / "sync.html")
 
 
 if __name__ == "__main__":
