@@ -6,15 +6,7 @@ Buradaki kod kalıcı değildir; işe yarayan parçalar sonraki fazlarda asıl y
 
 ## Çalıştırma
 
-Bu klasörden, Docker içinde:
-
-```bash
-docker build -t litline-spike .
-docker run --rm -v "$PWD:/spike" litline-spike python -m pytest -q -p no:cacheprovider
-docker run --rm -v "$PWD:/spike" litline-spike python build_base.py
-```
-
-## Seslendirme (Kokoro)
+Bu klasörden, Docker içinde. Tek imaj hem testleri hem üretimi çalıştırır.
 
 Model dosyaları depoya girmez; `models/` klasörüne indirilir (yaklaşık 350 MB):
 
@@ -26,10 +18,12 @@ shasum -a 256 kokoro-v1.0.onnx voices-v1.0.bin
 # beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx
 # bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin
 cd ..
-docker build -f tts.Dockerfile -t litline-tts .
-docker run --rm -v "$PWD:/spike" litline-tts python tts_listen.py
+docker build -t litline-spike .
+docker run --rm -v "$PWD:/spike" litline-spike python -m pytest -q -p no:cacheprovider
+docker run --rm -v "$PWD:/spike" litline-spike python narrate.py       # her ses: m4a, zamanlar, sync.html
+docker run --rm -v "$PWD:/spike" litline-spike python tts_listen.py    # ses karşılaştırma sayfası
 ```
 
-Sonuç: `out/listen/index.html` (tarayıcıda açılır).
+Sonuçlar `out/` altındadır: `base.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `sync.html`, `listen/index.html`.
 
 Model ve sesler Apache 2.0; kullanılan espeak-ng GPL 3.0 lisanslıdır ve yalnızca içerik üretiminde çalışır, uygulamaya girmez.
