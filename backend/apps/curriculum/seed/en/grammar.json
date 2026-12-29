@@ -1,0 +1,552 @@
+[
+  {
+    "code": "be-present",
+    "level": "A1",
+    "title": "The verb \"be\": am, is, are",
+    "texts": {
+      "tr": {
+        "title": "\"Olmak\" fiili: am, is, are",
+        "explanation": "Bir şeyin ne, nasıl ya da nerede olduğunu söyler. Türkçedeki -im, -sin, -dir eklerinin yerini tutar: \"She is new\" → \"O yeni.\""
+      }
+    }
+  },
+  {
+    "code": "present-simple",
+    "level": "A1",
+    "title": "Present simple",
+    "texts": {
+      "tr": {
+        "title": "Geniş zaman",
+        "explanation": "Alışkanlıkları ve her zaman doğru olan şeyleri anlatır. he, she, it ile fiil -s alır: \"She takes the bus\" → \"Otobüse biner.\""
+      }
+    }
+  },
+  {
+    "code": "present-continuous",
+    "level": "A1",
+    "title": "Present continuous",
+    "texts": {
+      "tr": {
+        "title": "Şimdiki zaman",
+        "explanation": "Şu anda olan işi anlatır: am, is, are ve fiilin -ing hâli. \"He is waiting\" → \"Bekliyor.\""
+      }
+    }
+  },
+  {
+    "code": "can",
+    "level": "A1",
+    "title": "Can and can't",
+    "texts": {
+      "tr": {
+        "title": "Can: yapabilmek",
+        "explanation": "Bir şeyi yapabildiğini ya da izin olduğunu söyler. Fiil ek almaz: \"I can help\" → \"Yardım edebilirim.\" Olumsuzu can't."
+      }
+    }
+  },
+  {
+    "code": "there-is-are",
+    "level": "A1",
+    "title": "There is and there are",
+    "texts": {
+      "tr": {
+        "title": "There is, there are: var",
+        "explanation": "Bir yerde bir şeyin olduğunu söyler. Tek şey için there is, birden çok şey için there are: \"There is a bus\" → \"Bir otobüs var.\""
+      }
+    }
+  },
+  {
+    "code": "imperative",
+    "level": "A1",
+    "title": "Imperatives",
+    "texts": {
+      "tr": {
+        "title": "Emir ve rica",
+        "explanation": "Fiil yalın hâliyle başa gelir: \"Wait here\" → \"Burada bekle.\" Olumsuzu don't ile yapılır: \"Don't worry\" → \"Merak etme.\""
+      }
+    }
+  },
+  {
+    "code": "have-got",
+    "level": "A1",
+    "title": "Have and have got",
+    "texts": {
+      "tr": {
+        "title": "Have, have got: sahip olmak",
+        "explanation": "Birinin bir şeyi olduğunu söyler: \"She has got a ticket\" → \"Onun bir bileti var.\" he, she, it ile has kullanılır."
+      }
+    }
+  },
+  {
+    "code": "possessive-s",
+    "level": "A1",
+    "title": "Possessive 's",
+    "texts": {
+      "tr": {
+        "title": "İyelik: 's",
+        "explanation": "Bir şeyin kime ait olduğunu gösterir; sahibin adına eklenir: \"Tom's bag\" → \"Tom'un çantası.\""
+      }
+    }
+  },
+  {
+    "code": "plural-nouns",
+    "level": "A1",
+    "title": "Plural nouns",
+    "texts": {
+      "tr": {
+        "title": "Çoğul isimler",
+        "explanation": "Birden çok şey için isme genellikle -s eklenir: \"two keys\" → \"iki anahtar.\" Türkçeden farklı olarak sayıdan sonra da çoğul kullanılır."
+      }
+    }
+  },
+  {
+    "code": "articles-basic",
+    "level": "A1",
+    "title": "Articles: a, an, the",
+    "texts": {
+      "tr": {
+        "title": "A, an, the",
+        "explanation": "a ve an herhangi bir şeyi, the ise bilinen, belirli bir şeyi gösterir: \"a bus\" → \"bir otobüs\", \"the bus\" → \"(bildiğimiz) otobüs.\""
+      }
+    }
+  },
+  {
+    "code": "demonstratives",
+    "level": "A1",
+    "title": "This, that, these, those",
+    "texts": {
+      "tr": {
+        "title": "This, that, these, those",
+        "explanation": "Yakındaki için this (bu) ve these (bunlar), uzaktaki için that (şu, o) ve those (şunlar, onlar) kullanılır."
+      }
+    }
+  },
+  {
+    "code": "prepositions-place-time",
+    "level": "A1",
+    "title": "Prepositions of place and time",
+    "texts": {
+      "tr": {
+        "title": "Yer ve zaman edatları",
+        "explanation": "in, on, at yer ve zaman bildirir; Türkçedeki -de, -da ekinin işini görür: \"at work\" → \"işte\", \"on Monday\" → \"pazartesi günü.\""
+      }
+    }
+  },
+  {
+    "code": "frequency-adverbs",
+    "level": "A1",
+    "title": "Adverbs of frequency",
+    "texts": {
+      "tr": {
+        "title": "Sıklık zarfları",
+        "explanation": "Bir işin ne sıklıkla yapıldığını söyler: always (her zaman), often (sık sık), sometimes (bazen), never (hiç). Çoğunlukla fiilden önce gelir."
+      }
+    }
+  },
+  {
+    "code": "like-ing",
+    "level": "A1",
+    "title": "Like, love, hate + -ing",
+    "texts": {
+      "tr": {
+        "title": "Like + -ing: yapmayı sevmek",
+        "explanation": "Yapmaktan hoşlanılan ya da hoşlanılmayan işi söyler; ikinci fiil -ing alır: \"She likes reading\" → \"Okumayı sever.\""
+      }
+    }
+  },
+  {
+    "code": "basic-connectors",
+    "level": "A1",
+    "title": "And, but, or, because",
+    "texts": {
+      "tr": {
+        "title": "And, but, or, because",
+        "explanation": "Cümleleri bağlar: and (ve), but (ama), or (ya da), because (çünkü). \"She is late because the bus is late.\""
+      }
+    }
+  },
+  {
+    "code": "wh-questions",
+    "level": "A1",
+    "title": "Wh- questions",
+    "texts": {
+      "tr": {
+        "title": "Soru sözcükleri",
+        "explanation": "what (ne), who (kim), where (nerede), when (ne zaman), why (neden), how (nasıl) sorunun başına gelir: \"Where is Deniz?\""
+      }
+    }
+  },
+  {
+    "code": "be-past",
+    "level": "A1",
+    "title": "Was and were",
+    "texts": {
+      "tr": {
+        "title": "Was, were: idi",
+        "explanation": "\"Olmak\" fiilinin geçmişi: I, he, she, it ile was; you, we, they ile were. \"The door was open\" → \"Kapı açıktı.\""
+      }
+    }
+  },
+  {
+    "code": "past-simple",
+    "level": "A2",
+    "title": "Past simple",
+    "texts": {
+      "tr": {
+        "title": "Geçmiş zaman",
+        "explanation": "Geçmişte olup bitmiş işi anlatır. Fiil çoğunlukla -ed alır, bazıları ise değişir: \"walked\" → \"yürüdü\", \"went\" → \"gitti.\""
+      }
+    }
+  },
+  {
+    "code": "going-to",
+    "level": "A2",
+    "title": "Going to",
+    "texts": {
+      "tr": {
+        "title": "Going to: niyet ve plan",
+        "explanation": "Önceden verilmiş bir kararı ya da belirtisi görülen bir geleceği anlatır: \"I am going to call her\" → \"Onu arayacağım.\""
+      }
+    }
+  },
+  {
+    "code": "will-future",
+    "level": "A2",
+    "title": "Will",
+    "texts": {
+      "tr": {
+        "title": "Will: gelecek zaman",
+        "explanation": "O anda verilen kararı, sözü ya da tahmini anlatır: \"I will help you\" → \"Sana yardım edeceğim.\" Olumsuzu won't."
+      }
+    }
+  },
+  {
+    "code": "comparatives-superlatives",
+    "level": "A2",
+    "title": "Comparatives and superlatives",
+    "texts": {
+      "tr": {
+        "title": "Karşılaştırma: daha, en",
+        "explanation": "Kısa sıfatlara -er ve -est eklenir, uzunlarda more ve most kullanılır: \"faster\" → \"daha hızlı\", \"the most expensive\" → \"en pahalı.\""
+      }
+    }
+  },
+  {
+    "code": "quantifiers",
+    "level": "A2",
+    "title": "Some, any, much, many",
+    "texts": {
+      "tr": {
+        "title": "Miktar bildirenler",
+        "explanation": "some (biraz, birkaç) çoğunlukla olumluda, any soruda ve olumsuzda; many sayılabilen, much sayılamayan şeyler için kullanılır."
+      }
+    }
+  },
+  {
+    "code": "present-perfect-basic",
+    "level": "A2",
+    "title": "Present perfect: experience",
+    "texts": {
+      "tr": {
+        "title": "Have + üçüncü hâl: deneyim",
+        "explanation": "Zamanı söylenmeyen ve sonucu bugünü ilgilendiren işi anlatır: \"I have lost my keys\" → \"Anahtarlarımı kaybettim (hâlâ yoklar).\""
+      }
+    }
+  },
+  {
+    "code": "past-continuous",
+    "level": "A2",
+    "title": "Past continuous",
+    "texts": {
+      "tr": {
+        "title": "Geçmişte süren iş",
+        "explanation": "Geçmişte belli bir anda sürmekte olan işi anlatır: was, were ve -ing. \"She was reading\" → \"Okuyordu.\""
+      }
+    }
+  },
+  {
+    "code": "obligation-advice",
+    "level": "A2",
+    "title": "Have to, must, should",
+    "texts": {
+      "tr": {
+        "title": "Zorunluluk ve öğüt",
+        "explanation": "have to ve must zorunluluk, should öğüt bildirir: \"You should rest\" → \"Dinlenmelisin.\" Dikkat: mustn't yasak, don't have to \"gerek yok\" demektir."
+      }
+    }
+  },
+  {
+    "code": "adverbs-of-manner",
+    "level": "A2",
+    "title": "Adverbs of manner",
+    "texts": {
+      "tr": {
+        "title": "Durum zarfları",
+        "explanation": "Bir işin nasıl yapıldığını söyler; sıfata çoğunlukla -ly eklenir: \"slowly\" → \"yavaşça.\" good sözcüğünün zarfı well'dir."
+      }
+    }
+  },
+  {
+    "code": "first-conditional",
+    "level": "A2",
+    "title": "First conditional",
+    "texts": {
+      "tr": {
+        "title": "Olası koşul: if + will",
+        "explanation": "Gerçekleşebilecek bir koşulu ve sonucunu anlatır: \"If it rains, we will stay\" → \"Yağmur yağarsa kalırız.\" if'ten sonra will gelmez."
+      }
+    }
+  },
+  {
+    "code": "infinitive-of-purpose",
+    "level": "A2",
+    "title": "To + verb for purpose",
+    "texts": {
+      "tr": {
+        "title": "Amaç: to + fiil",
+        "explanation": "Bir işin ne için yapıldığını söyler: \"She went out to buy bread\" → \"Ekmek almak için çıktı.\""
+      }
+    }
+  },
+  {
+    "code": "time-clauses",
+    "level": "A2",
+    "title": "When and while",
+    "texts": {
+      "tr": {
+        "title": "When, while: -ince, -ken",
+        "explanation": "İki olayı zamanca bağlar. when çoğunlukla kısa bir olayı, while süren bir işi anlatır: \"When he opened the door...\" → \"Kapıyı açınca...\""
+      }
+    }
+  },
+  {
+    "code": "present-perfect-vs-past",
+    "level": "B1",
+    "title": "Present perfect or past simple",
+    "texts": {
+      "tr": {
+        "title": "Have + üçüncü hâl mi, geçmiş zaman mı",
+        "explanation": "Zaman belliyse geçmiş zaman kullanılır: \"I saw him yesterday.\" Zaman belirsizse ya da sonuç bugüne uzanıyorsa have ile kurulur: \"I have seen him.\""
+      }
+    }
+  },
+  {
+    "code": "present-perfect-continuous",
+    "level": "B1",
+    "title": "Present perfect continuous",
+    "texts": {
+      "tr": {
+        "title": "Bir süredir devam eden iş",
+        "explanation": "Geçmişte başlayıp hâlâ süren ya da izi görülen işi anlatır: \"She has been waiting for an hour\" → \"Bir saattir bekliyor.\""
+      }
+    }
+  },
+  {
+    "code": "past-perfect",
+    "level": "B1",
+    "title": "Past perfect",
+    "texts": {
+      "tr": {
+        "title": "Daha önce olmuş iş",
+        "explanation": "Geçmişteki iki olaydan önce olanı gösterir: had ve fiilin üçüncü hâli. \"The bus had left\" → \"Otobüs (çoktan) gitmişti.\""
+      }
+    }
+  },
+  {
+    "code": "used-to",
+    "level": "B1",
+    "title": "Used to",
+    "texts": {
+      "tr": {
+        "title": "Used to: eskiden",
+        "explanation": "Eskiden yapılan ama artık yapılmayan işi anlatır: \"He used to live here\" → \"Eskiden burada yaşardı.\""
+      }
+    }
+  },
+  {
+    "code": "second-conditional",
+    "level": "B1",
+    "title": "Second conditional",
+    "texts": {
+      "tr": {
+        "title": "Hayalî koşul: if + would",
+        "explanation": "Şu an gerçek olmayan bir durumu düşünür: \"If I had a car, I would drive\" → \"Arabam olsaydı sürerdim.\" Biçim geçmiş, anlam bugündür."
+      }
+    }
+  },
+  {
+    "code": "passive-simple",
+    "level": "B1",
+    "title": "Passive: is done, was done",
+    "texts": {
+      "tr": {
+        "title": "Edilgen: yapılır, yapıldı",
+        "explanation": "İşi yapan değil, iş önemliyse kullanılır: be ve fiilin üçüncü hâli. \"The letter was sent\" → \"Mektup gönderildi.\""
+      }
+    }
+  },
+  {
+    "code": "relative-clauses-defining",
+    "level": "B1",
+    "title": "Relative clauses: who, which, that",
+    "texts": {
+      "tr": {
+        "title": "Tanımlayan yan cümle",
+        "explanation": "Hangi kişiden ya da şeyden söz edildiğini anlatır: \"the man who called\" → \"arayan adam.\" Türkçede -en, -an ekiyle söylenir."
+      }
+    }
+  },
+  {
+    "code": "reported-speech-basic",
+    "level": "B1",
+    "title": "Reported speech",
+    "texts": {
+      "tr": {
+        "title": "Dolaylı anlatım",
+        "explanation": "Birinin söylediğini aktarır; zaman çoğunlukla bir adım geriye gider: \"I am tired\" → \"She said she was tired\" → \"Yorgun olduğunu söyledi.\""
+      }
+    }
+  },
+  {
+    "code": "modals-deduction",
+    "level": "B1",
+    "title": "Must, might, can't for guesses",
+    "texts": {
+      "tr": {
+        "title": "Tahmin: must, might, can't",
+        "explanation": "Ne kadar emin olunduğunu gösterir: must (kesin öyledir), might (olabilir), can't (olamaz). \"He must be at home\" → \"Evde olmalı.\""
+      }
+    }
+  },
+  {
+    "code": "gerund-infinitive",
+    "level": "B1",
+    "title": "-ing or to + verb",
+    "texts": {
+      "tr": {
+        "title": "-ing mi, to + fiil mi",
+        "explanation": "İlk fiil, ikincinin biçimini belirler: enjoy, finish, avoid sonrası -ing; want, decide, hope sonrası to gelir: \"She decided to stay.\""
+      }
+    }
+  },
+  {
+    "code": "contrast-connectors",
+    "level": "B1",
+    "title": "Although, however, unless",
+    "texts": {
+      "tr": {
+        "title": "Although, however, unless",
+        "explanation": "Karşıtlık ve koşul bağlar: although (-e rağmen), however (ancak, bununla birlikte), unless (-medikçe)."
+      }
+    }
+  },
+  {
+    "code": "third-conditional",
+    "level": "B2",
+    "title": "Third conditional",
+    "texts": {
+      "tr": {
+        "title": "Geçmişe dönük koşul",
+        "explanation": "Geçmişte olmamış bir şeyi ve olabilecek sonucunu düşünür: \"If she had checked, she would have known\" → \"Baksaydı bilirdi.\""
+      }
+    }
+  },
+  {
+    "code": "mixed-conditional",
+    "level": "B2",
+    "title": "Mixed conditionals",
+    "texts": {
+      "tr": {
+        "title": "Karışık koşul",
+        "explanation": "Geçmişteki bir koşulu bugünkü sonuca (ya da tersini) bağlar: \"If I had slept, I wouldn't be tired now\" → \"Uyusaydım şimdi yorgun olmazdım.\""
+      }
+    }
+  },
+  {
+    "code": "passive-advanced",
+    "level": "B2",
+    "title": "Advanced passive forms",
+    "texts": {
+      "tr": {
+        "title": "İleri edilgen yapılar",
+        "explanation": "Edilgen; başka zamanlarla, yardımcı fiillerle ve aktarmayla da kurulur: \"must be done\" → \"yapılmalı\", \"He is said to be rich\" → \"Zengin olduğu söyleniyor.\""
+      }
+    }
+  },
+  {
+    "code": "causative",
+    "level": "B2",
+    "title": "Have something done",
+    "texts": {
+      "tr": {
+        "title": "Ettirgen: yaptırmak",
+        "explanation": "İşi başkasına yaptırmayı anlatır: have, get ve nesneden sonra üçüncü hâl. \"She had her car repaired\" → \"Arabasını tamir ettirdi.\""
+      }
+    }
+  },
+  {
+    "code": "wish",
+    "level": "B2",
+    "title": "Wish and if only",
+    "texts": {
+      "tr": {
+        "title": "Wish: keşke",
+        "explanation": "Gerçek olmayan bir isteği ya da pişmanlığı anlatır; fiil bir adım geriye gider: \"I wish I knew\" → \"Keşke bilsem\", \"I wish I had known\" → \"Keşke bilseydim.\""
+      }
+    }
+  },
+  {
+    "code": "future-perfect-continuous",
+    "level": "B2",
+    "title": "Future perfect and future continuous",
+    "texts": {
+      "tr": {
+        "title": "Gelecekte bitmiş ya da süren iş",
+        "explanation": "will have done, gelecekte bir ana kadar bitecek işi; will be doing, o anda sürecek işi anlatır: \"I will have finished by six\" → \"Altıya kadar bitirmiş olacağım.\""
+      }
+    }
+  },
+  {
+    "code": "relative-clauses-non-defining",
+    "level": "B2",
+    "title": "Non-defining relative clauses",
+    "texts": {
+      "tr": {
+        "title": "Ek bilgi veren yan cümle",
+        "explanation": "Zaten bilinen kişi ya da şey hakkında ek bilgi verir; virgülle ayrılır ve that kullanılmaz: \"Tom, who lives next door, helped us.\""
+      }
+    }
+  },
+  {
+    "code": "participle-clauses",
+    "level": "B2",
+    "title": "Participle clauses",
+    "texts": {
+      "tr": {
+        "title": "Ortaçlı yan cümle",
+        "explanation": "İki cümleyi kısaltarak birleştirir; öznesi aynıdır: \"Opening the door, she saw him\" → \"Kapıyı açınca onu gördü.\""
+      }
+    }
+  },
+  {
+    "code": "past-modals",
+    "level": "B2",
+    "title": "Should have, could have, must have",
+    "texts": {
+      "tr": {
+        "title": "Geçmişe dönük kipler",
+        "explanation": "Geçmiş hakkında pişmanlık, olasılık ya da çıkarım bildirir: should have (-meliydi), could have (-ebilirdi), must have (-miş olmalı)."
+      }
+    }
+  },
+  {
+    "code": "inversion",
+    "level": "B2",
+    "title": "Inversion for emphasis",
+    "texts": {
+      "tr": {
+        "title": "Vurgu için devrik cümle",
+        "explanation": "Never, rarely, not only gibi sözler başa gelince yardımcı fiil öznenin önüne geçer: \"Never had she seen...\" → \"Hiç görmemişti...\""
+      }
+    }
+  }
+]

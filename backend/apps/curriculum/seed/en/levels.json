@@ -1,0 +1,30 @@
+[
+  {
+    "code": "A1", "order": 1,
+    "min_words": 60, "max_words": 120, "max_sentence_words": 10, "max_avg_sentence_words": "7", "max_new_lexemes": 6,
+    "question_count": 3, "digits_allowed": false,
+    "sample_text": "This is Deniz. She is new in the city. Every morning she takes the bus to work.",
+    "texts": {"tr": {"title": "Başlangıç", "description": "Kısa ve basit cümleler."}}
+  },
+  {
+    "code": "A2", "order": 2,
+    "min_words": 120, "max_words": 220, "max_sentence_words": 14, "max_avg_sentence_words": "9", "max_new_lexemes": 8,
+    "question_count": 3, "digits_allowed": false,
+    "sample_text": "Yesterday Deniz missed the bus. She walked to work because the weather was nice. On the way, she found a small bakery.",
+    "texts": {"tr": {"title": "Temel", "description": "Günlük olaylar ve geçmişte olanlar."}}
+  },
+  {
+    "code": "B1", "order": 3,
+    "min_words": 220, "max_words": 400, "max_sentence_words": 20, "max_avg_sentence_words": "12", "max_new_lexemes": 10,
+    "question_count": 4, "digits_allowed": true,
+    "sample_text": "Deniz has lived in the city for six months, but she still gets lost. Last week she followed an old map and ended up at a stranger's birthday party. Nobody asked who she was.",
+    "texts": {"tr": {"title": "Orta", "description": "Daha uzun cümleler ve olayların nedenleri."}}
+  },
+  {
+    "code": "B2", "order": 4,
+    "min_words": 400, "max_words": 650, "max_sentence_words": 28, "max_avg_sentence_words": "15", "max_new_lexemes": 12,
+    "question_count": 4, "digits_allowed": true,
+    "sample_text": "If Deniz had checked the address, she would never have knocked on the wrong door. The man who opened it, however, seemed to have been expecting her. Before she could explain, he had already poured two cups of tea.",
+    "texts": {"tr": {"title": "Orta üstü", "description": "Ayrıntılı anlatım ve ince anlam farkları."}}
+  }
+]

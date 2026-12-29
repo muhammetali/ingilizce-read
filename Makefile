@@ -8,7 +8,7 @@ WEB_RUN := $(COMPOSE) run --rm -T web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -16,6 +16,7 @@ help: ## List the commands
 setup: env ## First run: .env, images, database
 	$(COMPOSE) build
 	$(MAKE) migrate
+	$(MAKE) seed-curriculum
 	@echo "Ready. Start it with 'make up'; create an admin user with 'make admin'."
 
 env:
@@ -35,6 +36,9 @@ database: env
 
 migrate: database ## Apply the database migrations
 	$(WEB_RUN) python manage.py migrate
+
+seed-curriculum: database ## Add the missing languages, levels and grammar topics
+	$(WEB_RUN) python manage.py seed_curriculum
 
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations
