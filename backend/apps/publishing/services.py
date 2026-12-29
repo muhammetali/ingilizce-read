@@ -11,7 +11,7 @@ from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, QuerySet
 
 from apps.audio.models import Voice
 from apps.content.models import Story
@@ -57,14 +57,14 @@ def publish_course(
     """Publish every approved story of a course and make the new catalog the current one."""
     storage = storage or publish_storage()
     course = _locked(course)
-    packages, skipped = _build_packages(course)
-    previous = course.releases.filter(is_current=True).first()
-    entries = _story_entries(course, packages, previous)
+    stories = _stories(course).filter(unit__is_published=True)
+    ready = stories.filter(status__in=(Story.Status.APPROVED, Story.Status.PUBLISHED))
+    packages, skipped = _build_packages(course, ready)
+    entries = _story_entries(stories, packages, _in_use(course))
     if not entries:
-        reasons = " ".join(f"{story}: {reason}" for story, reason in skipped.items())
-        raise ValidationError(f"Yayınlanacak hikâye yok. {reasons}".strip())
+        raise ValidationError(_nothing_to_show("Yayınlanacak", skipped))
 
-    version = 1 + (course.releases.aggregate(last=Max("version"))["last"] or 0)
+    version = _next_version(course)
     manifest = _manifest(course, version, entries)
     catalog = catalog_file(course.code, version, canonical_json(manifest))
     for package in packages.values():
@@ -96,18 +96,37 @@ def make_current(release: Release, *, storage: PublishStorage | None = None) -> 
     logger.info("switched to %s", release)
 
 
+def preview_catalog(course: Course) -> schemas.CatalogManifest:
+    """The catalog as it would be with every story that can be built, also those under review. Writes nothing."""
+    stories = _stories(course)
+    packages, skipped = _build_packages(course, stories.exclude(status=Story.Status.DRAFT))
+    entries = _story_entries(stories, packages, {})
+    if not entries:
+        raise ValidationError(_nothing_to_show("Önizlenecek", skipped))
+    return _manifest(course, _next_version(course), entries)
+
+
+def _nothing_to_show(what: str, skipped: dict[Story, str]) -> str:
+    reasons = " ".join(f"{story}: {reason}" for story, reason in skipped.items())
+    return f"{what} hikâye yok. {reasons}".strip()
+
+
+def _next_version(course: Course) -> int:
+    return 1 + (course.releases.aggregate(last=Max("version"))["last"] or 0)
+
+
 def _locked(course: Course) -> Course:
     """The stored course. One publication at a time, of any course: they share `courses.json`."""
     courses = Course.objects.select_for_update(of=("self",)).select_related("learning_language", "support_language")
     return next(each for each in courses.order_by("pk") if each.pk == course.pk)
 
 
-def _build_packages(course: Course) -> tuple[dict[UUID, StoryPackage], dict[Story, str]]:
+def _build_packages(course: Course, stories: QuerySet[Story]) -> tuple[dict[UUID, StoryPackage], dict[Story, str]]:
     voices = list(Voice.objects.filter(language=course.learning_language, is_active=True))
     if not voices:
         raise ValidationError("Bu dilin etkin bir sesi yok.")
     packages, skipped = {}, {}
-    for story in _stories(course).filter(status__in=(Story.Status.APPROVED, Story.Status.PUBLISHED)):
+    for story in stories:
         try:
             packages[story.public_id] = build_story(story, course.support_language, voices)
         except PackageError as error:
@@ -115,24 +134,29 @@ def _build_packages(course: Course) -> tuple[dict[UUID, StoryPackage], dict[Stor
     return packages, skipped
 
 
-def _stories(course: Course):
+def _stories(course: Course) -> QuerySet[Story]:
     return (
-        Story.objects.filter(unit__level__language=course.learning_language, unit__is_published=True)
+        Story.objects.filter(unit__level__language=course.learning_language)
         .exclude(status=Story.Status.ARCHIVED)
         .select_related("unit__level")
         .order_by("unit__level__order", "unit__order", "order")
     )
 
 
+def _in_use(course: Course) -> dict[UUID, schemas.CatalogStory]:
+    """The stories readers have now."""
+    release = course.releases.filter(is_current=True).first()
+    if release is None:
+        return {}
+    return {story.id: story for story in schemas.CatalogManifest.model_validate(release.manifest).stories}
+
+
 def _story_entries(
-    course: Course, packages: dict[UUID, StoryPackage], previous: Release | None
+    stories: QuerySet[Story], packages: dict[UUID, StoryPackage], in_use: dict[UUID, schemas.CatalogStory]
 ) -> list[schemas.CatalogStory]:
     """The stories of the new catalog. One that is being corrected keeps the files readers already have."""
-    in_use = {}
-    if previous:
-        in_use = {story.id: story for story in schemas.CatalogManifest.model_validate(previous.manifest).stories}
     entries = []
-    for story in _stories(course):
+    for story in stories:
         place = {"unit": story.unit.public_id, "order": story.order, "level": story.unit.level.code}
         if package := packages.get(story.public_id):
             entries.append(

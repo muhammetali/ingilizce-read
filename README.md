@@ -9,6 +9,7 @@ Uygulama geliştirme aşamasındadır.
 | Klasör | Ne var |
 |---|---|
 | `backend` | Yönetim paneli, API ve içerik üretimi (Django) |
+| `contracts` | Sunucu ile uygulama arasındaki sözleşme; `make gen` yazar |
 | `infra` | Docker ve Caddy ayarları |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |

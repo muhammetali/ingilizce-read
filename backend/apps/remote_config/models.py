@@ -23,7 +23,9 @@ class ConfigEntry(TimeStampedModel):
     key = models.SlugField("anahtar", max_length=60, unique=True)
     value = models.JSONField("değer")
     description = models.CharField("açıklama", max_length=200, blank=True)
-    is_public = models.BooleanField("uygulamaya açık", default=True, help_text="Kapalıysa uygulamaya gönderilmez.")
+    is_public = models.BooleanField(
+        "uygulamaya açık", default=True, help_text="Kapalıysa uygulama ilk değeri kullanır."
+    )
 
     class Meta:
         verbose_name = "uzaktan ayar"

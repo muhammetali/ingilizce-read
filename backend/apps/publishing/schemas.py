@@ -24,14 +24,25 @@ Text = Annotated[str, Field(min_length=1)]
 ShortHash = Annotated[str, Field(pattern=r"^[0-9a-f]{16}$", description="The first 16 digits of a SHA-256.")]
 
 
+def _allow_new_fields(schema: dict) -> None:
+    schema.pop("additionalProperties", None)
+
+
 class Part(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    """Our own code may not write an unknown field; the app ignores one, so the contract does not forbid it."""
+
+    model_config = ConfigDict(extra="forbid", json_schema_extra=_allow_new_fields)
 
 
 class Document(Part):
     """A whole file."""
 
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=True)
+    model_config = ConfigDict(
+        validate_by_name=True,
+        validate_by_alias=True,
+        serialize_by_alias=True,
+        json_schema_serialization_defaults_required=True,
+    )
 
     schema_version: int = Field(SCHEMA_VERSION, alias="schema", ge=1)
 

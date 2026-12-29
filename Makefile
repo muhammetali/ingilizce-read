@@ -9,7 +9,7 @@ WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -63,6 +63,13 @@ lint: database ## Lint and format check of the backend
 format: database ## Format the backend code
 	$(WEB_RUN) sh -c "ruff format . && ruff check --fix . && ruff format ."
 
+gen: database ## Write the generated files: contracts/openapi.json
+	$(WEB_RUN) python manage.py export_openapi > contracts/openapi.json.new
+	mv contracts/openapi.json.new contracts/openapi.json
+
+gen-check: database ## The generated files are the ones the code gives now
+	$(WEB_RUN) python manage.py export_openapi | diff -u contracts/openapi.json - || { echo "Run 'make gen'."; exit 1; }
+
 test: database ## Tests of the backend
 	$(WEB_RUN) pytest -q -n 4
 
@@ -72,7 +79,7 @@ tools-test: database ## Tests of the scripts in tools/
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint test tools-test caddy-test mobile-check spike-test ## Run every check and every test
+check: lint gen-check test tools-test caddy-test mobile-check spike-test ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 

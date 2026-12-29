@@ -1,0 +1,1577 @@
+{
+  "components": {
+    "schemas": {
+      "BaseChunk": {
+        "properties": {
+          "end_token": {
+            "description": "This word belongs to the chunk.",
+            "minimum": 0,
+            "title": "End Token",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "phrasal_verb",
+              "idiom",
+              "collocation",
+              "fixed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "start_token": {
+            "minimum": 0,
+            "title": "Start Token",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "start_token",
+          "end_token",
+          "kind"
+        ],
+        "title": "BaseChunk",
+        "type": "object"
+      },
+      "BaseLayer": {
+        "properties": {
+          "language": {
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "minLength": 1,
+            "title": "Level",
+            "type": "string"
+          },
+          "lexemes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BaseLexeme"
+            },
+            "title": "Lexemes",
+            "type": "object"
+          },
+          "paragraphs": {
+            "items": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "title": "Paragraphs",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/BaseQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/BaseSentence"
+            },
+            "minItems": 1,
+            "title": "Sentences",
+            "type": "array"
+          },
+          "story_id": {
+            "format": "uuid",
+            "title": "Story Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "story_id",
+          "language",
+          "level",
+          "title",
+          "paragraphs",
+          "sentences",
+          "questions",
+          "lexemes"
+        ],
+        "title": "BaseLayer",
+        "type": "object"
+      },
+      "BaseLexeme": {
+        "properties": {
+          "lemma": {
+            "minLength": 1,
+            "title": "Lemma",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no word list has the word.",
+            "title": "Level"
+          },
+          "pos": {
+            "enum": [
+              "NOUN",
+              "VERB",
+              "ADJ",
+              "ADV",
+              "PRON",
+              "DET",
+              "ADP",
+              "CCONJ",
+              "SCONJ",
+              "NUM",
+              "AUX",
+              "PART",
+              "INTJ",
+              "PROPN"
+            ],
+            "title": "Pos",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lemma",
+          "pos",
+          "level"
+        ],
+        "title": "BaseLexeme",
+        "type": "object"
+      },
+      "BaseQuestion": {
+        "properties": {
+          "answer": {
+            "minimum": 0,
+            "title": "Answer",
+            "type": "integer"
+          },
+          "evidence_sentence": {
+            "minimum": 0,
+            "title": "Evidence Sentence",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "mcq",
+              "true_false"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt": {
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "kind",
+          "prompt",
+          "options",
+          "answer",
+          "evidence_sentence"
+        ],
+        "title": "BaseQuestion",
+        "type": "object"
+      },
+      "BaseSentence": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/BaseChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/BaseToken"
+            },
+            "minItems": 1,
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "text",
+          "tokens",
+          "chunks"
+        ],
+        "title": "BaseSentence",
+        "type": "object"
+      },
+      "BaseToken": {
+        "properties": {
+          "end": {
+            "minimum": 0,
+            "title": "End",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "lemma": {
+            "minLength": 1,
+            "title": "Lemma",
+            "type": "string"
+          },
+          "lexeme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A key of `lexemes`; null for names and for numbers in digits.",
+            "title": "Lexeme"
+          },
+          "pos": {
+            "enum": [
+              "NOUN",
+              "VERB",
+              "ADJ",
+              "ADV",
+              "PRON",
+              "DET",
+              "ADP",
+              "CCONJ",
+              "SCONJ",
+              "NUM",
+              "AUX",
+              "PART",
+              "INTJ",
+              "PROPN"
+            ],
+            "title": "Pos",
+            "type": "string"
+          },
+          "start": {
+            "minimum": 0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "start",
+          "end",
+          "lemma",
+          "pos",
+          "lexeme"
+        ],
+        "title": "BaseToken",
+        "type": "object"
+      },
+      "CatalogLevel": {
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "sample": {
+            "minLength": 1,
+            "title": "Sample",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "order",
+          "title",
+          "description",
+          "sample"
+        ],
+        "title": "CatalogLevel",
+        "type": "object"
+      },
+      "CatalogManifest": {
+        "properties": {
+          "course": {
+            "minLength": 1,
+            "title": "Course",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "learning_language": {
+            "minLength": 1,
+            "title": "Learning Language",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogLevel"
+            },
+            "minItems": 1,
+            "title": "Levels",
+            "type": "array"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogStory"
+            },
+            "minItems": 1,
+            "title": "Stories",
+            "type": "array"
+          },
+          "support_language": {
+            "minLength": 1,
+            "title": "Support Language",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogUnit"
+            },
+            "minItems": 1,
+            "title": "Units",
+            "type": "array"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "voices": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogVoice"
+            },
+            "minItems": 1,
+            "title": "Voices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema",
+          "course",
+          "version",
+          "generated_at",
+          "learning_language",
+          "support_language",
+          "voices",
+          "levels",
+          "units",
+          "stories"
+        ],
+        "title": "CatalogManifest",
+        "type": "object"
+      },
+      "CatalogPointer": {
+        "description": "`current.json`: the only file that says which catalog is in use.",
+        "properties": {
+          "course": {
+            "minLength": 1,
+            "title": "Course",
+            "type": "string"
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/FileRef"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema",
+          "course",
+          "version",
+          "manifest"
+        ],
+        "title": "CatalogPointer",
+        "type": "object"
+      },
+      "CatalogStory": {
+        "properties": {
+          "files": {
+            "$ref": "#/components/schemas/StoryFiles"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "minLength": 1,
+            "title": "Level",
+            "type": "string"
+          },
+          "new_lexemes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New Lexemes",
+            "type": "array"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "sentence_count": {
+            "exclusiveMinimum": 0,
+            "title": "Sentence Count",
+            "type": "integer"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "title_support": {
+            "minLength": 1,
+            "title": "Title Support",
+            "type": "string"
+          },
+          "unit": {
+            "format": "uuid",
+            "title": "Unit",
+            "type": "string"
+          },
+          "word_count": {
+            "exclusiveMinimum": 0,
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "order",
+          "level",
+          "title",
+          "title_support",
+          "word_count",
+          "sentence_count",
+          "new_lexemes",
+          "files"
+        ],
+        "title": "CatalogStory",
+        "type": "object"
+      },
+      "CatalogUnit": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "minLength": 1,
+            "title": "Level",
+            "type": "string"
+          },
+          "order": {
+            "title": "Order",
+            "type": "integer"
+          },
+          "stories": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Stories",
+            "type": "array"
+          },
+          "summary": {
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "title_support": {
+            "minLength": 1,
+            "title": "Title Support",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "order",
+          "title",
+          "title_support",
+          "summary",
+          "stories"
+        ],
+        "title": "CatalogUnit",
+        "type": "object"
+      },
+      "CatalogVoice": {
+        "properties": {
+          "accent": {
+            "minLength": 1,
+            "title": "Accent",
+            "type": "string"
+          },
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "gender": {
+            "minLength": 1,
+            "title": "Gender",
+            "type": "string"
+          },
+          "is_default": {
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "accent",
+          "gender",
+          "is_default"
+        ],
+        "title": "CatalogVoice",
+        "type": "object"
+      },
+      "CourseEntry": {
+        "properties": {
+          "code": {
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "current": {
+            "description": "The path of the course's `current.json`.",
+            "minLength": 1,
+            "title": "Current",
+            "type": "string"
+          },
+          "learning_language": {
+            "minLength": 1,
+            "title": "Learning Language",
+            "type": "string"
+          },
+          "support_language": {
+            "minLength": 1,
+            "title": "Support Language",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "learning_language",
+          "support_language",
+          "title",
+          "current"
+        ],
+        "title": "CourseEntry",
+        "type": "object"
+      },
+      "CourseIndex": {
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseEntry"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema",
+          "courses"
+        ],
+        "title": "CourseIndex",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Every error of every endpoint has this shape.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FileRef": {
+        "properties": {
+          "bytes": {
+            "exclusiveMinimum": 0,
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "path": {
+            "description": "From the root of the published files.",
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "title": "FileRef",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "NarrationFiles": {
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/FileRef"
+          },
+          "duration_ms": {
+            "minimum": 0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "timings": {
+            "$ref": "#/components/schemas/FileRef"
+          },
+          "words": {
+            "$ref": "#/components/schemas/FileRef"
+          },
+          "words_audio": {
+            "$ref": "#/components/schemas/FileRef"
+          }
+        },
+        "required": [
+          "duration_ms",
+          "audio",
+          "timings",
+          "words_audio",
+          "words"
+        ],
+        "title": "NarrationFiles",
+        "type": "object"
+      },
+      "RemoteConfig": {
+        "properties": {
+          "ads_enabled": {
+            "title": "Ads Enabled",
+            "type": "boolean"
+          },
+          "highlight_lead_ms_android": {
+            "title": "Highlight Lead Ms Android",
+            "type": "integer"
+          },
+          "highlight_lead_ms_ios": {
+            "title": "Highlight Lead Ms Ios",
+            "type": "integer"
+          },
+          "interstitial_min_interval_s": {
+            "title": "Interstitial Min Interval S",
+            "type": "integer"
+          },
+          "interstitial_min_stories": {
+            "title": "Interstitial Min Stories",
+            "type": "integer"
+          },
+          "min_supported_build": {
+            "title": "Min Supported Build",
+            "type": "integer"
+          },
+          "native_ad_every_rows": {
+            "title": "Native Ad Every Rows",
+            "type": "integer"
+          },
+          "native_ad_first_row": {
+            "title": "Native Ad First Row",
+            "type": "integer"
+          },
+          "review_daily_limit": {
+            "title": "Review Daily Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_supported_build",
+          "ads_enabled",
+          "interstitial_min_interval_s",
+          "interstitial_min_stories",
+          "native_ad_first_row",
+          "native_ad_every_rows",
+          "highlight_lead_ms_ios",
+          "highlight_lead_ms_android",
+          "review_daily_limit"
+        ],
+        "title": "RemoteConfig",
+        "type": "object"
+      },
+      "SentenceTimings": {
+        "properties": {
+          "end_ms": {
+            "minimum": 0,
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "tokens": {
+            "description": "[word, start_ms, end_ms] for every word.",
+            "items": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "minItems": 1,
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "start_ms",
+          "end_ms",
+          "tokens"
+        ],
+        "title": "SentenceTimings",
+        "type": "object"
+      },
+      "StoryFiles": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/FileRef"
+          },
+          "narrations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NarrationFiles"
+            },
+            "description": "By the code of the voice.",
+            "minProperties": 1,
+            "title": "Narrations",
+            "type": "object"
+          },
+          "support": {
+            "$ref": "#/components/schemas/FileRef"
+          }
+        },
+        "required": [
+          "base",
+          "support",
+          "narrations"
+        ],
+        "title": "StoryFiles",
+        "type": "object"
+      },
+      "StoryPreview": {
+        "properties": {
+          "audio_url": {
+            "description": "Relative to the address of the API; needs the staff token too.",
+            "title": "Audio Url",
+            "type": "string"
+          },
+          "base": {
+            "$ref": "#/components/schemas/BaseLayer"
+          },
+          "support": {
+            "$ref": "#/components/schemas/SupportLayer"
+          },
+          "timings": {
+            "$ref": "#/components/schemas/Timings"
+          },
+          "words": {
+            "$ref": "#/components/schemas/WordClips"
+          },
+          "words_audio_url": {
+            "description": "Relative to the address of the API; needs the staff token too.",
+            "title": "Words Audio Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "base",
+          "support",
+          "timings",
+          "audio_url",
+          "words",
+          "words_audio_url"
+        ],
+        "title": "StoryPreview",
+        "type": "object"
+      },
+      "SupportChunk": {
+        "properties": {
+          "gloss": {
+            "minLength": 1,
+            "title": "Gloss",
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "index",
+          "gloss",
+          "note"
+        ],
+        "title": "SupportChunk",
+        "type": "object"
+      },
+      "SupportLayer": {
+        "properties": {
+          "base_hash": {
+            "description": "The first 16 digits of a SHA-256.",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Base Hash",
+            "type": "string"
+          },
+          "language": {
+            "minLength": 1,
+            "title": "Language",
+            "type": "string"
+          },
+          "lexemes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SupportLexeme"
+            },
+            "title": "Lexemes",
+            "type": "object"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/SupportQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SupportSentence"
+            },
+            "title": "Sentences",
+            "type": "array"
+          },
+          "story_id": {
+            "format": "uuid",
+            "title": "Story Id",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "vocab_items": {
+            "items": {
+              "$ref": "#/components/schemas/SupportVocabItem"
+            },
+            "title": "Vocab Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema",
+          "story_id",
+          "language",
+          "base_hash",
+          "title",
+          "sentences",
+          "questions",
+          "vocab_items",
+          "lexemes"
+        ],
+        "title": "SupportLayer",
+        "type": "object"
+      },
+      "SupportLexeme": {
+        "properties": {
+          "gloss": {
+            "minLength": 1,
+            "title": "Gloss",
+            "type": "string"
+          }
+        },
+        "required": [
+          "gloss"
+        ],
+        "title": "SupportLexeme",
+        "type": "object"
+      },
+      "SupportQuestion": {
+        "properties": {
+          "explanation": {
+            "minLength": 1,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt": {
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "prompt",
+          "options",
+          "explanation"
+        ],
+        "title": "SupportQuestion",
+        "type": "object"
+      },
+      "SupportSentence": {
+        "properties": {
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/SupportChunk"
+            },
+            "title": "Chunks",
+            "type": "array"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/SupportToken"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "translation": {
+            "minLength": 1,
+            "title": "Translation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "translation",
+          "note",
+          "tokens",
+          "chunks"
+        ],
+        "title": "SupportSentence",
+        "type": "object"
+      },
+      "SupportToken": {
+        "properties": {
+          "gloss": {
+            "minLength": 1,
+            "title": "Gloss",
+            "type": "string"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "index",
+          "gloss",
+          "note"
+        ],
+        "title": "SupportToken",
+        "type": "object"
+      },
+      "SupportVocabItem": {
+        "properties": {
+          "answer": {
+            "minimum": 0,
+            "title": "Answer",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "options": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "sentence_index": {
+            "minimum": 0,
+            "title": "Sentence Index",
+            "type": "integer"
+          },
+          "token_index": {
+            "minimum": 0,
+            "title": "Token Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "sentence_index",
+          "token_index",
+          "options",
+          "answer"
+        ],
+        "title": "SupportVocabItem",
+        "type": "object"
+      },
+      "Timings": {
+        "description": "When each word is spoken, from the start of the story's sound.",
+        "properties": {
+          "audio_hash": {
+            "description": "The first 16 digits of a SHA-256.",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Audio Hash",
+            "type": "string"
+          },
+          "base_hash": {
+            "description": "The first 16 digits of a SHA-256.",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Base Hash",
+            "type": "string"
+          },
+          "duration_ms": {
+            "minimum": 0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/SentenceTimings"
+            },
+            "minItems": 1,
+            "title": "Sentences",
+            "type": "array"
+          },
+          "story_id": {
+            "format": "uuid",
+            "title": "Story Id",
+            "type": "string"
+          },
+          "voice": {
+            "minLength": 1,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "story_id",
+          "voice",
+          "base_hash",
+          "audio_hash",
+          "duration_ms",
+          "sentences"
+        ],
+        "title": "Timings",
+        "type": "object"
+      },
+      "WordClips": {
+        "description": "Where the recording of each single word is in the file of word sounds.",
+        "properties": {
+          "audio_hash": {
+            "description": "The first 16 digits of a SHA-256.",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Audio Hash",
+            "type": "string"
+          },
+          "base_hash": {
+            "description": "The first 16 digits of a SHA-256.",
+            "pattern": "^[0-9a-f]{16}$",
+            "title": "Base Hash",
+            "type": "string"
+          },
+          "clips": {
+            "description": "[start_ms, end_ms] of every recording.",
+            "items": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "minItems": 1,
+            "title": "Clips",
+            "type": "array"
+          },
+          "duration_ms": {
+            "minimum": 0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "schema": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Schema",
+            "type": "integer"
+          },
+          "sentences": {
+            "description": "The recording of every word of every sentence.",
+            "items": {
+              "items": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Sentences",
+            "type": "array"
+          },
+          "story_id": {
+            "format": "uuid",
+            "title": "Story Id",
+            "type": "string"
+          },
+          "voice": {
+            "minLength": 1,
+            "title": "Voice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "story_id",
+          "voice",
+          "base_hash",
+          "audio_hash",
+          "duration_ms",
+          "clips",
+          "sentences"
+        ],
+        "title": "WordClips",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "StaffTokenAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Written by `make gen`; not edited by hand.",
+    "title": "Litline",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/config": {
+      "get": {
+        "operationId": "config",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteConfig"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Config"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/v1/preview/catalog": {
+      "get": {
+        "description": "The catalog with the stories under review. Its paths lead to the preview of each story.",
+        "operationId": "previewCatalog",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "course",
+            "required": true,
+            "schema": {
+              "title": "Course",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogManifest"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "StaffTokenAuth": []
+          }
+        ],
+        "summary": "Catalog"
+      }
+    },
+    "/v1/preview/stories/{public_id}": {
+      "get": {
+        "description": "The files of one story in one answer, made by the code that publishes them.",
+        "operationId": "previewStory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "public_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Public Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "support",
+            "required": true,
+            "schema": {
+              "title": "Support",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "voice",
+            "required": true,
+            "schema": {
+              "title": "Voice",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "StaffTokenAuth": []
+          }
+        ],
+        "summary": "Story"
+      }
+    }
+  },
+  "servers": []
+}
