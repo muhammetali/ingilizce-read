@@ -1,0 +1,9 @@
+#!/bin/sh
+# Copy the built stories into the trial app. Run after build_content.py and narrate.py.
+set -e
+cd "$(dirname "$0")"
+assets=reader_app/assets/generated
+cp voices.json "$assets/"
+for story in wrong-bus missing-keys; do
+  cp "out/$story/base.json" "out/$story/support-tr.json" out/$story/timings-*.json out/$story/audio-*.m4a "$assets/$story/"
+done

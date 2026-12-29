@@ -1,0 +1,380 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'audio_engine.dart';
+import 'locate.dart';
+import 'models.dart';
+
+enum ReaderPhase { idle, loading, playing, paused, waitingBetweenSentences, waitingForTap, finished, error }
+
+/// What happens when a sentence ends.
+enum PauseMode {
+  none(Duration.zero),
+  oneSecond(Duration(seconds: 1)),
+  twoSeconds(Duration(seconds: 2)),
+  tap(null);
+
+  const PauseMode(this.wait);
+  final Duration? wait;
+}
+
+/// Drives the audio engine and says which sentence and word are being read.
+///
+/// The owner calls [tick] on every frame while [phase] is playing. The ticks
+/// only decide how often the engine's position is read; they are not a clock.
+class ReaderController extends ChangeNotifier {
+  ReaderController({
+    required this._engine,
+    this.highlightLead = Duration.zero,
+    this._pauseMode = PauseMode.oneSecond,
+    this._speed = 1,
+    this.onSentenceFinished,
+    this.onCompleted,
+  }) {
+    _subscriptions
+      ..add(_engine.completed.listen((_) => _onAudioEnd()))
+      ..add(_engine.interrupted.listen((_) => unawaited(pause())));
+  }
+
+  /// A sentence counts as finished this long after its last word.
+  static const _tailMs = 60;
+
+  /// Playback of a sentence starts this long before its first word.
+  static const _preRollMs = 40;
+
+  /// "Previous" within this much of a sentence's start goes one further back.
+  static const _restartWindowMs = 500;
+
+  final AudioEngine _engine;
+
+  /// How far the marker runs ahead of the sound.
+  final Duration highlightLead;
+  final ValueChanged<int>? onSentenceFinished;
+  final VoidCallback? onCompleted;
+
+  final activeSentence = ValueNotifier<int?>(null);
+  final activeToken = ValueNotifier<TokenRef?>(null);
+
+  final _subscriptions = <StreamSubscription<void>>[];
+  ReaderStory? _story;
+  ReaderPhase _phase = ReaderPhase.idle;
+  PauseMode _pauseMode;
+  double _speed;
+  int _finished = 0;
+
+  int _current = 0;
+  bool _announced = false;
+  int? _pendingNext;
+  int? _stopAtMs;
+  bool _stopIsToken = false;
+  bool _otherSpeed = false;
+  bool _restartCurrent = false;
+  bool _seeking = false;
+  bool _playWhenLoaded = false;
+  int _generation = 0;
+  Timer? _wait;
+  bool _disposed = false;
+
+  ReaderStory? get story => _story;
+  ReaderPhase get phase => _phase;
+  PauseMode get pauseMode => _pauseMode;
+  double get speed => _speed;
+  int get finishedSentences => _finished;
+
+  /// The sentence the next command works from.
+  int get currentSentence => _current;
+
+  /// True while the story is moving forward, including between sentences and
+  /// while it is about to start because play was pressed during loading.
+  bool get isRunning =>
+      _phase == ReaderPhase.playing ||
+      _phase == ReaderPhase.waitingBetweenSentences ||
+      (_phase == ReaderPhase.loading && _playWhenLoaded);
+
+  bool get _ready =>
+      _story != null && _phase != ReaderPhase.idle && _phase != ReaderPhase.loading && _phase != ReaderPhase.error;
+
+  int get _count => _story!.sentences.length;
+
+  Future<void> load(ReaderStory story, AudioLocation audio, {int startSentence = 0, bool autoPlay = false}) async {
+    final generation = ++_generation;
+    _reset();
+    _playWhenLoaded = autoPlay;
+    _story = story;
+    _current = startSentence.clamp(0, story.sentences.length - 1);
+    _finished = _current;
+    activeSentence.value = _current;
+    activeToken.value = null;
+    _setPhase(ReaderPhase.loading);
+    try {
+      await _engine.load(audio);
+      await _engine.setSpeed(_speed);
+      if (generation != _generation) return;
+      await _engine.seek(_current == 0 ? Duration.zero : _startOf(_current));
+    } on Object catch (error, stack) {
+      if (generation != _generation) return;
+      debugPrint('reader: audio failed to load: $error\n$stack');
+      _setPhase(ReaderPhase.error);
+      return;
+    }
+    if (generation != _generation) return;
+    _setPhase(ReaderPhase.paused);
+    if (_playWhenLoaded) await playFromSentence(_current);
+  }
+
+  Future<void> play() async {
+    // The first load takes a moment; a press during it must not be lost.
+    if (_phase == ReaderPhase.loading) return _requestPlay(true);
+    if (!_ready || _phase == ReaderPhase.playing) return;
+    _wait?.cancel();
+    final next = _phase == ReaderPhase.finished ? 0 : _pendingNext;
+    if (next != null) return playFromSentence(next);
+    if (_restartCurrent) return playFromSentence(_current);
+    _setPhase(ReaderPhase.playing);
+    await _engine.play();
+  }
+
+  Future<void> pause() async {
+    if (_phase == ReaderPhase.loading) return _requestPlay(false);
+    if (!_ready || _phase == ReaderPhase.paused || _phase == ReaderPhase.finished) return;
+    _generation++;
+    _seeking = false;
+    _wait?.cancel();
+    if (_stopAtMs != null) _leaveOnce();
+    _setPhase(ReaderPhase.paused);
+    await _engine.pause();
+  }
+
+  Future<void> toggle() => isRunning ? pause() : play();
+
+  /// Jumps to a sentence and plays it.
+  Future<void> playFromSentence(int index) async {
+    if (_phase == ReaderPhase.loading) {
+      _current = index;
+      return _requestPlay(true);
+    }
+    if (!_ready) return;
+    _moveTo(index);
+    _setPhase(ReaderPhase.playing);
+    await _seekThenPlay(_startOf(index));
+  }
+
+  /// Jumps to a sentence, keeping the reader playing or paused.
+  Future<void> seekToSentence(int index) async {
+    if (!_ready) return;
+    if (isRunning || _phase == ReaderPhase.waitingForTap) return playFromSentence(index);
+    _generation++;
+    _moveTo(index);
+    _setPhase(ReaderPhase.paused);
+    await _engine.seek(_startOf(index));
+  }
+
+  Future<void> nextSentence() async {
+    if (!_ready || _current + 1 >= _count) return;
+    await seekToSentence(_current + 1);
+  }
+
+  Future<void> previousSentence() async {
+    if (!_ready) return;
+    final sinceStart = _engine.position.inMilliseconds - _story!.sentences[_current].startMs;
+    final back = _pendingNext == null && sinceStart < _restartWindowMs && _current > 0;
+    await seekToSentence(back ? _current - 1 : _current);
+  }
+
+  /// Plays one sentence and stops, optionally at another speed.
+  Future<void> playSentenceOnce(int index, {double? speed}) async {
+    if (!_ready) return;
+    _moveTo(index);
+    _stopAtMs = _story!.sentences[index].endMs;
+    await _playOnce(_startOf(index), speed: speed);
+  }
+
+  /// Plays one word of the narration and stops.
+  Future<void> playToken(TokenRef ref) async {
+    if (!_ready) return;
+    final token = _story!.sentences[ref.sentence].tokens[ref.token];
+    _moveTo(ref.sentence);
+    _stopAtMs = token.endMs;
+    _stopIsToken = true;
+    await _playOnce(Duration(milliseconds: token.startMs));
+  }
+
+  Future<void> setSpeed(double speed) async {
+    _speed = speed;
+    if (!_otherSpeed) await _engine.setSpeed(speed);
+    notifyListeners();
+  }
+
+  void setPauseMode(PauseMode mode) {
+    _pauseMode = mode;
+    if (_phase == ReaderPhase.waitingBetweenSentences) {
+      _wait?.cancel();
+      if (mode == PauseMode.tap) {
+        _setPhase(ReaderPhase.waitingForTap);
+      } else if (mode == PauseMode.none) {
+        unawaited(play());
+      } else {
+        _wait = Timer(mode.wait!, () => unawaited(play()));
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Reads the engine's position and moves the marker.
+  void tick() {
+    if (_phase != ReaderPhase.playing || _seeking) return;
+    final position = _engine.position.inMilliseconds;
+    final stopAt = _stopAtMs;
+    if (stopAt != null) {
+      if (!_stopIsToken) _mark(position, within: _current);
+      if (position >= stopAt) _endOnce();
+      return;
+    }
+    final sentences = _story!.sentences;
+    // Playing on past a finished sentence: there is no pause, or it was turned
+    // on after that sentence had already ended.
+    if (_announced && _current + 1 < _count) {
+      if (position + highlightLead.inMilliseconds >= sentences[_current + 1].startMs) {
+        _current++;
+        _announced = false;
+      }
+    }
+    _mark(position, within: _current);
+    if (!_announced && position >= sentences[_current].endMs + _tailMs) _finishSentence();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _wait?.cancel();
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    unawaited(_engine.dispose());
+    activeSentence.dispose();
+    activeToken.dispose();
+    super.dispose();
+  }
+
+  void _requestPlay(bool wanted) {
+    _playWhenLoaded = wanted;
+    notifyListeners();
+  }
+
+  void _mark(int position, {required int within}) {
+    final sentence = _story!.sentences[within];
+    final token = tokenAt(sentence, position + highlightLead.inMilliseconds);
+    activeSentence.value = within;
+    activeToken.value = token == null ? null : TokenRef(within, token);
+  }
+
+  void _finishSentence() {
+    _announced = true;
+    if (_current + 1 > _finished) _finished = _current + 1;
+    onSentenceFinished?.call(_current);
+    if (_current + 1 >= _count) return _complete();
+    final mode = _pauseMode;
+    if (mode != PauseMode.none) {
+      _pendingNext = _current + 1;
+      unawaited(_engine.pause());
+      final wait = mode.wait;
+      if (wait == null) {
+        _setPhase(ReaderPhase.waitingForTap);
+        return;
+      }
+      _setPhase(ReaderPhase.waitingBetweenSentences);
+      _wait = Timer(wait, () => unawaited(play()));
+      return;
+    }
+    notifyListeners();
+  }
+
+  void _complete() {
+    _generation++;
+    _finished = _count;
+    _setPhase(ReaderPhase.finished);
+    unawaited(_engine.pause());
+    onCompleted?.call();
+  }
+
+  /// The file ended before the position check caught the last sentence.
+  void _onAudioEnd() {
+    if (_phase != ReaderPhase.playing || _seeking) return;
+    if (_stopAtMs != null) return _endOnce();
+    _current = _count - 1;
+    if (!_announced) onSentenceFinished?.call(_current);
+    _announced = true;
+    _complete();
+  }
+
+  Future<void> _playOnce(Duration from, {double? speed}) async {
+    _setPhase(ReaderPhase.playing);
+    if (speed != null && speed != _speed) {
+      _otherSpeed = true;
+      unawaited(_engine.setSpeed(speed));
+    }
+    await _seekThenPlay(from);
+  }
+
+  void _endOnce() {
+    _leaveOnce();
+    _setPhase(ReaderPhase.paused);
+    unawaited(_engine.pause());
+  }
+
+  void _leaveOnce() {
+    _stopAtMs = null;
+    _stopIsToken = false;
+    _restartCurrent = true;
+    if (_otherSpeed) {
+      _otherSpeed = false;
+      unawaited(_engine.setSpeed(_speed));
+    }
+  }
+
+  /// Makes [index] the current sentence and forgets anything in progress.
+  void _moveTo(int index) {
+    _wait?.cancel();
+    if (_stopAtMs != null) _leaveOnce();
+    _current = index;
+    _announced = false;
+    _pendingNext = null;
+    _restartCurrent = false;
+    activeSentence.value = index;
+    activeToken.value = null;
+  }
+
+  Duration _startOf(int index) {
+    final ms = _story!.sentences[index].startMs - _preRollMs;
+    return Duration(milliseconds: ms < 0 ? 0 : ms);
+  }
+
+  Future<void> _seekThenPlay(Duration position) async {
+    final generation = ++_generation;
+    // The position is stale until the seek is done.
+    _seeking = true;
+    await _engine.seek(position);
+    if (generation != _generation) return;
+    _seeking = false;
+    await _engine.play();
+  }
+
+  void _reset() {
+    _wait?.cancel();
+    _current = 0;
+    _announced = false;
+    _pendingNext = null;
+    _stopAtMs = null;
+    _stopIsToken = false;
+    _otherSpeed = false;
+    _restartCurrent = false;
+    _seeking = false;
+    _finished = 0;
+  }
+
+  void _setPhase(ReaderPhase phase) {
+    _phase = phase;
+    if (!_disposed) notifyListeners();
+  }
+}

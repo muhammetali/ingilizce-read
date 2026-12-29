@@ -1,0 +1,348 @@
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:reader/reader.dart';
+
+import 'support.dart';
+
+void main() {
+  late FakeAudioEngine engine;
+  late ReaderController controller;
+  late List<int> finished;
+  late int completions;
+
+  void build({PauseMode pauseMode = PauseMode.oneSecond, Duration lead = Duration.zero}) {
+    engine = FakeAudioEngine();
+    finished = [];
+    completions = 0;
+    controller = ReaderController(
+      engine: engine,
+      pauseMode: pauseMode,
+      highlightLead: lead,
+      onSentenceFinished: finished.add,
+      onCompleted: () => completions++,
+    );
+  }
+
+  /// Runs [body] with a controller that has loaded the story and fake timers.
+  void run(
+    void Function(FakeAsync async) body, {
+    PauseMode pauseMode = PauseMode.oneSecond,
+    Duration lead = Duration.zero,
+  }) {
+    fakeAsync((async) {
+      build(pauseMode: pauseMode, lead: lead);
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      async.flushMicrotasks();
+      body(async);
+      controller.dispose();
+    });
+  }
+
+  void tickAt(FakeAsync async, int ms) {
+    engine.at = Duration(milliseconds: ms);
+    controller.tick();
+    async.flushMicrotasks();
+  }
+
+  void start(FakeAsync async) {
+    controller.play();
+    async.flushMicrotasks();
+  }
+
+  test('loading leaves the reader paused on the first sentence', () {
+    run((async) {
+      expect(controller.phase, ReaderPhase.paused);
+      expect(controller.activeSentence.value, 0);
+      expect(controller.activeToken.value, isNull);
+      expect(engine.playing, isFalse);
+    });
+  });
+
+  test('a file that cannot be opened gives the error phase', () {
+    fakeAsync((async) {
+      build();
+      engine.failToLoad = true;
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.error);
+      controller.play();
+      async.flushMicrotasks();
+      expect(engine.playing, isFalse);
+      controller.dispose();
+    });
+  });
+
+  test('play pressed while the audio is still loading starts it once loaded', () {
+    fakeAsync((async) {
+      build();
+      engine.loadGate = Completer<void>();
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      async.flushMicrotasks();
+      controller.toggle();
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.loading);
+      expect(controller.isRunning, isTrue, reason: 'the button shows that play was heard');
+
+      engine.loadGate!.complete();
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.playing);
+      expect(engine.playing, isTrue);
+      controller.dispose();
+    });
+  });
+
+  test('a second press while loading takes the request back', () {
+    fakeAsync((async) {
+      build();
+      engine.loadGate = Completer<void>();
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      controller.toggle();
+      controller.toggle();
+      async.flushMicrotasks();
+      engine.loadGate!.complete();
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.paused);
+      expect(engine.playing, isFalse);
+      controller.dispose();
+    });
+  });
+
+  test('the marker follows the position of the player', () {
+    run((async) {
+      start(async);
+      expect(controller.phase, ReaderPhase.playing);
+      tickAt(async, 250);
+      expect(controller.activeToken.value, const TokenRef(0, 0));
+      tickAt(async, 700);
+      expect(controller.activeToken.value, const TokenRef(0, 1));
+    });
+  });
+
+  test('the marker runs ahead of the sound by the lead', () {
+    run(lead: const Duration(milliseconds: 100), (async) {
+      start(async);
+      tickAt(async, 520);
+      expect(controller.activeToken.value, const TokenRef(0, 1));
+    });
+  });
+
+  test('after a sentence it waits and then goes on to the next', () {
+    run((async) {
+      start(async);
+      tickAt(async, 1059);
+      expect(finished, isEmpty);
+      tickAt(async, 1060);
+      expect(finished, [0]);
+      expect(controller.phase, ReaderPhase.waitingBetweenSentences);
+      expect(engine.playing, isFalse);
+      expect(controller.finishedSentences, 1);
+
+      async.elapse(const Duration(milliseconds: 999));
+      expect(engine.playing, isFalse);
+      async.elapse(const Duration(milliseconds: 1));
+      expect(controller.phase, ReaderPhase.playing);
+      expect(engine.playing, isTrue);
+      expect(engine.at, const Duration(milliseconds: 1260));
+      expect(controller.activeSentence.value, 1);
+    });
+  });
+
+  test('in tap mode it waits for the reader', () {
+    run(pauseMode: PauseMode.tap, (async) {
+      start(async);
+      tickAt(async, 1060);
+      expect(controller.phase, ReaderPhase.waitingForTap);
+      async.elapse(const Duration(minutes: 1));
+      expect(engine.playing, isFalse);
+      start(async);
+      expect(controller.activeSentence.value, 1);
+      expect(engine.playing, isTrue);
+    });
+  });
+
+  test('without pauses the player is never stopped', () {
+    run(pauseMode: PauseMode.none, (async) {
+      start(async);
+      tickAt(async, 1060);
+      expect(finished, [0]);
+      expect(engine.playing, isTrue);
+      expect(controller.activeSentence.value, 0);
+      tickAt(async, 1300);
+      expect(controller.activeSentence.value, 1);
+      expect(controller.activeToken.value, const TokenRef(1, 0));
+      tickAt(async, 2160);
+      expect(finished, [0, 1]);
+    });
+  });
+
+  test('turning pauses on while playing does not strand the reader', () {
+    run(pauseMode: PauseMode.none, (async) {
+      start(async);
+      tickAt(async, 1100);
+      controller.setPauseMode(PauseMode.oneSecond);
+      tickAt(async, 1400);
+      expect(controller.activeSentence.value, 1);
+      tickAt(async, 2160);
+      expect(controller.phase, ReaderPhase.waitingBetweenSentences);
+      expect(finished, [0, 1]);
+    });
+  });
+
+  test('pausing while it waits cancels the wait and play takes the next sentence', () {
+    run((async) {
+      start(async);
+      tickAt(async, 1060);
+      controller.pause();
+      async.elapse(const Duration(seconds: 5));
+      expect(controller.phase, ReaderPhase.paused);
+      expect(engine.playing, isFalse);
+      start(async);
+      expect(controller.activeSentence.value, 1);
+    });
+  });
+
+  test('pause and play resume inside the sentence', () {
+    run((async) {
+      start(async);
+      tickAt(async, 500);
+      controller.pause();
+      async.flushMicrotasks();
+      start(async);
+      expect(engine.at, const Duration(milliseconds: 500));
+    });
+  });
+
+  test('next jumps forward and keeps playing', () {
+    run((async) {
+      start(async);
+      controller.nextSentence();
+      async.flushMicrotasks();
+      expect(controller.activeSentence.value, 1);
+      expect(engine.playing, isTrue);
+      expect(engine.at, const Duration(milliseconds: 1260));
+    });
+  });
+
+  test('next while paused stays paused, and stops at the last sentence', () {
+    run((async) {
+      controller.nextSentence();
+      controller.nextSentence();
+      controller.nextSentence();
+      async.flushMicrotasks();
+      expect(controller.activeSentence.value, 2);
+      expect(engine.playing, isFalse);
+    });
+  });
+
+  test('previous restarts the sentence, or goes back near its start', () {
+    run((async) {
+      start(async);
+      controller.playFromSentence(1);
+      async.flushMicrotasks();
+      tickAt(async, 1900);
+      controller.previousSentence();
+      async.flushMicrotasks();
+      expect(controller.activeSentence.value, 1);
+      expect(engine.at, const Duration(milliseconds: 1260));
+
+      tickAt(async, 1600);
+      controller.previousSentence();
+      async.flushMicrotasks();
+      expect(controller.activeSentence.value, 0);
+    });
+  });
+
+  test('the story completes once after the last sentence', () {
+    run((async) {
+      controller.playFromSentence(2);
+      async.flushMicrotasks();
+      tickAt(async, 3260);
+      expect(controller.phase, ReaderPhase.finished);
+      expect(completions, 1);
+      expect(controller.finishedSentences, 3);
+      engine.complete();
+      async.flushMicrotasks();
+      expect(completions, 1);
+      start(async);
+      expect(controller.activeSentence.value, 0);
+      expect(engine.playing, isTrue);
+    });
+  });
+
+  test('the end of the file completes the story if the position check missed it', () {
+    run((async) {
+      controller.playFromSentence(2);
+      async.flushMicrotasks();
+      engine.complete();
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.finished);
+      expect(finished, [2]);
+      expect(completions, 1);
+    });
+  });
+
+  test('one sentence can be played alone, slower', () {
+    run((async) {
+      controller.playSentenceOnce(1, speed: 0.75);
+      async.flushMicrotasks();
+      expect(engine.speed, 0.75);
+      expect(engine.at, const Duration(milliseconds: 1260));
+      tickAt(async, 1800);
+      expect(controller.activeToken.value, const TokenRef(1, 1));
+      tickAt(async, 2100);
+      expect(controller.phase, ReaderPhase.paused);
+      expect(engine.playing, isFalse);
+      expect(engine.speed, 1);
+      expect(finished, isEmpty);
+      start(async);
+      expect(engine.at, const Duration(milliseconds: 1260));
+    });
+  });
+
+  test('one word can be played alone', () {
+    run((async) {
+      controller.playToken(const TokenRef(1, 0));
+      async.flushMicrotasks();
+      expect(engine.at, const Duration(milliseconds: 1300));
+      expect(engine.playing, isTrue);
+      tickAt(async, 1600);
+      expect(engine.playing, isFalse);
+      expect(controller.phase, ReaderPhase.paused);
+      expect(controller.activeSentence.value, 1);
+    });
+  });
+
+  test('an interruption pauses and nothing resumes by itself', () {
+    run((async) {
+      start(async);
+      engine.interrupt();
+      async.flushMicrotasks();
+      expect(controller.phase, ReaderPhase.paused);
+      expect(engine.playing, isFalse);
+      async.elapse(const Duration(seconds: 10));
+      expect(engine.playing, isFalse);
+    });
+  });
+
+  test('a chosen speed is applied to the player', () {
+    run((async) {
+      controller.setSpeed(0.85);
+      async.flushMicrotasks();
+      expect(engine.speed, 0.85);
+    });
+  });
+
+  test('another narration continues from the same sentence', () {
+    run((async) {
+      start(async);
+      controller.load(sampleStory(), const AssetAudio('other.m4a'), startSentence: 1, autoPlay: true);
+      async.flushMicrotasks();
+      expect(engine.loaded!.path, 'other.m4a');
+      expect(controller.activeSentence.value, 1);
+      expect(controller.finishedSentences, 1);
+      expect(engine.playing, isTrue);
+    });
+  });
+}

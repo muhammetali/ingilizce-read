@@ -12,7 +12,7 @@
     },
     {
       "translation": "Saat sekiz buçuk ve o geç kaldı.",
-      "note": "Saat söylerken \"half past eight\" sekizi yarım saat geçiyor, yani 8.30 demektir.",
+      "note": "\"half past eight\", \"sekiz buçuk\" demektir: saat sekizi yarım saat geçmiştir.",
       "glosses": [["It", "saat için kullanılan \"o\""], ["is", "-dir (olmak)"], ["half", "yarım"], ["past", "geçiyor"], ["eight", "sekiz"], ["and", "ve"], ["she", "o (kadın)"], ["is", "-dir (olmak)"], ["late", "geç"]],
       "chunks": [{"start": 2, "end": 4, "kind": "fixed_phrase", "gloss": "sekiz buçuk"}]
     },

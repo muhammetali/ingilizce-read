@@ -28,3 +28,19 @@ docker run --rm -v "$PWD:/spike" litline-spike python tts_listen.py    # ses kar
 Hikâyeler `stories/<ad>/` altındadır: `story.json` (metin) ve `annotation.json` (Türkçe açıklamalar). Sonuçlar `out/<ad>/` altındadır: `base.json`, `support-tr.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `sync.html`. Ses karşılaştırma sayfası `out/listen/index.html`.
 
 Model ve sesler Apache 2.0; kullanılan espeak-ng GPL 3.0 lisanslıdır ve yalnızca içerik üretiminde çalışır, uygulamaya girmez.
+
+## Okuyucuyu cihazda denemek
+
+`build_content.py` ve `narrate.py` sonrasında, `reader_app/` içinde:
+
+```sh
+../copy_assets.sh   # out/ -> assets/generated
+fvm flutter run
+```
+
+Cihazda uçtan uca test (ses kısık çalar, ekran görüntüleri `build/screenshots/` altına yazılır):
+
+```sh
+fvm flutter drive --driver=test_driver/integration_test.dart --target=integration_test/reader_flow_test.dart -d <cihaz>
+```
+

@@ -1,0 +1,10 @@
+name: litline_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/design_system
+  - packages/reader
+  - spike/reader_app

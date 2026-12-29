@@ -1,0 +1,98 @@
+import 'package:design_system/design_system.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'controller.dart';
+import 'models.dart';
+import 'sentence_text.dart';
+import 'strings.dart';
+import 'word_layer.dart';
+
+/// One sentence on its own: meaning, grammar note and listening again.
+class SentenceSheet extends StatelessWidget {
+  const SentenceSheet({
+    super.key,
+    required this.controller,
+    required this.strings,
+    required this.sentence,
+    required this.step,
+    required this.marker,
+    this.onWordTapped,
+  });
+
+  final ReaderController controller;
+  final ReaderStrings strings;
+  final ReaderSentence sentence;
+  final ReadingStep step;
+  final MarkerColor marker;
+  final ValueChanged<TokenRef>? onWordTapped;
+
+  static const slowSpeed = 0.75;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return WordLayer(
+      controller: controller,
+      strings: strings,
+      onWordTapped: onWordTapped,
+      builder: (context, words) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: words.close,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SentenceText(
+              sentence: sentence,
+              style: AppText.english(step.englishSize, step.englishHeight, color: colors.ink),
+              markerColor: colors.markerFill(marker),
+              activeToken: controller.activeToken,
+              selection: words.selection,
+              onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),
+              onBlankTap: words.close,
+            ),
+            if (sentence.translation != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.beforeTranslation),
+                child: Text(
+                  sentence.translation!,
+                  textScaler: TextScaler.noScaling,
+                  style: AppText.ui(step.supportSize, step.supportHeight, color: colors.pen),
+                ),
+              ),
+            if (sentence.note != null)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.edit_rounded, size: 18, color: colors.pencil),
+                    const SizedBox(width: Space.s2),
+                    Expanded(
+                      child: Text(sentence.note!, style: AppText.bodySmall.copyWith(color: colors.ink)),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: Space.s6),
+            AppButton(
+              label: strings.listenSentence,
+              onPressed: () {
+                words.close();
+                controller.playSentenceOnce(sentence.index);
+              },
+            ),
+            const SizedBox(height: Space.s3),
+            AppButton(
+              label: strings.listenSlowly,
+              kind: AppButtonKind.secondary,
+              onPressed: () {
+                words.close();
+                controller.playSentenceOnce(sentence.index, speed: slowSpeed);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

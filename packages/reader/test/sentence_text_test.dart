@@ -1,0 +1,56 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:reader/reader.dart';
+
+const sentence = ReaderSentence(
+  index: 0,
+  text: 'We get on.',
+  startMs: 0,
+  endMs: 900,
+  tokens: [
+    ReaderToken(index: 0, start: 0, end: 2, startMs: 0, endMs: 200, lemma: 'we', pos: 'PRON'),
+    ReaderToken(index: 1, start: 3, end: 6, startMs: 300, endMs: 500, lemma: 'get', pos: 'VERB'),
+    ReaderToken(index: 2, start: 7, end: 9, startMs: 600, endMs: 900, lemma: 'on', pos: 'ADP'),
+  ],
+);
+
+void main() {
+  Future<Finder> pump(WidgetTester tester, Set<TokenRef> selected) async {
+    final active = ValueNotifier<TokenRef?>(null);
+    final selection = ValueNotifier(selected);
+    addTearDown(active.dispose);
+    addTearDown(selection.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SentenceText(
+              sentence: sentence,
+              style: const TextStyle(fontSize: 20),
+              markerColor: const Color(0x4DFFE94A),
+              activeToken: active,
+              selection: selection,
+            ),
+          ),
+        ),
+      ),
+    );
+    return find.descendant(of: find.byType(SentenceText), matching: find.byType(CustomPaint));
+  }
+
+  testWidgets('one chosen word gets one stroke', (tester) async {
+    final painted = await pump(tester, {const TokenRef(0, 1)});
+    expect(painted, paintsExactlyCountTimes(#drawRRect, 1));
+  });
+
+  // Two overlapping strokes would darken where they meet on a see-through pen.
+  testWidgets('neighbouring chosen words get one continuous stroke', (tester) async {
+    final painted = await pump(tester, {const TokenRef(0, 1), const TokenRef(0, 2)});
+    expect(painted, paintsExactlyCountTimes(#drawRRect, 1));
+  });
+
+  testWidgets('words chosen apart are stroked apart', (tester) async {
+    final painted = await pump(tester, {const TokenRef(0, 0), const TokenRef(0, 2)});
+    expect(painted, paintsExactlyCountTimes(#drawRRect, 2));
+  });
+}
