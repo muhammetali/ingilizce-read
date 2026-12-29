@@ -338,4 +338,42 @@ void main() {
     expect(mode, TranslationMode.onTap);
     semantics.dispose();
   });
+
+  testWidgets('going on to the next sentence rebuilds only the two sentences that change', (tester) async {
+    await pumpReader(tester);
+    await tester.tap(find.byTooltip('Oynat'));
+    await tester.pump();
+
+    final rebuilt = <int>[];
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (element.widget case SentenceText(:final sentence)) rebuilt.add(sentence.index);
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+    engine.at = const Duration(milliseconds: 1100);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.phase, ReaderPhase.waitingBetweenSentences);
+    expect(rebuilt, isEmpty, reason: 'a finished sentence changes the progress line, not the text');
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.activeSentence.value, 1);
+    expect(rebuilt..sort(), [0, 1]);
+
+    rebuilt.clear();
+    await tester.tap(find.byTooltip('Sonraki'));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(rebuilt..sort(), [1, 2], reason: 'jumping');
+
+    // Words cannot be tapped while the page travels.
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 400));
+    rebuilt.clear();
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(find.byType(WordBubble), findsOneWidget);
+    expect(rebuilt, isEmpty, reason: 'opening a bubble');
+    debugOnRebuildDirtyWidget = null;
+  });
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'controller.dart';
 import 'models.dart';
+import 'selected.dart';
 import 'sentence_sheet.dart';
 import 'sentence_text.dart';
 import 'strings.dart';
@@ -63,8 +64,8 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   final _words = GlobalKey<WordLayerState>();
   final _revealed = <int>{};
   ReaderStory? _story;
-  bool _followsReading = true;
-  bool _hintDismissed = false;
+  final _followsReading = ValueNotifier(true);
+  final _hintDismissed = ValueNotifier(false);
 
   ReaderController get _controller => widget.controller;
 
@@ -94,6 +95,8 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     _lifecycle.dispose();
     _ticker.dispose();
     _scroll.dispose();
+    _followsReading.dispose();
+    _hintDismissed.dispose();
     super.dispose();
   }
 
@@ -112,7 +115,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     final playing = _controller.phase == ReaderPhase.playing;
     if (playing && !_ticker.isActive) {
       unawaited(_ticker.start());
-      _hintDismissed = true;
+      _hintDismissed.value = true;
     } else if (!playing && _ticker.isActive) {
       _ticker.stop();
     }
@@ -130,7 +133,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   }
 
   void _follow() {
-    if (!mounted || !_followsReading || !_scroll.hasClients) return;
+    if (!mounted || !_followsReading.value || !_scroll.hasClients) return;
     // The bubble is pinned to a place on screen; the page stays under it.
     if (_words.currentState?.open != null) return;
     final index = _controller.activeSentence.value;
@@ -152,14 +155,14 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   }
 
   void _followAgain() {
-    setState(() => _followsReading = true);
+    _followsReading.value = true;
     _followLater();
   }
 
   bool _onUserScroll(UserScrollNotification notification) {
     if (notification.direction != ScrollDirection.idle) {
       _words.currentState?.close();
-      if (_followsReading) setState(() => _followsReading = false);
+      _followsReading.value = false;
     }
     return false;
   }
@@ -229,88 +232,104 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final story = _controller.story;
-          return Column(
-            children: [
-              SafeArea(bottom: false, child: _topBar(story)),
-              Expanded(
-                child: story == null
-                    ? const SizedBox.shrink()
-                    : WordLayer(
-                        key: _words,
-                        controller: _controller,
-                        strings: widget.strings,
-                        onWordTapped: widget.onWordTapped,
-                        builder: (context, words) => Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            _page(context, story, words),
-                            if (!_followsReading)
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: Space.s3,
-                                child: Center(
-                                  child: ColoredBox(
-                                    color: colors.paper,
-                                    child: AppButton(
-                                      label: widget.strings.backToReading,
-                                      kind: AppButtonKind.secondary,
-                                      onPressed: _followAgain,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            if (widget.hint != null && !_hintDismissed && _followsReading)
-                              Positioned(
-                                left: Space.screen,
-                                right: Space.screen,
-                                bottom: Space.s3,
-                                child: _hint(colors),
-                              ),
-                          ],
-                        ),
-                      ),
-              ),
-              ReaderControls(
-                translationName: widget.strings.translationName(widget.translationMode),
-                translationIcon: switch (widget.translationMode) {
-                  TranslationMode.shown => Icons.translate_rounded,
-                  TranslationMode.onTap => Icons.touch_app_rounded,
-                  TranslationMode.hidden => Icons.visibility_off_rounded,
-                },
-                playing: _controller.isRunning,
-                labels: widget.strings.controls,
-                onTranslation: _nextTranslationMode,
-                onPrevious: () {
-                  _words.currentState?.close();
-                  _followAgain();
-                  unawaited(_controller.previousSentence());
-                },
-                onPlayPause: _playPause,
-                onNext: () {
-                  _words.currentState?.close();
-                  _followAgain();
-                  unawaited(_controller.nextSentence());
-                },
-                onSettings: () {
-                  _words.currentState?.close();
-                  widget.onSettings();
-                },
-              ),
-            ],
-          );
-        },
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Selected(
+              listenable: _controller,
+              select: () => (_controller.finishedSentences, _controller.story?.sentences.length ?? 0),
+              builder: (context, progress) => _topBar(progress.$1, progress.$2),
+            ),
+          ),
+          Expanded(
+            child: Selected(
+              listenable: _controller,
+              select: () => (_controller.story, _controller.phase == ReaderPhase.error),
+              builder: (context, page) {
+                final (story, failed) = page;
+                if (story == null) return const SizedBox.shrink();
+                return WordLayer(
+                  key: _words,
+                  controller: _controller,
+                  strings: widget.strings,
+                  onWordTapped: widget.onWordTapped,
+                  builder: (context, words) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _page(context, story, words, failed: failed),
+                      _floating(colors),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          Selected(
+            listenable: _controller,
+            select: () => _controller.isRunning,
+            builder: (context, running) => _controls(running),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _topBar(ReaderStory? story) {
-    final total = story?.sentences.length ?? 0;
-    final done = _controller.finishedSentences;
+  Widget _controls(bool running) => ReaderControls(
+    translationName: widget.strings.translationName(widget.translationMode),
+    translationIcon: switch (widget.translationMode) {
+      TranslationMode.shown => Icons.translate_rounded,
+      TranslationMode.onTap => Icons.touch_app_rounded,
+      TranslationMode.hidden => Icons.visibility_off_rounded,
+    },
+    playing: running,
+    labels: widget.strings.controls,
+    onTranslation: _nextTranslationMode,
+    onPrevious: () {
+      _words.currentState?.close();
+      _followAgain();
+      unawaited(_controller.previousSentence());
+    },
+    onPlayPause: _playPause,
+    onNext: () {
+      _words.currentState?.close();
+      _followAgain();
+      unawaited(_controller.nextSentence());
+    },
+    onSettings: () {
+      _words.currentState?.close();
+      widget.onSettings();
+    },
+  );
+
+  /// What lies over the text: the way back to the read sentence, or the hint.
+  Widget _floating(AppColors colors) => ListenableBuilder(
+    listenable: Listenable.merge([_followsReading, _hintDismissed]),
+    builder: (context, _) => Stack(
+      children: [
+        if (!_followsReading.value)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: Space.s3,
+            child: Center(
+              child: ColoredBox(
+                color: colors.paper,
+                child: AppButton(
+                  label: widget.strings.backToReading,
+                  kind: AppButtonKind.secondary,
+                  onPressed: _followAgain,
+                ),
+              ),
+            ),
+          )
+        else if (widget.hint != null && !_hintDismissed.value)
+          Positioned(left: Space.screen, right: Space.screen, bottom: Space.s3, child: _hint(colors)),
+      ],
+    ),
+  );
+
+  Widget _topBar(int done, int total) {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(Space.s2, Space.s1, Space.screen, Space.s1),
       child: Row(
@@ -337,7 +356,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     ),
   );
 
-  Widget _page(BuildContext context, ReaderStory story, WordLayerState words) {
+  Widget _page(BuildContext context, ReaderStory story, WordLayerState words, {required bool failed}) {
     final colors = AppColors.of(context);
     final step = AppText.readingSteps[widget.readingStep];
     final height = MediaQuery.sizeOf(context).height;
@@ -363,7 +382,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                   ),
                   if (story.supportTitle != null)
                     Text(story.supportTitle!, style: AppText.body.copyWith(color: colors.pen)),
-                  if (_controller.phase == ReaderPhase.error) _audioError(colors),
+                  if (failed) _audioError(colors),
                   for (final paragraph in story.paragraphs) ...[
                     const SizedBox(height: Space.betweenParagraphs),
                     for (final (position, index) in paragraph.indexed) ...[
@@ -416,14 +435,15 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ValueListenableBuilder<int?>(
-                valueListenable: _controller.activeSentence,
-                builder: (context, active, _) => SentenceText(
+              Selected(
+                listenable: _controller.activeSentence,
+                select: () => _controller.activeSentence.value == sentence.index,
+                builder: (context, active) => SentenceText(
                   sentence: sentence,
                   style: AppText.english(
                     step.englishSize,
                     step.englishHeight,
-                    color: active == sentence.index ? colors.ink : colors.pencil,
+                    color: active ? colors.ink : colors.pencil,
                   ),
                   markerColor: colors.markerFill(widget.marker),
                   activeToken: _controller.activeToken,

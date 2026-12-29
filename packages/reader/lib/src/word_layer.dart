@@ -31,8 +31,23 @@ class WordLayerState extends State<WordLayer> {
   Rect? _anchor;
   ReaderStory? _story;
 
+  /// The text under the bubble; kept, so opening a bubble does not rebuild it.
+  Widget? _child;
+
   /// The word whose bubble is showing, if any.
   TokenRef? get open => _open;
+
+  @override
+  void didUpdateWidget(WordLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _child = null;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _child = null;
+  }
 
   @override
   void dispose() {
@@ -76,7 +91,7 @@ class WordLayerState extends State<WordLayer> {
     return Stack(
       fit: StackFit.passthrough,
       children: [
-        widget.builder(context, this),
+        _child ??= widget.builder(context, this),
         if (open != null && !stale)
           Positioned.fill(
             child: AnchoredBubble(anchor: _anchor!, child: _bubble(open)),

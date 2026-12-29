@@ -6,7 +6,7 @@ import 'package:reader_app/main.dart';
 
 /// Measures frame times on a device, in profile mode, with the long story:
 ///
-///     flutter drive --profile --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
+///     python3 measure.py android|iphone <device>   (in spike/)
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
