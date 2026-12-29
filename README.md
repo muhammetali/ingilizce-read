@@ -11,6 +11,7 @@ Uygulama geliştirme aşamasındadır.
 | `backend` | Yönetim paneli, API ve içerik üretimi (Django) |
 | `contracts` | Sunucu ile uygulama arasındaki sözleşme; `make gen` yazar |
 | `infra` | Docker ve Caddy ayarları |
+| `mobile` | Uygulama (Flutter, iOS ve Android) |
 | `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
@@ -25,13 +26,14 @@ Gerekenler: Docker ve [FVM](https://fvm.app). Python paketleri bilgisayara kurul
 make setup   # ilk kurulum: .env, imajlar, veritabanı
 make admin   # panel için yönetici kullanıcı oluşturur
 make up      # http://localhost:8080
+make mobile-run   # uygulamayı telefonda ya da simülatörde açar
 make help    # bütün komutlar
 make check   # bütün denetimler ve testler
 ```
 
 Panel `http://localhost:8080/admin/` adresindedir. `make setup` yerel parolaları kendisi üretip `.env` dosyasına yazar; bu dosya depoya girmez.
 
-Deneme uygulamasını telefonda açmak için `spike/README.md` dosyasına bakın.
+Uygulamanın bağlandığı adresler `mobile/env/dev.json` dosyasındadır; ilk `make mobile-run` bunu örnekten oluşturur. Gerçek bir iPhone için imza takımı `mobile/ios/Flutter/Team.xcconfig` dosyasına yazılır (`DEVELOPMENT_TEAM = ...`). İki dosya da depoya girmez.
 
 ## Üçüncü taraf malzeme
 

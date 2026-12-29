@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 
 ThemeData buildAppTheme(AppColors colors) {
@@ -28,6 +29,22 @@ ThemeData buildAppTheme(AppColors colors) {
       labelLarge: AppText.label.copyWith(color: colors.ink),
     ),
     dividerTheme: DividerThemeData(color: colors.rule, thickness: 0, space: 0),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: colors.paper,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: Space.listRow,
+      // No coloured mark behind the icon: the open tab is black and bold.
+      indicatorColor: Colors.transparent,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(color: states.contains(WidgetState.selected) ? colors.ink : colors.pencil),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppText.tabSelected.copyWith(color: colors.ink)
+            : AppText.caption.copyWith(color: colors.pencil),
+      ),
+    ),
     // Paper does not ripple: what is pressed gets a little darker.
     splashFactory: NoSplash.splashFactory,
     highlightColor: colors.ink.withValues(alpha: 0.08),

@@ -5,6 +5,7 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - mobile
   - packages/api_client
   - packages/design_system
   - packages/design_system/example

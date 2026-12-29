@@ -1,0 +1,212 @@
+import 'package:drift/drift.dart';
+import 'package:litline/core/database/converters.dart';
+
+// The catalog as this phone last saw it. It can be thrown away and fetched again.
+
+@DataClassName('CatalogStateRow')
+class CatalogState extends Table {
+  TextColumn get course => text()();
+  IntColumn get version => integer()();
+  TextColumn get manifestSha256 => text()();
+  IntColumn get fetchedAt => integer().map(const MomentConverter())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {course};
+}
+
+@DataClassName('LevelRow')
+class Levels extends Table {
+  TextColumn get course => text()();
+  TextColumn get code => text()();
+  IntColumn get sortOrder => integer()();
+  TextColumn get title => text()();
+  TextColumn get description => text()();
+  TextColumn get sample => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {course, code};
+}
+
+@DataClassName('UnitRow')
+class Units extends Table {
+  TextColumn get id => text()();
+  TextColumn get course => text()();
+  TextColumn get levelCode => text()();
+  IntColumn get sortOrder => integer()();
+  TextColumn get title => text()();
+  TextColumn get titleSupport => text()();
+  TextColumn get summary => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('StoryRow')
+class Stories extends Table {
+  TextColumn get id => text()();
+  TextColumn get unitId => text().references(Units, #id, onDelete: KeyAction.cascade)();
+  TextColumn get course => text()();
+  TextColumn get levelCode => text()();
+  IntColumn get sortOrder => integer()();
+  TextColumn get title => text()();
+  TextColumn get titleSupport => text()();
+  IntColumn get wordCount => integer()();
+  IntColumn get sentenceCount => integer()();
+  IntColumn get durationMs => integer()();
+  TextColumn get newLexemes => text().map(textsConverter)();
+  TextColumn get files => text().map(storyFilesConverter)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+enum DownloadKind implements Coded {
+  base('base'),
+  support('support'),
+  audio('audio'),
+  timings('timings'),
+  wordsAudio('words_audio'),
+  words('words');
+
+  const DownloadKind(this.code);
+  @override
+  final String code;
+}
+
+enum DownloadState implements Coded {
+  pending('pending'),
+  done('done'),
+  failed('failed');
+
+  const DownloadState(this.code);
+  @override
+  final String code;
+}
+
+@DataClassName('DownloadRow')
+class Downloads extends Table {
+  TextColumn get storyId => text()();
+  TextColumn get kind => text().map(const CodeConverter(DownloadKind.values))();
+
+  /// Empty for the files that belong to no voice; never null, because nulls are not equal in a key.
+  TextColumn get voice => text().withDefault(const Constant(''))();
+  TextColumn get sha256 => text()();
+  TextColumn get localPath => text()();
+  IntColumn get bytes => integer()();
+  TextColumn get state => text().map(const CodeConverter(DownloadState.values))();
+  IntColumn get updatedAt => integer().map(const MomentConverter())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {storyId, kind, voice};
+}
+
+// The event log: the only source of the reader's progress. Rows are added and never changed; see append_only.drift.
+
+enum EventType implements Coded {
+  onboardingCompleted('onboarding_completed'),
+  levelChanged('level_changed'),
+  dailyGoalChanged('daily_goal_changed'),
+  storyOpened('story_opened'),
+  sentenceFinished('sentence_finished'),
+  wordTapped('word_tapped'),
+  translationRevealed('translation_revealed'),
+  storyCompleted('story_completed'),
+  quizAnswered('quiz_answered'),
+  quizCompleted('quiz_completed'),
+  reviewAnswered('review_answered'),
+  activeTime('active_time');
+
+  const EventType(this.code);
+  @override
+  final String code;
+}
+
+@DataClassName('EventRow')
+class Events extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get uuid => text().unique()();
+  TextColumn get type => text().map(const CodeConverter(EventType.values))();
+  TextColumn get course => text()();
+  TextColumn get storyId => text().nullable()();
+  TextColumn get payload => text().map(payloadConverter)();
+  IntColumn get occurredAt => integer().map(const MomentConverter())();
+
+  /// YYYY-MM-DD. A day ends at four in the morning.
+  TextColumn get localDay => text()();
+  IntColumn get appBuild => integer()();
+}
+
+// Worked out from the events; can be built again from them at any time.
+
+enum StoryState implements Coded {
+  notStarted('not_started'),
+  inProgress('in_progress'),
+  completed('completed');
+
+  const StoryState(this.code);
+  @override
+  final String code;
+}
+
+@DataClassName('StoryProgressRow')
+class StoryProgress extends Table {
+  TextColumn get storyId => text()();
+  TextColumn get state => text().map(const CodeConverter(StoryState.values))();
+  IntColumn get lastSentence => integer().nullable()();
+  IntColumn get completedCount => integer().withDefault(const Constant(0))();
+  RealColumn get bestQuizRatio => real().nullable()();
+  IntColumn get completedAt => integer().map(const MomentConverter()).nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {storyId};
+}
+
+@DataClassName('LexemeStateRow')
+class LexemeState extends Table {
+  TextColumn get course => text()();
+  TextColumn get lexeme => text()();
+
+  /// 1 to 5; 6 is learned.
+  // ignore: recursive_getters, this is how Drift names the column inside its own check
+  IntColumn get box => integer().check(box.isBetweenValues(1, 6))();
+  TextColumn get dueDay => text()();
+  TextColumn get lastAskedDay => text().nullable()();
+  IntColumn get tapCount => integer().withDefault(const Constant(0))();
+  IntColumn get wrongCount => integer().withDefault(const Constant(0))();
+
+  // The sentence the word was met in, kept here so that its card outlives the files of the story.
+  TextColumn get storyId => text()();
+  IntColumn get sentenceIndex => integer()();
+  IntColumn get tokenIndex => integer()();
+  TextColumn get sentenceText => text()();
+  IntColumn get tokenStart => integer()();
+  IntColumn get tokenEnd => integer()();
+  TextColumn get contextGloss => text()();
+  TextColumn get lexemeGloss => text()();
+  IntColumn get firstSeenAt => integer().map(const MomentConverter())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {course, lexeme};
+}
+
+@DataClassName('DailyActivityRow')
+class DailyActivity extends Table {
+  TextColumn get localDay => text()();
+  IntColumn get activeSeconds => integer().withDefault(const Constant(0))();
+  IntColumn get storiesCompleted => integer().withDefault(const Constant(0))();
+  IntColumn get reviewsDone => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {localDay};
+}
+
+// What the reader prefers. Level and daily goal are not here: they follow from the events.
+
+@DataClassName('SettingRow')
+class Settings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}

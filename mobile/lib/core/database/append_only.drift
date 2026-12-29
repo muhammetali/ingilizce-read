@@ -1,0 +1,13 @@
+import 'tables.dart';
+
+-- The progress of a reader is worked out from the events, so the database itself refuses to change or lose one.
+
+CREATE TRIGGER events_are_not_changed BEFORE UPDATE ON events
+BEGIN
+  SELECT RAISE(ABORT, 'an event is never changed');
+END;
+
+CREATE TRIGGER events_are_not_deleted BEFORE DELETE ON events
+BEGIN
+  SELECT RAISE(ABORT, 'an event is never deleted');
+END;

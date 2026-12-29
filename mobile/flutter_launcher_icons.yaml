@@ -1,0 +1,13 @@
+# Read by `dart run flutter_launcher_icons` (tools/brand/make.sh runs it).
+# The images are drawn by tools/brand/make_brand.py.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "../packages/design_system/brand/png/icon.png"
+  remove_alpha_ios: true
+  image_path_ios_dark_transparent: "../packages/design_system/brand/png/icon_mark.png"
+  image_path_ios_tinted_grayscale: "../packages/design_system/brand/png/icon_mark.png"
+  desaturate_tinted_to_grayscale_ios: true
+  adaptive_icon_background: "#132456"
+  adaptive_icon_foreground: "../packages/design_system/brand/png/icon_mark.png"
+  adaptive_icon_monochrome: "../packages/design_system/brand/png/icon_monochrome.png"

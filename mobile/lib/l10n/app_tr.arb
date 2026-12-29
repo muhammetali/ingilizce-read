@@ -1,0 +1,9 @@
+{
+  "@@locale": "tr",
+  "library_title": "Kütüphane",
+  "@library_title": {"description": "Tab and title of the list of stories"},
+  "review_title": "Tekrar",
+  "@review_title": {"description": "Tab and title of the word review"},
+  "progress_title": "İlerleme",
+  "@progress_title": {"description": "Tab and title of the reader's progress"}
+}

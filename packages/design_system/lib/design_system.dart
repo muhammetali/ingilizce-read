@@ -10,6 +10,7 @@ export 'src/components/progress_line.dart';
 export 'src/components/segmented_choice.dart';
 export 'src/components/state_message.dart';
 export 'src/components/story_row.dart';
+export 'src/components/titled_page.dart';
 export 'src/components/unit_header.dart';
 export 'src/components/wordmark.dart';
 export 'src/metrics.dart';

@@ -28,7 +28,7 @@ import 'package:material_ui/material_ui.dart';
 String hex(Color color) => '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
 
 final brandNavy = RegExp(r'<rect[^>]*fill="(#[0-9A-Fa-f]{6})"')
-    .firstMatch(File('../../packages/design_system/brand/icon.svg').readAsStringSync())!
+    .firstMatch(File('../packages/design_system/brand/icon.svg').readAsStringSync())!
     .group(1)!;
 
 void main() {

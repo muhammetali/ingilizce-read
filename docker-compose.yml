@@ -13,9 +13,11 @@ services:
     healthcheck:
       # Over TCP: while the image prepares a new database it listens on the socket only.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litline", "-d", "litline"]
-      interval: 2s
+      # Often while it starts, seldom afterwards.
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 30
 
   web:
     build:
@@ -41,9 +43,10 @@ services:
         - python
         - -c
         - import urllib.request as r; r.urlopen("http://localhost:8000/v1/health", timeout=3)
-      interval: 3s
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
       timeout: 5s
-      retries: 30
 
   caddy:
     image: caddy:2-alpine

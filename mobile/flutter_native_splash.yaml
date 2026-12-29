@@ -1,0 +1,15 @@
+# Read by `dart run flutter_native_splash:create` (tools/brand/make.sh runs it).
+# The background is the paper of the white and night themes.
+flutter_native_splash:
+  color: "#FBFBF8"
+  color_dark: "#121417"
+  image: ../packages/design_system/brand/png/splash.png
+  image_dark: ../packages/design_system/brand/png/splash_night.png
+  android_12:
+    color: "#FBFBF8"
+    color_dark: "#121417"
+    image: ../packages/design_system/brand/png/splash_android12.png
+    image_dark: ../packages/design_system/brand/png/splash_android12.png
+    icon_background_color: "#132456"
+    icon_background_color_dark: "#132456"
+  web: false
