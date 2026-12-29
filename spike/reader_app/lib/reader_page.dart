@@ -61,7 +61,7 @@ class _ReaderPageState extends State<ReaderPage> {
     unawaited(WakelockPlus.disable());
     if (_controller.phase == ReaderPhase.finished) {
       widget.positions.remove(_folder);
-    } else {
+    } else if (_controller.story != null) {
       widget.positions[_folder] = _controller.currentSentence;
     }
     _controller.dispose();
@@ -69,10 +69,18 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   Future<void> _load({required int startSentence, bool autoPlay = false}) async {
-    final voice = widget.voices.firstWhere((voice) => voice.gender == _voice, orElse: () => widget.voices.first);
+    final wanted = _voice;
+    final voice = widget.voices.firstWhere((voice) => voice.gender == wanted, orElse: () => widget.voices.first);
     final (story, audio) = await loadNarration(_folder, voice);
-    if (!mounted) return;
-    await _controller.load(story, audio, startSentence: startSentence, autoPlay: autoPlay);
+    // Another voice may have been chosen while this one was being read.
+    if (!mounted || wanted != _voice) return;
+    await _controller.load(
+      story,
+      audio,
+      startSentence: startSentence,
+      finishedSentences: _controller.finishedSentences,
+      autoPlay: autoPlay,
+    );
   }
 
   void _applySettings() {

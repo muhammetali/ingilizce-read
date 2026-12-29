@@ -48,6 +48,7 @@ class ReaderControls extends StatelessWidget {
                   button: true,
                   label: translationName,
                   excludeSemantics: true,
+                  onTap: onTranslation,
                   child: InkWell(
                     onTap: onTranslation,
                     child: ConstrainedBox(

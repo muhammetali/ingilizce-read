@@ -7,20 +7,26 @@ import 'audio_engine.dart';
 
 class JustAudioEngine implements AudioEngine {
   // Interruptions are handled here so the reader learns about them.
-  JustAudioEngine({this.volume = 1}) : _player = AudioPlayer(handleInterruptions: false);
+  JustAudioEngine({this.volume = 1, this._openSession = _deviceSession})
+    : _player = AudioPlayer(handleInterruptions: false);
+
+  static Future<AudioSession> _deviceSession() => AudioSession.instance;
 
   /// Lowered to silence by automated runs on a simulator.
   final double volume;
 
+  final Future<AudioSession> Function() _openSession;
   final AudioPlayer _player;
   final _interrupted = StreamController<void>.broadcast();
   final _subscriptions = <StreamSubscription<Object?>>[];
   Future<void>? _session;
+  bool _disposed = false;
 
   Future<void> _configureSession() async {
-    final session = await AudioSession.instance;
+    final session = await _openSession();
     // Speech playback: audible with the iOS silent switch on.
     await session.configure(const AudioSessionConfiguration.speech());
+    if (_disposed) return;
     _subscriptions
       ..add(
         session.interruptionEventStream.listen((event) {
@@ -68,6 +74,7 @@ class JustAudioEngine implements AudioEngine {
 
   @override
   Future<void> dispose() async {
+    _disposed = true;
     for (final subscription in _subscriptions) {
       await subscription.cancel();
     }

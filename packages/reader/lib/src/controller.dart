@@ -97,13 +97,20 @@ class ReaderController extends ChangeNotifier {
 
   int get _count => _story!.sentences.length;
 
-  Future<void> load(ReaderStory story, AudioLocation audio, {int startSentence = 0, bool autoPlay = false}) async {
+  /// [finishedSentences] keeps the progress when the reader is somewhere before it.
+  Future<void> load(
+    ReaderStory story,
+    AudioLocation audio, {
+    int startSentence = 0,
+    int finishedSentences = 0,
+    bool autoPlay = false,
+  }) async {
     final generation = ++_generation;
     _reset();
     _playWhenLoaded = autoPlay;
     _story = story;
     _current = startSentence.clamp(0, story.sentences.length - 1);
-    _finished = _current;
+    _finished = finishedSentences > _current ? finishedSentences : _current;
     activeSentence.value = _current;
     activeToken.value = null;
     _setPhase(ReaderPhase.loading);
@@ -139,6 +146,8 @@ class ReaderController extends ChangeNotifier {
     if (_phase == ReaderPhase.loading) return _requestPlay(false);
     if (!_ready || _phase == ReaderPhase.paused || _phase == ReaderPhase.finished) return;
     _generation++;
+    // The jump may still be on its way; play must not trust the position then.
+    if (_seeking) _restartCurrent = true;
     _seeking = false;
     _wait?.cancel();
     if (_stopAtMs != null) _leaveOnce();
@@ -166,6 +175,8 @@ class ReaderController extends ChangeNotifier {
     if (isRunning || _phase == ReaderPhase.waitingForTap) return playFromSentence(index);
     _generation++;
     _moveTo(index);
+    // Play may be pressed before this jump arrives, so it jumps again.
+    _restartCurrent = true;
     _setPhase(ReaderPhase.paused);
     await _engine.seek(_startOf(index));
   }
@@ -177,7 +188,8 @@ class ReaderController extends ChangeNotifier {
 
   Future<void> previousSentence() async {
     if (!_ready) return;
-    final sinceStart = _engine.position.inMilliseconds - _story!.sentences[_current].startMs;
+    // During a jump the position is still that of the place left behind.
+    final sinceStart = _seeking ? 0 : _engine.position.inMilliseconds - _story!.sentences[_current].startMs;
     final back = _pendingNext == null && sinceStart < _restartWindowMs && _current > 0;
     await seekToSentence(back ? _current - 1 : _current);
   }
@@ -202,8 +214,8 @@ class ReaderController extends ChangeNotifier {
 
   Future<void> setSpeed(double speed) async {
     _speed = speed;
-    if (!_otherSpeed) await _engine.setSpeed(speed);
     notifyListeners();
+    if (!_otherSpeed) await _engine.setSpeed(speed);
   }
 
   void setPauseMode(PauseMode mode) {
@@ -247,6 +259,8 @@ class ReaderController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    // Whatever is still loading or jumping must not go on.
+    _generation++;
     _wait?.cancel();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());

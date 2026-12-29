@@ -47,6 +47,10 @@ def check_annotation(base: dict, annotation: dict, question_count: int) -> list[
             if not (previous_end < chunk["start"] < chunk["end"] < len(words)) or chunk["kind"] not in CHUNK_KINDS:
                 fail("chunk", f"{where}: chunk {chunk['start']}-{chunk['end']} is not valid")
             previous_end = chunk["end"]
+            if not chunk.get("gloss", "").strip() or len(chunk["gloss"]) > MAX_GLOSS:
+                fail("chunk_gloss", f"{where}: meaning of chunk {chunk['start']}-{chunk['end']} is empty or too long")
+            if len(chunk.get("note") or "") > MAX_TOKEN_NOTE:
+                fail("chunk_note_length", f"{where}: note of chunk {chunk['start']}-{chunk['end']} is too long")
 
     questions = annotation["questions"]
     if len(questions) != question_count:

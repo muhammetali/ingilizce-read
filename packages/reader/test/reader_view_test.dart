@@ -316,4 +316,26 @@ void main() {
     unawaited(controller.pause());
     await tester.pumpAndSettle();
   });
+
+  testWidgets('the first-time hint never covers the way back to the text', (tester) async {
+    await pumpReader(tester, hint: 'Oynat düğmesine bas');
+    expect(find.text('Oynat düğmesine bas'), findsOneWidget);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -120));
+    await tester.pumpAndSettle();
+    expect(find.text('Okunan yere dön'), findsOneWidget);
+    expect(find.text('Oynat düğmesine bas'), findsNothing);
+
+    await tester.tap(find.text('Okunan yere dön'));
+    await tester.pumpAndSettle();
+    expect(find.text('Oynat düğmesine bas'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader can press the translation button', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester);
+    tester.semantics.tap(find.semantics.byLabel('Çeviri açık'));
+    await tester.pumpAndSettle();
+    expect(mode, TranslationMode.onTap);
+    semantics.dispose();
+  });
 }

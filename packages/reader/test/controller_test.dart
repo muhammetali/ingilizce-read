@@ -356,4 +356,105 @@ void main() {
       expect(engine.playing, isTrue);
     });
   });
+
+  test('play pressed before a jump has arrived does not finish the new sentence', () {
+    run((async) {
+      engine.at = const Duration(milliseconds: 3100);
+      engine.seekGate = Completer<void>();
+      controller.seekToSentence(1);
+      controller.play();
+      async.flushMicrotasks();
+      controller.tick();
+      expect(finished, isEmpty, reason: 'the old position belongs to another sentence');
+
+      engine.seekGate!.complete();
+      async.flushMicrotasks();
+      expect(engine.playing, isTrue);
+      tickAt(async, 1300);
+      expect(controller.activeToken.value, const TokenRef(1, 0));
+    });
+  });
+
+  test('pause and play during a jump still arrive at the new sentence', () {
+    run((async) {
+      start(async);
+      engine.at = const Duration(milliseconds: 1000);
+      engine.seekGate = Completer<void>();
+      controller.seekToSentence(0);
+      controller.pause();
+      controller.play();
+      async.flushMicrotasks();
+      engine.at = const Duration(milliseconds: 1100);
+      controller.tick();
+      expect(finished, isEmpty);
+
+      engine.seekGate!.complete();
+      async.flushMicrotasks();
+      expect(engine.playing, isTrue);
+      expect(controller.currentSentence, 0);
+    });
+  });
+
+  test('previous pressed twice quickly goes back a sentence', () {
+    run((async) {
+      controller.playFromSentence(1);
+      async.flushMicrotasks();
+      tickAt(async, 1900);
+      engine.seekGate = Completer<void>();
+      controller.previousSentence();
+      controller.previousSentence();
+      async.flushMicrotasks();
+      expect(controller.currentSentence, 0);
+      engine.seekGate!.complete();
+      async.flushMicrotasks();
+    });
+  });
+
+  test('closing the reader while the audio loads stops everything', () {
+    fakeAsync((async) {
+      build();
+      engine.loadGate = Completer<void>();
+      controller.load(sampleStory(), const AssetAudio('story.m4a'), autoPlay: true);
+      async.flushMicrotasks();
+      controller.dispose();
+      engine.loadGate!.complete();
+      async.flushMicrotasks();
+      expect(engine.playing, isFalse);
+    });
+  });
+
+  test('closing the reader during a jump does not start the audio', () {
+    fakeAsync((async) {
+      build();
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      async.flushMicrotasks();
+      engine.seekGate = Completer<void>();
+      controller.playFromSentence(1);
+      controller.dispose();
+      engine.seekGate!.complete();
+      async.flushMicrotasks();
+      expect(engine.playing, isFalse);
+    });
+  });
+
+  test('closing the reader right after a speed change is safe', () {
+    fakeAsync((async) {
+      build();
+      controller.load(sampleStory(), const AssetAudio('story.m4a'));
+      async.flushMicrotasks();
+      controller.setSpeed(0.75);
+      controller.dispose();
+      async.flushMicrotasks();
+      expect(engine.speed, 0.75);
+    });
+  });
+
+  test('another narration keeps the progress of a reader who went back', () {
+    run((async) {
+      controller.load(sampleStory(), const AssetAudio('other.m4a'), startSentence: 0, finishedSentences: 2);
+      async.flushMicrotasks();
+      expect(controller.currentSentence, 0);
+      expect(controller.finishedSentences, 2);
+    });
+  });
 }

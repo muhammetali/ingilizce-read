@@ -56,6 +56,14 @@ def test_chunks_must_stay_inside_the_sentence():
     assert "chunk" in codes(lambda a: a["sentences"][0]["chunks"][0].update(kind="words"))
 
 
+def test_chunk_texts_must_fit_the_bubble():
+    chunk = lambda a: a["sentences"][0]["chunks"][0]
+    assert "chunk_gloss" in codes(lambda a: chunk(a).update(gloss=" "))
+    assert "chunk_gloss" in codes(lambda a: chunk(a).pop("gloss"))
+    assert "chunk_gloss" in codes(lambda a: chunk(a).update(gloss="x" * 41))
+    assert "chunk_note_length" in codes(lambda a: chunk(a).update(note="x" * 81))
+
+
 def test_question_and_lexeme_rules():
     assert "answer" in codes(lambda a: a["questions"][0].update(answer=2))
     assert "evidence" in codes(lambda a: a["questions"][0].update(evidence=5))

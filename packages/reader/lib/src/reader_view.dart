@@ -264,7 +264,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                                   ),
                                 ),
                               ),
-                            if (widget.hint != null && !_hintDismissed)
+                            if (widget.hint != null && !_hintDismissed && _followsReading)
                               Positioned(
                                 left: Space.screen,
                                 right: Space.screen,

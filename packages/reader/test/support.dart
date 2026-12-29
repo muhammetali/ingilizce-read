@@ -64,6 +64,9 @@ class FakeAudioEngine implements AudioEngine {
 
   /// When set, loading does not finish until the test completes it.
   Completer<void>? loadGate;
+
+  /// When set, a jump does not arrive until the test completes it.
+  Completer<void>? seekGate;
   AudioLocation? loaded;
   final _completed = StreamController<void>.broadcast(sync: true);
   final _interrupted = StreamController<void>.broadcast(sync: true);
@@ -90,7 +93,10 @@ class FakeAudioEngine implements AudioEngine {
   Future<void> pause() async => playing = false;
 
   @override
-  Future<void> seek(Duration position) async => at = position;
+  Future<void> seek(Duration position) async {
+    await seekGate?.future;
+    at = position;
+  }
 
   @override
   Future<void> setSpeed(double speed) async => this.speed = speed;

@@ -11,6 +11,9 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
     ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
+  // A tap that lands nowhere must fail where it happens, not later.
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
   testWidgets('frames while reading and scrolling a long story', (tester) async {
     Future<void> wait(Duration time) => tester.pump(time);
     ReaderController controller() => tester.widget<ReaderView>(find.byType(ReaderView)).controller;
@@ -27,6 +30,8 @@ void main() {
     }
     expect(controller().phase, ReaderPhase.paused);
     final openMs = opening.elapsedMilliseconds;
+    // A fast load can finish while the page is still sliding in.
+    await wait(const Duration(seconds: 1));
 
     // The marker moving from word to word, with the page following.
     await tester.tap(find.byTooltip('Oynat'));
