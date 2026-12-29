@@ -1,11 +1,11 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'controller.dart';
-import 'models.dart';
-import 'sentence_text.dart';
-import 'strings.dart';
-import 'word_layer.dart';
+import 'package:reader/src/controller.dart';
+import 'package:reader/src/models.dart';
+import 'package:reader/src/sentence_text.dart';
+import 'package:reader/src/strings.dart';
+import 'package:reader/src/word_layer.dart';
 
 /// One sentence on its own: meaning, grammar note and listening again.
 class SentenceSheet extends StatelessWidget {

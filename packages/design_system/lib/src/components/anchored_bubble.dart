@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
+import 'package:design_system/src/colors.dart';
 
 /// Places a bubble just above [anchor], or below when there is no room, with a
 /// small tip pointing at the middle of the anchor. Must fill its parent; the

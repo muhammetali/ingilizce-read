@@ -19,6 +19,8 @@ void main() {
         'ink on paper': (colors.ink, colors.paper),
         'ink on raised paper': (colors.ink, colors.paperRaised),
         'pencil on paper': (colors.pencil, colors.paper),
+        'pencil on raised paper': (colors.pencil, colors.paperRaised),
+        'pencil on sunken paper': (colors.pencil, colors.paperSunken),
         'pen on paper': (colors.pen, colors.paper),
         'pen on raised paper': (colors.pen, colors.paperRaised),
         'onPen on pen': (colors.onPen, colors.pen),

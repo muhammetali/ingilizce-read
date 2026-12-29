@@ -4,10 +4,10 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
-import 'assets.dart';
-import 'reader_page.dart';
-import 'settings.dart';
-import 'strings.dart';
+import 'package:reader_app/assets.dart';
+import 'package:reader_app/reader_page.dart';
+import 'package:reader_app/settings.dart';
+import 'package:reader_app/strings.dart';
 
 void main() => runApp(const TrialApp());
 

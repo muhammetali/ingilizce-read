@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'audio_engine.dart';
-import 'locate.dart';
-import 'models.dart';
+import 'package:reader/src/audio_engine.dart';
+import 'package:reader/src/locate.dart';
+import 'package:reader/src/models.dart';
 
 enum ReaderPhase { idle, loading, playing, paused, waitingBetweenSentences, waitingForTap, finished, error }
 

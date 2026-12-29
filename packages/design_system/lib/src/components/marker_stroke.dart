@@ -1,0 +1,93 @@
+import 'dart:math' as math;
+
+import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The shape of the highlighter around a piece of text.
+RRect markerAround(Rect text) =>
+    RRect.fromLTRBR(text.left - 3, text.top - 1, text.right + 3, text.bottom + 1, const Radius.circular(Radii.marker));
+
+/// Text with the highlighter behind it, line by line: a finished story.
+class MarkerStroke extends StatelessWidget {
+  const MarkerStroke({
+    super.key,
+    required this.text,
+    required this.style,
+    required this.marker,
+    this.progress = 1,
+    this.drawIn = false,
+  });
+
+  final String text;
+  final TextStyle style;
+  final MarkerColor marker;
+
+  /// How much of the text is marked, from 0 to 1. A change is drawn like a stroke of the pen.
+  final double progress;
+
+  /// Draw the stroke when the text appears. Only for the end of a story.
+  final bool drawIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.of(context).markerFill(marker);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: drawIn ? 0 : progress, end: progress),
+      duration: Motion.of(context, Motion.slow * 2),
+      curve: Motion.curve,
+      builder: (context, value, child) => _Marked(color: color, progress: value, child: child! as RichText),
+      child: RichText(
+        text: TextSpan(text: text, style: style),
+        textScaler: MediaQuery.textScalerOf(context),
+      ),
+    );
+  }
+}
+
+class _Marked extends SingleChildRenderObjectWidget {
+  const _Marked({required this.color, required this.progress, required RichText super.child});
+
+  final Color color;
+  final double progress;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMarked(color, progress);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMarked renderObject) => renderObject.update(color, progress);
+}
+
+class _RenderMarked extends RenderProxyBox {
+  _RenderMarked(this._color, this._progress);
+
+  Color _color;
+  double _progress;
+
+  void update(Color color, double progress) {
+    if (color == _color && progress == _progress) return;
+    _color = color;
+    _progress = progress;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final paragraph = child! as RenderParagraph;
+    final length = paragraph.text.toPlainText().length;
+    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: length));
+    var left = _progress * boxes.fold<double>(0, (sum, box) => sum + box.right - box.left);
+    // One path: where two lines touch, a see-through pen must not get darker.
+    final path = Path();
+    for (final box in boxes) {
+      if (left <= 0) break;
+      final width = math.min(left, box.right - box.left);
+      left -= width;
+      final start = box.direction == TextDirection.ltr ? box.left : box.right - width;
+      path.addRRect(markerAround(Rect.fromLTWH(start, box.top, width, box.bottom - box.top)));
+    }
+    context.canvas.drawPath(path.shift(offset), Paint()..color = _color);
+    super.paint(context, offset);
+  }
+}

@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'locate.dart';
-import 'models.dart';
+import 'package:reader/src/locate.dart';
+import 'package:reader/src/models.dart';
 
 /// One sentence as a single piece of rich text, with the highlighter behind it.
 ///
@@ -212,10 +212,7 @@ class _MarkerPainter extends CustomPainter {
   void _stroke(Canvas canvas, Rect box, double strength) {
     if (strength <= 0) return;
     final color = state.widget.markerColor;
-    canvas.drawRRect(
-      RRect.fromLTRBR(box.left - 3, box.top - 1, box.right + 3, box.bottom + 1, const Radius.circular(Radii.marker)),
-      Paint()..color = color.withValues(alpha: color.a * strength),
-    );
+    canvas.drawRRect(markerAround(box), Paint()..color = color.withValues(alpha: color.a * strength));
   }
 
   @override

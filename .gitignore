@@ -46,6 +46,8 @@ __pycache__/
 # Flutter ve Dart
 .dart_tool/
 .swagger_parser.lock
+# Kayıtlı görüntüye uymayan testlerin bıraktığı karşılaştırmalar
+**/test/failures/
 .fvm/
 build/
 .flutter-plugins

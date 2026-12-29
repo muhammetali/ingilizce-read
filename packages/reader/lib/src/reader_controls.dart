@@ -1,8 +1,5 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
-
-import '../colors.dart';
-import '../metrics.dart';
-import '../typography.dart';
 
 /// The bar under the story: translation, previous, play, next, settings.
 class ReaderControls extends StatelessWidget {

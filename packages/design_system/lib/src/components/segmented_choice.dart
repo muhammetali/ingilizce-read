@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
-import '../metrics.dart';
-import '../typography.dart';
+import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
+import 'package:design_system/src/typography.dart';
 
 /// A small set of mutually exclusive settings, such as speed.
 class SegmentedChoice<T> extends StatelessWidget {
@@ -24,6 +24,7 @@ class SegmentedChoice<T> extends StatelessWidget {
             Expanded(
               child: Semantics(
                 button: true,
+                inMutuallyExclusiveGroup: true,
                 selected: option == value,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,

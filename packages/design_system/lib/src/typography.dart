@@ -57,12 +57,15 @@ abstract final class AppText {
   static TextStyle get screenTitle => ui(24, 30 / 24, weight: 600);
   static TextStyle get sectionTitle => ui(17, 24 / 17, weight: 600);
   static TextStyle get body => ui(16, 24 / 16);
+  static TextStyle get bodyEnglish => english(17, 24 / 17);
   static TextStyle get bodySmall => ui(14, 20 / 14);
   static TextStyle get label => ui(15, 20 / 15, weight: 600);
   static TextStyle get caption => ui(12.5, 16 / 12.5, weight: 500);
   static TextStyle get gloss => ui(17, 23 / 17, weight: 500);
   static TextStyle get unitTitle => english(24, 30 / 24, weight: 600);
   static TextStyle get storyTitle => english(19, 25 / 19, weight: 500);
+  static TextStyle get rowNumber => english(15, 20 / 15, weight: 500);
+  static TextStyle get levelCode => english(13, 18 / 13, weight: 500);
   static TextStyle get readerTitle => english(27, 33 / 27, weight: 600);
   static TextStyle get numeral => english(34, 38 / 34, weight: 500);
 }

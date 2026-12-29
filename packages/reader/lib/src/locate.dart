@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'package:reader/src/models.dart';
 
 /// Which sentence and word are being spoken at [positionMs].
 ///

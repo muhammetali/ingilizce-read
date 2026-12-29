@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import 'assets.dart';
-import 'settings.dart';
-import 'settings_sheet.dart';
-import 'strings.dart';
+import 'package:reader_app/assets.dart';
+import 'package:reader_app/settings.dart';
+import 'package:reader_app/settings_sheet.dart';
+import 'package:reader_app/strings.dart';
 
 class ReaderPage extends StatefulWidget {
   const ReaderPage({

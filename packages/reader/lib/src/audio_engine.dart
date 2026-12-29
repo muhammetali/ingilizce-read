@@ -1,4 +1,4 @@
-import 'models.dart';
+import 'package:reader/src/models.dart';
 
 /// Where the narration of a story lives.
 sealed class AudioLocation {

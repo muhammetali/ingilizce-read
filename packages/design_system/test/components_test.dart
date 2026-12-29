@@ -1,0 +1,274 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Widget page(Widget child, {PaperTheme paper = PaperTheme.white, bool reduceMotion = false}) => MaterialApp(
+  theme: buildAppTheme(AppColors.forPaper(paper)),
+  builder: (context, app) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+    child: app!,
+  ),
+  home: Scaffold(
+    body: Align(alignment: Alignment.topLeft, child: child),
+  ),
+);
+
+StoryRow row(StoryStatus status, {VoidCallback? onTap}) => StoryRow(
+  order: 1,
+  title: 'The Wrong Bus',
+  titleSupport: 'Yanlış otobüs',
+  info: '4 dakika, 86 kelime',
+  status: status,
+  onTap: onTap ?? () {},
+);
+
+void main() {
+  group('AppButton', () {
+    testWidgets('a busy button keeps its size, does nothing and says what it does', (tester) async {
+      var pressed = 0;
+      Widget button(String? busy) => page(AppButton(label: 'İndir', busyLabel: busy, onPressed: () => pressed++));
+      await tester.pumpWidget(button(null));
+      final size = tester.getSize(find.byType(AppButton));
+      await tester.tap(find.byType(AppButton));
+      expect(pressed, 1);
+
+      await tester.pumpWidget(button('İndiriliyor'));
+      expect(tester.getSize(find.byType(AppButton)), size);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.byType(AppButton));
+      expect(pressed, 1);
+      expect(find.bySemanticsLabel('İndiriliyor'), findsOneWidget);
+      expect(find.bySemanticsLabel('İndir'), findsNothing);
+    });
+
+    testWidgets('is easy to hit', (tester) async {
+      await tester.pumpWidget(page(AppButton(label: 'İ', kind: AppButtonKind.text, onPressed: () {})));
+      final size = tester.getSize(find.byType(AppButton));
+      expect(size.width, greaterThanOrEqualTo(Space.tapTarget));
+      expect(size.height, greaterThanOrEqualTo(Space.tapTarget));
+    });
+  });
+
+  group('MarkerStroke', () {
+    const text = 'The Wrong Bus';
+    Widget stroke(double progress, {bool drawIn = false, bool reduceMotion = false, double width = 400}) => page(
+      SizedBox(
+        width: width,
+        child: MarkerStroke(
+          text: text,
+          style: AppText.storyTitle,
+          marker: MarkerColor.yellow,
+          progress: progress,
+          drawIn: drawIn,
+        ),
+      ),
+      reduceMotion: reduceMotion,
+    );
+    // The widget directly below MarkerStroke's animation is the one that paints.
+    final painted = find.ancestor(of: find.text(text, findRichText: true), matching: find.byType(MarkerStroke));
+    Path pathOf(WidgetTester tester) {
+      late Path path;
+      expect(
+        tester.renderObject(painted),
+        paints..something((method, arguments) {
+          if (method != #drawPath) return false;
+          path = arguments.first! as Path;
+          return true;
+        }),
+      );
+      return path;
+    }
+
+    testWidgets('marks the whole text at once, without a movement', (tester) async {
+      await tester.pumpWidget(stroke(1));
+      final bounds = pathOf(tester).getBounds();
+      await tester.pump(const Duration(seconds: 1));
+      expect(pathOf(tester).getBounds(), bounds);
+      expect(bounds.width, greaterThan(100));
+    });
+
+    testWidgets('marks a part of it', (tester) async {
+      await tester.pumpWidget(stroke(1));
+      final whole = pathOf(tester).getBounds();
+      await tester.pumpWidget(stroke(0.5));
+      await tester.pump(const Duration(seconds: 1));
+      final half = pathOf(tester).getBounds();
+      expect(half.left, whole.left);
+      expect(half.width - 6, closeTo((whole.width - 6) / 2, 0.5));
+    });
+
+    testWidgets('marks every line of a long text', (tester) async {
+      await tester.pumpWidget(stroke(1, width: 120));
+      final path = pathOf(tester);
+      final paragraph = tester.getRect(find.text(text, findRichText: true));
+      expect(path.getBounds().height, greaterThan(paragraph.height - 8));
+      expect(paragraph.height, greaterThan(40), reason: 'the text has more than one line');
+    });
+
+    testWidgets('is drawn once at the end of a story', (tester) async {
+      await tester.pumpWidget(stroke(1, drawIn: true));
+      final start = pathOf(tester).getBounds().width;
+      await tester.pump(Motion.slow);
+      final middle = pathOf(tester).getBounds().width;
+      await tester.pump(Motion.slow);
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(start, 0);
+      expect(middle, inExclusiveRange(start, pathOf(tester).getBounds().width));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('is simply there when the phone reduces motion', (tester) async {
+      await tester.pumpWidget(stroke(1, drawIn: true, reduceMotion: true));
+      await tester.pump();
+      expect(pathOf(tester).getBounds().width, greaterThan(100));
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('StoryRow', () {
+    testWidgets('is one button for a screen reader, which says the status', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        page(
+          row(
+            const StoryStarted(label: '12 cümlenin 5’i okundu', position: '5 / 12'),
+            onTap: () => opened++,
+          ),
+        ),
+      );
+      final semantics = tester.getSemantics(find.byType(StoryRow));
+      expect(semantics.label, contains('The Wrong Bus'));
+      expect(semantics.label, contains('Yanlış otobüs'));
+      expect(semantics.label, contains('12 cümlenin 5’i okundu'));
+      expect(semantics.label, isNot(contains('5 / 12')));
+      expect(semantics.getSemanticsData().flagsCollection.isButton, isTrue);
+      expect(semantics.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      await tester.tap(find.byType(StoryRow));
+      expect(opened, 1);
+    });
+
+    testWidgets('marks a finished story and no other', (tester) async {
+      const statuses = <StoryStatus>[
+        StoryReady(),
+        StoryNotDownloaded(label: 'İndirilmemiş'),
+        StoryUnavailable(label: 'İnternet gerekir'),
+        StoryDownloading(label: 'İndiriliyor', progress: 0.5),
+        StoryStarted(label: 'Yarım', position: '5 / 12'),
+      ];
+      for (final status in statuses) {
+        await tester.pumpWidget(page(row(status)));
+        expect(find.byType(MarkerStroke), findsNothing, reason: '$status');
+      }
+      await tester.pumpWidget(page(row(const StoryFinished(label: 'Bitti', marker: MarkerColor.pink))));
+      expect(tester.widget<MarkerStroke>(find.byType(MarkerStroke)).marker, MarkerColor.pink);
+      expect(tester.getSemantics(find.byType(StoryRow)).label, contains('Bitti'));
+    });
+  });
+
+  group('ChoiceOption', () {
+    testWidgets('can be chosen while the question is open', (tester) async {
+      var chosen = 0;
+      await tester.pumpWidget(page(ChoiceOption(text: 'bilet', onPressed: () => chosen++)));
+      await tester.tap(find.text('bilet'));
+      expect(chosen, 1);
+      expect(tester.getSize(find.byType(ChoiceOption)).height, greaterThanOrEqualTo(Space.choice));
+    });
+
+    testWidgets('says and shows whether it was right, not only by its colour', (tester) async {
+      Widget option(ChoiceState state, String? label) =>
+          page(ChoiceOption(text: 'bilet', state: state, stateLabel: label, onPressed: null));
+      final icons = <IconData?>{};
+      for (final (state, label) in [(ChoiceState.correct, 'Doğru'), (ChoiceState.wrong, 'Yanlış')]) {
+        await tester.pumpWidget(option(state, label));
+        icons.add(tester.widget<Icon>(find.byType(Icon)).icon);
+        expect(tester.getSemantics(find.byType(ChoiceOption)).label, allOf(contains(label), contains('bilet')));
+      }
+      await tester.pumpWidget(option(ChoiceState.other, null));
+      icons.add(tester.widget<Icon>(find.byType(Icon)).icon);
+      expect(icons, hasLength(3));
+      expect(() => ChoiceOption(text: 'bilet', state: ChoiceState.wrong, onPressed: null), throwsAssertionError);
+    });
+
+    testWidgets('does not move when it is answered', (tester) async {
+      await tester.pumpWidget(page(ChoiceOption(text: 'bilet', onPressed: () {})));
+      final before = tester.getRect(find.text('bilet'));
+      await tester.pumpWidget(
+        page(const ChoiceOption(text: 'bilet', state: ChoiceState.correct, stateLabel: 'Doğru', onPressed: null)),
+      );
+      expect(tester.getRect(find.text('bilet')), before);
+    });
+  });
+
+  testWidgets('a toast goes away by itself and a new one replaces it', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      page(
+        Builder(
+          builder: (inner) {
+            context = inner;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    showAppToast(context, 'Birinci');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    showAppToast(context, 'İkinci');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Birinci'), findsNothing);
+    expect(find.text('İkinci'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('İkinci'), findsNothing);
+  });
+
+  testWidgets('a message stands in the upper third of the screen', (tester) async {
+    await tester.pumpWidget(
+      page(StateMessage(title: 'Başlık', body: 'Açıklama', actionLabel: 'Yeniden dene', onAction: () {})),
+    );
+    final screen = tester.getSize(find.byType(Scaffold));
+    expect(tester.getTopLeft(find.text('Başlık')).dy, lessThan(screen.height / 3));
+    expect(tester.getTopLeft(find.text('Başlık')).dx, Space.screen);
+  });
+
+  group('AppSheet', () {
+    Future<void> open(WidgetTester tester, Widget content, {double keyboard = 0}) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        page(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppSheet<void>(context, builder: (_) => content),
+              child: const Text('aç'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pumpAndSettle();
+      if (keyboard > 0) {
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('keeps its content above the keyboard', (tester) async {
+      await open(tester, const Text('en alttaki satır'), keyboard: 300);
+      expect(tester.getBottomLeft(find.text('en alttaki satır')).dy, lessThanOrEqualTo(500));
+    });
+
+    testWidgets('is pulled down by its grip, also when its content is long', (tester) async {
+      await open(tester, Column(children: [for (var i = 0; i < 60; i++) Text('satır $i')]));
+      expect(find.text('satır 0'), findsOneWidget);
+      final top = tester.getTopLeft(find.text('satır 0')).dy;
+      await tester.flingFrom(Offset(200, top - 18), const Offset(0, 400), 2000);
+      await tester.pumpAndSettle();
+      expect(find.text('satır 0'), findsNothing);
+    });
+  });
+}

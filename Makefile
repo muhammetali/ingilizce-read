@@ -1,7 +1,7 @@
 # Every command of the project. `make -j4 check` runs the independent parts side by side.
 FLUTTER := fvm flutter
 DART := fvm dart
-DART_PACKAGES := packages/api_client packages/design_system packages/reader spike/reader_app
+DART_PACKAGES := packages/api_client packages/design_system packages/design_system/example packages/reader spike/reader_app
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
 # --build: a changed uv.lock reaches the container without anyone having to remember it.
@@ -9,7 +9,7 @@ WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase goldens spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -100,6 +100,12 @@ mobile-analyze: mobile-get
 
 $(DART_PACKAGES:%=test-%): test-%: mobile-get
 	cd $* && $(FLUTTER) test --no-pub
+
+showcase: mobile-get ## Open the page with every component in Chrome
+	cd packages/design_system/example && $(FLUTTER) run --no-pub -d chrome
+
+goldens: mobile-get ## Take new pictures of the components; look at them before committing
+	cd packages/design_system/example && $(FLUTTER) test --no-pub --update-goldens
 
 spike-image:
 	docker build -q -t litline-spike spike

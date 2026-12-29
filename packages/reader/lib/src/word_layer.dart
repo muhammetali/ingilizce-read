@@ -2,9 +2,10 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'controller.dart';
-import 'models.dart';
-import 'strings.dart';
+import 'package:reader/src/controller.dart';
+import 'package:reader/src/models.dart';
+import 'package:reader/src/strings.dart';
+import 'package:reader/src/word_bubble.dart';
 
 /// Holds the open word bubble above its [child] and marks the chosen words.
 class WordLayer extends StatefulWidget {

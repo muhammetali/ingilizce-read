@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
-import '../metrics.dart';
+import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
 
 /// A thin line filled with the highlighter. No percentage is written.
 class ProgressLine extends StatelessWidget {

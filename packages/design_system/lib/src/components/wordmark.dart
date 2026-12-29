@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../colors.dart';
+import 'package:design_system/src/colors.dart';
 
 /// The name with its highlighter stroke, the same drawing as on the launch screen.
 ///

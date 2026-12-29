@@ -5,13 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'controller.dart';
-import 'models.dart';
-import 'selected.dart';
-import 'sentence_sheet.dart';
-import 'sentence_text.dart';
-import 'strings.dart';
-import 'word_layer.dart';
+import 'package:reader/src/controller.dart';
+import 'package:reader/src/models.dart';
+import 'package:reader/src/reader_controls.dart';
+import 'package:reader/src/selected.dart';
+import 'package:reader/src/sentence_sheet.dart';
+import 'package:reader/src/sentence_text.dart';
+import 'package:reader/src/strings.dart';
+import 'package:reader/src/word_layer.dart';
 
 /// The reading screen: progress, text, controls. It holds no settings of its
 /// own; the app passes them in and hears about changes.

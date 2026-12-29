@@ -2,8 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
-import 'settings.dart';
-import 'strings.dart';
+import 'package:reader_app/settings.dart';
+import 'package:reader_app/strings.dart';
 
 /// Reading settings. Every change applies at once to the page behind.
 class SettingsSheet extends StatelessWidget {

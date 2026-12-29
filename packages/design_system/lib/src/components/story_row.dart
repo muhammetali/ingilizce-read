@@ -1,0 +1,149 @@
+import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/marker_stroke.dart';
+import 'package:design_system/src/metrics.dart';
+import 'package:design_system/src/typography.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Where a story stands on this phone. [label] says it to a screen reader.
+sealed class StoryStatus {
+  const StoryStatus({this.label});
+
+  final String? label;
+}
+
+/// Downloaded and not started.
+class StoryReady extends StoryStatus {
+  const StoryReady();
+}
+
+class StoryNotDownloaded extends StoryStatus {
+  const StoryNotDownloaded({required super.label});
+}
+
+/// Not downloaded, and there is no connection.
+class StoryUnavailable extends StoryStatus {
+  const StoryUnavailable({required super.label});
+}
+
+class StoryDownloading extends StoryStatus {
+  const StoryDownloading({required super.label, this.progress});
+
+  /// From 0 to 1, or null while the size is not known.
+  final double? progress;
+}
+
+class StoryStarted extends StoryStatus {
+  const StoryStarted({required super.label, required this.position});
+
+  /// Such as "5 / 12".
+  final String position;
+}
+
+class StoryFinished extends StoryStatus {
+  const StoryFinished({required super.label, required this.marker});
+
+  final MarkerColor marker;
+}
+
+/// One story of a list. Lines between the rows are the list's.
+class StoryRow extends StatelessWidget {
+  const StoryRow({
+    super.key,
+    required this.order,
+    required this.title,
+    required this.titleSupport,
+    required this.info,
+    required this.status,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  final int order;
+  final String title;
+  final String titleSupport;
+
+  /// Such as "4 dakika, 86 kelime".
+  final String info;
+  final StoryStatus status;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final status = this.status;
+    final faded = status is StoryUnavailable;
+    final titleStyle = AppText.storyTitle.copyWith(color: faded ? colors.pencil : colors.ink);
+    final end = _end(colors);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.listRow),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: Space.s6),
+                          child: Text('$order', style: AppText.rowNumber.copyWith(color: colors.pencil)),
+                        ),
+                        const SizedBox(width: Space.s1),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (status is StoryFinished)
+                                MarkerStroke(text: title, style: titleStyle, marker: status.marker)
+                              else
+                                Text(title, style: titleStyle),
+                              const SizedBox(height: Space.s1),
+                              Text(
+                                titleSupport,
+                                style: AppText.bodySmall.copyWith(color: faded ? colors.pencil : colors.pen),
+                              ),
+                              const SizedBox(height: Space.s1),
+                              Text(info, style: AppText.caption.copyWith(color: colors.pencil)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (end != null) ...[const SizedBox(width: Space.s4), ExcludeSemantics(child: end)],
+                  if (status.label != null) Semantics(label: status.label, child: const SizedBox.shrink()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _end(AppColors colors) => switch (status) {
+    StoryReady() || StoryFinished() => null,
+    StoryNotDownloaded() || StoryUnavailable() => Icon(Icons.download_rounded, color: colors.pencil),
+    StoryDownloading(:final progress) => SizedBox.square(
+      dimension: Space.s6,
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: CircularProgressIndicator(
+          value: progress,
+          strokeWidth: 2.5,
+          color: colors.pen,
+          backgroundColor: colors.paperSunken,
+        ),
+      ),
+    ),
+    StoryStarted(:final position) => Text(position, style: AppText.caption.copyWith(color: colors.pencil)),
+  };
+}

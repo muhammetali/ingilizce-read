@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:reader/reader.dart';
 
-import 'pack.dart';
-import 'settings.dart';
+import 'package:reader_app/pack.dart';
+import 'package:reader_app/settings.dart';
 
 const storyFolders = ['wrong-bus', 'missing-keys', 'long-story'];
 const _root = 'assets/generated';

@@ -4,8 +4,8 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
-import 'audio_engine.dart';
-import 'models.dart';
+import 'package:reader/src/audio_engine.dart';
+import 'package:reader/src/models.dart';
 
 Future<AudioSession> _deviceSession() => AudioSession.instance;
 

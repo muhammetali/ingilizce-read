@@ -7,5 +7,6 @@ environment:
 workspace:
   - packages/api_client
   - packages/design_system
+  - packages/design_system/example
   - packages/reader
   - spike/reader_app

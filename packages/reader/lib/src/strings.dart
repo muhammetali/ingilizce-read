@@ -1,5 +1,5 @@
-import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:reader/src/reader_controls.dart';
 
 /// How translations are shown while reading.
 enum TranslationMode { shown, onTap, hidden }

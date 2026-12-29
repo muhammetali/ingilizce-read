@@ -16,3 +16,8 @@ linter:
     - prefer_single_quotes
     - require_trailing_commas
     - unawaited_futures
+    - always_use_package_imports
+    - type_annotate_public_apis
+    - prefer_const_constructors
+    - prefer_const_literals_to_create_immutables
+    - avoid_print
