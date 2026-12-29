@@ -12,7 +12,7 @@ REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase goldens ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -98,7 +98,7 @@ tools-test: env ## Tests of the scripts in tools/
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test tools-test caddy-test mobile-check spike-test ## Run every check and every test
+check: lint ssot-check test tools-test caddy-test mobile-check pictures-check spike-test ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 
@@ -123,8 +123,11 @@ mobile-run: mobile-get mobile-env ## Start the app on a phone or simulator (DEVI
 showcase: mobile-get ## Open the page with every component in Chrome
 	cd packages/design_system/example && $(FLUTTER) run --no-pub -d chrome
 
-goldens: mobile-get ## Take new pictures of the components; look at them before committing
-	cd packages/design_system/example && $(FLUTTER) test --no-pub --update-goldens
+pictures: ## Take new pictures of the components; look at them before committing
+	tools/pictures.sh --update
+
+pictures-check: ## The components look like their pictures
+	tools/pictures.sh
 
 spike-image:
 	docker build -q -t litline-spike spike

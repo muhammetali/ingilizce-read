@@ -30,9 +30,8 @@ jobs:
 
   app:
     name: App and Dart packages
-    # The pictures of the components were taken on macOS; other systems draw letters a little differently.
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     env:
       FLUTTER: flutter
       DART: dart
@@ -45,7 +44,19 @@ jobs:
           flutter-version-file: .fvmrc
           cache: true
       - name: Check
-        run: make -j3 mobile-check client-check dart-gen-check
+        run: make -j3 --output-sync mobile-check client-check dart-gen-check
+
+  pictures:
+    name: Pictures of the components
+    # The same processor as the computer that takes the pictures.
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check
+        run: make pictures-check
       - name: Keep the pictures that differ
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,0 +1,4 @@
+tags:
+  pictures:
+    # The system draws the letters on macOS, so the pictures are taken and compared in a container.
+    skip: "`make pictures-check` compares them."
