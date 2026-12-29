@@ -1,15 +1,18 @@
 # Every command of the project. `make -j4 check` runs the independent parts side by side.
-FLUTTER := fvm flutter
-DART := fvm dart
+# CI installs the version of .fvmrc by itself and sets these two.
+export FLUTTER ?= fvm flutter
+export DART ?= fvm dart
 DART_PACKAGES := mobile packages/api_client packages/design_system packages/design_system/example packages/reader spike/reader_app
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
 # --build: a changed uv.lock reaches the container without anyone having to remember it.
 WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
+REPO_ACCESS := ro
+REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase goldens mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase goldens ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -57,11 +60,12 @@ shell: database ## Open the Django shell
 lock: env ## Update uv.lock to the newest allowed versions
 	$(COMPOSE) run --rm -T --no-deps web uv lock --upgrade
 
-lint: database ## Lint and format check of the backend
-	$(WEB_RUN) sh -c "ruff check . && ruff format --check ."
+lint: env ## Lint and format check of the Python code
+	$(REPO_RUN) sh -c "ruff check backend tools && ruff format --check backend tools"
 
-format: database ## Format the backend code
-	$(WEB_RUN) sh -c "ruff format . && ruff check --fix . && ruff format ."
+format: REPO_ACCESS := rw
+format: env ## Format the Python code
+	$(REPO_RUN) sh -c "ruff format backend tools && ruff check --fix backend tools && ruff format backend tools"
 
 gen: database mobile-get ## Write the generated files: the contract, its Dart classes, the app's database code and texts
 	$(WEB_RUN) python manage.py export_openapi > contracts/openapi.json.new
@@ -80,23 +84,28 @@ client-check: mobile-get
 dart-gen-check: mobile-get
 	tools/dart_gen.sh --check
 
+ssot-check: gen-check source-check ## Every fact has one source, nothing looks like a secret
+
+source-check: env
+	git ls-files -z --cached --others --exclude-standard | $(REPO_RUN) python tools/ssot_check.py
+
 test: database ## Tests of the backend
 	$(WEB_RUN) pytest -q -n 4
 
-tools-test: database ## Tests of the scripts in tools/
-	$(COMPOSE) run --rm -T --no-deps -v "$(CURDIR):/repo:ro" -w /repo web pytest -q -p no:django -p no:cacheprovider tools
+tools-test: env ## Tests of the scripts in tools/
+	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools
 
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint gen-check test tools-test caddy-test mobile-check spike-test ## Run every check and every test
+check: lint ssot-check test tools-test caddy-test mobile-check spike-test ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 
 mobile-get:
 	$(FLUTTER) pub get --enforce-lockfile
 
-mobile-format:
+mobile-format: mobile-get
 	$(DART) format --output=none --set-exit-if-changed mobile packages spike/reader_app
 
 mobile-analyze: mobile-get

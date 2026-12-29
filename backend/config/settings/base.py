@@ -70,7 +70,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # The language of the admin panel, not of any course.
-LANGUAGE_CODE = "tr"
+LANGUAGE_CODE = "tr"  # ssot-ok: the language of the admin panel, not of a course
 TIME_ZONE = "Europe/Istanbul"
 USE_TZ = True
 

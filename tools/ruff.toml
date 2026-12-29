@@ -1,0 +1,6 @@
+# The rules of the backend; scripts also print and start programs.
+extend = "../backend/pyproject.toml"
+
+[lint.extend-per-file-ignores]
+"**" = ["T201", "S603", "S607"]
+"tests/**" = ["S101"]

@@ -1,0 +1,176 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "ssot_check.py"
+
+APP = "mobile/lib/app/app.dart"
+READER = "packages/reader/lib/src/reader_view.dart"
+LIBRARY = "mobile/lib/features/library/presentation/library_screen.dart"
+SERVICE = "backend/apps/content/services.py"
+CONTRACT = "contracts/openapi.json"
+
+# A small repository without a problem.
+CLEAN = {
+    ".env.example": """\
+# Django
+SECRET_KEY=change-me
+DJANGO_SETTINGS_MODULE=config.settings.dev
+LLM_KEY=
+POSTGRES_PASSWORD=change-me
+""",
+    "docker-compose.yml": "password: ${POSTGRES_PASSWORD:?run make setup}\n",
+    "backend/config/env.py": "import os\n\nvalue = os.environ.get(name)\n",
+    "backend/config/settings/base.py": """\
+KEY = env.required("SECRET_KEY")
+LLM = env.optional(
+    "LLM_KEY")
+""",
+    SERVICE: "from django.conf import settings\n",
+    "backend/apps/content/tests/test_services.py": 'language = "en"\nimport anthropic\n',
+    "backend/apps/pipeline/providers/claude.py": "def f():\n    import anthropic\n",
+    "backend/apps/remote_config/defaults.json": '[{"key": "ads_enabled", "value": false}]',
+    CONTRACT: '{"components": {"schemas": {"RemoteConfig": {"properties": {"ads_enabled": {}}}}}}',
+    APP: """\
+// Colors.red and TextStyle( are only named here
+final c = AppColors.of(context);
+Text(l10n.title);
+Text('$a / ${b.c}');
+""",
+    READER: "final style = AppText.body;\n",
+    LIBRARY: "import 'package:litline/features/library/data/stories.dart';\n",
+    "packages/design_system/lib/src/tokens.dart": """\
+const ink = Color(0xFF112233);
+const body = TextStyle(fontSize: 17);
+""",
+    "mobile/lib/l10n/generated/texts.dart": "const locale = 'tr';\n",
+    "contracts/samples/catalog.json": (
+        '{"path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/timings-en-us-1-b3864d1bd21d68b5.json"}\n'
+        '{"sha256": "' + "0a1b2c3d" * 8 + '"}\n'
+    ),
+    ".github/workflows/ci.yml": "- uses: actions/checkout@" + "0a1b2c3d" * 5 + " # v7\nhost: 127.0.0.1\n",
+    "backend/uv.lock": "hash = " + "0a1b2c3d" * 8,
+}
+
+
+@pytest.fixture
+def check(tmp_path):
+    """Runs the script on the clean repository with some of its files replaced."""
+
+    def run(changes=None):
+        files = CLEAN | (changes or {})
+        for path, text in files.items():
+            (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / path).write_text(text, encoding="utf-8")
+        listed = "\0".join([*files, "deleted.py"])
+        command = [sys.executable, str(SCRIPT)]
+        return subprocess.run(command, cwd=tmp_path, input=listed, capture_output=True, text=True, check=False)
+
+    return run
+
+
+def test_a_clean_repository_passes(check):
+    result = check()
+    assert (result.returncode, result.stdout) == (0, f"{len(CLEAN)} files, 0 problems\n"), result.stderr
+
+
+# The secrets are put together here, so that the check does not find them in this file.
+VIOLATIONS = {
+    "a variable missing from the example": (
+        "backend/config/settings/base.py",
+        CLEAN["backend/config/settings/base.py"] + 'X = env.items("NEW_NAME")\n',
+        4,
+        "NEW_NAME is not in .env.example",
+    ),
+    "a variable nobody reads": (".env.example", CLEAN[".env.example"] + "OLD_NAME=1\n", 6, "nothing reads OLD_NAME"),
+    "a real value in the example": (
+        ".env.example",
+        CLEAN[".env.example"].replace("LLM_KEY=", "LLM_KEY=abc"),
+        4,
+        "LLM_KEY must stay empty or change-me",
+    ),
+    "the environment outside config": (SERVICE, 'import os\nx = os.environ["A"]\n', 2, "backend/config only"),
+    "a colour by number": (APP, "final c = Color(0xFF000000);\n", 1, "fixed colour"),
+    "a colour by name": (READER, "\nfinal c = Colors.red;\n", 2, "fixed colour"),
+    "a text style": (READER, "final s = TextStyle(height: 1);\n", 1, "fixed text style"),
+    "a font size": (LIBRARY, "style: base.copyWith(fontSize: 12),\n", 1, "fixed text style"),
+    "a text in a widget": (LIBRARY, "child: const Text(\n  'Kütüphane',\n)\n", 2, "app_tr.arb"),
+    "a text beside a value": (LIBRARY, "Text('$count hikâye')\n", 1, "app_tr.arb"),
+    "a text in a property": (LIBRARY, 'IconButton(tooltip: "Kapat")\n', 1, "app_tr.arb"),
+    "a text in a component": ("packages/design_system/lib/src/a.dart", "Text('Tamam')\n", 1, "app_tr.arb"),
+    "a language code in the backend": (SERVICE, 'x = "en"\n', 1, "fixed language code"),
+    "a language code in the app": (APP, "const Locale('tr');\n", 1, "fixed language code"),
+    "a language code with a region": (READER, "voice('en-US');\n", 1, "fixed language code"),
+    "a provider outside its class": (
+        SERVICE,
+        "def f():\n    from anthropic import Anthropic\n",
+        2,
+        "only its own class",
+    ),
+    "the ad network outside its feature": (
+        LIBRARY,
+        "import 'package:google_mobile_ads/google_mobile_ads.dart';\n",
+        1,
+        "the ad network",
+    ),
+    "a feature that uses another": (
+        LIBRARY,
+        "import 'package:litline/features/library_extra/a.dart';\n",
+        1,
+        "another feature",
+    ),
+    "a setting the app does not know": (
+        "backend/apps/remote_config/defaults.json",
+        '[{"key": "ads_enabled"}, {"key": "new_key"}]',
+        1,
+        "new_key is not in contracts/openapi.json",
+    ),
+    "a setting without a first value": (
+        CONTRACT,
+        CLEAN[CONTRACT].replace('"ads_enabled": {}', '"ads_enabled": {}, "new_key": {}'),
+        1,
+        "new_key has no first value",
+    ),
+    "an API key": ("a.md", "\nkey " + "sk-" + "ant-abcdefghijklmnop\n", 2, "an API key"),
+    "a token": ("a.md", "gh" + "p_" + "abcdefghij" * 3, 1, "a token"),
+    "a private key": ("a.txt", "-----BEGIN RSA " + "PRIVATE KEY-----\n", 1, "a private key"),
+    "an ad network id": ("a.json", "ca-app-" + "pub-1234567890", 1, "an ad network id"),
+    "an Apple team": ("ios/project.pbxproj", "DEVELOPMENT_" + "TEAM = ABCDE12345;", 1, "an Apple team"),
+    "a home folder": ("a.sh", "cd /Us" + "ers/someone/x", 1, "a folder of someone's computer"),
+    "a random value": ("a.yml", "password: " + "9f3a7c1e" * 8, 1, "a long random word"),
+    "the address of a server": ("a.md", "ssh 8.8." + "4.4\n", 1, "the address of a server"),
+}
+
+
+@pytest.mark.parametrize(("path", "text", "line", "message"), VIOLATIONS.values(), ids=VIOLATIONS)
+def test_a_violation_is_reported_with_its_file_and_line(check, path, text, line, message):
+    result = check({path: text})
+    assert result.returncode == 1, result.stdout + result.stderr
+    start = f"{path}:{line}: "
+    assert any(found.startswith(start) and message in found for found in result.stdout.splitlines()), result.stdout
+
+
+def test_a_secret_is_not_shown(check):
+    secret = "sk-" + "ant-abcdefghijklmnop"
+    result = check({"a.md": secret})
+    assert result.returncode == 1
+    assert secret not in result.stdout + result.stderr
+
+
+def test_an_exception_needs_a_reason(check):
+    assert check({SERVICE: 'x = "tr"  # ssot-ok: the language of the panel\n'}).returncode == 0
+    assert check({SERVICE: 'x = "tr"  # ssot-ok:\n'}).returncode == 1
+
+
+def test_no_list_of_files_is_an_error_not_a_pass(tmp_path):
+    command = [sys.executable, str(SCRIPT)]
+    result = subprocess.run(command, cwd=tmp_path, input="", capture_output=True, text=True, check=False)
+    assert result.returncode == 2
+
+
+def test_the_contract_really_has_the_settings_of_the_app():
+    contract = json.loads((SCRIPT.parents[1] / "contracts/openapi.json").read_text(encoding="utf-8"))
+    assert "ads_enabled" in contract["components"]["schemas"]["RemoteConfig"]["properties"]

@@ -5,14 +5,16 @@
 # is not touched, because other checks read it at the same time.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
+FLUTTER=${FLUTTER:-fvm flutter}
+DART=${DART:-fvm dart}
 outputs="lib/l10n/generated lib/core/database/database.g.dart drift_schemas"
 
 generate() {
-  fvm flutter gen-l10n >/dev/null
-  fvm dart run build_runner build >"$1" 2>&1 || { cat "$1"; exit 1; }
-  fvm dart run drift_dev make-migrations >"$1" 2>&1 || { cat "$1"; exit 1; }
+  $FLUTTER gen-l10n >/dev/null
+  $DART run build_runner build >"$1" 2>&1 || { cat "$1"; exit 1; }
+  $DART run drift_dev make-migrations >"$1" 2>&1 || { cat "$1"; exit 1; }
   # shellcheck disable=SC2086
-  fvm dart format $outputs >/dev/null
+  $DART format $outputs >/dev/null
 }
 
 mkdir -p "$root/.dart_tool"
@@ -30,7 +32,7 @@ rsync -a --delete --exclude .dart_tool --exclude build --exclude ios --exclude a
 mkdir -p "$copy/spike/reader_app"
 cp "$root/spike/reader_app/pubspec.yaml" "$copy/spike/reader_app/"
 cd "$copy/mobile"
-fvm flutter pub get --offline --enforce-lockfile >/dev/null
+$FLUTTER pub get --offline --enforce-lockfile >/dev/null
 generate "$copy/dart_gen.log"
 status=0
 for output in $outputs; do

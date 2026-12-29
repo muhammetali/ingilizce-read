@@ -71,7 +71,7 @@ def wordmark(ink: str, stroke: str) -> tuple[str, float]:
 
     glyphs, order = font.getGlyphSet(), font.getGlyphOrder()
     paths, starts, x, top = [], [], 0, 0
-    for info, position in zip(buffer.glyph_infos, buffer.glyph_positions):
+    for info, position in zip(buffer.glyph_infos, buffer.glyph_positions, strict=True):
         name = order[info.codepoint]
         pen = SVGPathPen(glyphs)
         glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, x + position.x_offset, -position.y_offset)))

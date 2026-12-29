@@ -1,0 +1,48 @@
+# The checks of `make check` on a clean machine. No secret, no outside service, no deployment.
+# Left out: the trial scripts in spike/, whose image with the speech engine is large; `make check` runs their tests.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend, contract, single sources
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: make env && docker compose build --quiet web
+      - name: Check
+        run: make -j4 --output-sync lint source-check contract-check test tools-test caddy-test
+
+  app:
+    name: App and Dart packages
+    # The pictures of the components were taken on macOS; other systems draw letters a little differently.
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      FLUTTER: flutter
+      DART: dart
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+      - name: Check
+        run: make -j3 mobile-check client-check dart-gen-check
