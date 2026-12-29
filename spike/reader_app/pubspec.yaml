@@ -31,3 +31,4 @@ flutter:
     - assets/generated/
     - assets/generated/wrong-bus/
     - assets/generated/missing-keys/
+    - assets/generated/long-story/

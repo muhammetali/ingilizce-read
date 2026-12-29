@@ -44,3 +44,10 @@ Cihazda uçtan uca test (ses kısık çalar, ekran görüntüleri `build/screens
 fvm flutter drive --driver=test_driver/integration_test.dart --target=integration_test/reader_flow_test.dart -d <cihaz>
 ```
 
+Uzun metinle akıcılık ölçümü (648 kelime; sonuç `build/integration_response_data.json` dosyasına yazılır):
+
+```sh
+python make_long.py && python narrate.py long-story   # imajın içinde, build_content.py'den sonra
+../copy_assets.sh                                     # reader_app/ içinden
+fvm flutter drive --profile --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart -d <cihaz>
+```

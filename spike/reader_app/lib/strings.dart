@@ -14,6 +14,8 @@ const settingSpeed = 'Hız';
 const settingPause = 'Cümle arası';
 const settingTheme = 'Tema';
 const settingMarker = 'Kalem';
+// Only for trying values on a phone; not part of the real app.
+const settingLead = 'Vurgu sesten önde (deneme)';
 
 const voiceFemale = 'Kadın';
 const voiceMale = 'Erkek';

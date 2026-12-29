@@ -49,7 +49,7 @@ class ReaderController extends ChangeNotifier {
   final AudioEngine _engine;
 
   /// How far the marker runs ahead of the sound.
-  final Duration highlightLead;
+  Duration highlightLead;
   final ValueChanged<int>? onSentenceFinished;
   final VoidCallback? onCompleted;
 

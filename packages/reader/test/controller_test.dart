@@ -128,6 +128,17 @@ void main() {
     });
   });
 
+  test('a changed lead moves the marker from the next frame on', () {
+    run((async) {
+      start(async);
+      tickAt(async, 520);
+      expect(controller.activeToken.value, const TokenRef(0, 0));
+      controller.highlightLead = const Duration(milliseconds: 120);
+      tickAt(async, 521);
+      expect(controller.activeToken.value, const TokenRef(0, 1));
+    });
+  });
+
   test('after a sentence it waits and then goes on to the next', () {
     run((async) {
       start(async);

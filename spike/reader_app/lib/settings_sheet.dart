@@ -70,6 +70,12 @@ class SettingsSheet extends StatelessWidget {
               value: settings.theme ?? (colors.brightness == Brightness.dark ? PaperTheme.night : PaperTheme.white),
               onChanged: (value) => settings.theme = value,
             ),
+            _label(colors, settingLead),
+            SegmentedChoice<int>(
+              options: const [(0, '0 ms'), (60, '60 ms'), (120, '120 ms')],
+              value: settings.highlightLead.inMilliseconds,
+              onChanged: (value) => settings.highlightLead = Duration(milliseconds: value),
+            ),
             _label(colors, settingMarker),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

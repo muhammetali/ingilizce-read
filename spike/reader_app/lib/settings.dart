@@ -30,12 +30,14 @@ class ReaderSettings extends ChangeNotifier {
   PaperTheme? _theme;
   MarkerColor _marker = MarkerColor.yellow;
   TranslationMode? _translation;
+  Duration _highlightLead = const Duration(milliseconds: 60);
 
   int get readingStep => _readingStep;
   VoiceGender get voice => _voice;
   PauseMode get pauseMode => _pauseMode;
   PaperTheme? get theme => _theme;
   MarkerColor get marker => _marker;
+  Duration get highlightLead => _highlightLead;
 
   double speedFor(String level) => _speed ?? defaultSpeed(level);
   TranslationMode translationFor(String level) => _translation ?? defaultTranslation(level);
@@ -47,6 +49,7 @@ class ReaderSettings extends ChangeNotifier {
   set theme(PaperTheme? value) => _change(() => _theme = value);
   set marker(MarkerColor value) => _change(() => _marker = value);
   set translation(TranslationMode value) => _change(() => _translation = value);
+  set highlightLead(Duration value) => _change(() => _highlightLead = value);
 
   void _change(VoidCallback apply) {
     apply();

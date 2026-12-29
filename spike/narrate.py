@@ -4,6 +4,7 @@ Run build_content.py first. Run inside the spike image from the spike directory.
 """
 
 import json
+import sys
 from pathlib import Path
 
 import soundfile as sf
@@ -85,7 +86,10 @@ def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str, out:
 def main() -> None:
     voices = [Voice(**v) for v in json.loads((SPIKE_DIR / "voices.json").read_text(encoding="utf-8"))["voices"]]
     engine = KokoroEngine(SPIKE_DIR / "models")
+    wanted = sys.argv[1:]  # story folder names; none means all
     for folder in sorted(p for p in OUT_DIR.iterdir() if (p / "base.json").is_file()):
+        if wanted and folder.name not in wanted:
+            continue
         data = (folder / "base.json").read_bytes()
         base = json.loads(data)
         print(f"== {folder.name}")

@@ -10,9 +10,6 @@ import 'settings.dart';
 import 'settings_sheet.dart';
 import 'strings.dart';
 
-/// How far the highlighter runs ahead of the sound.
-const _highlightLead = Duration(milliseconds: 60);
-
 class ReaderPage extends StatefulWidget {
   const ReaderPage({
     super.key,
@@ -40,7 +37,7 @@ class ReaderPage extends StatefulWidget {
 class _ReaderPageState extends State<ReaderPage> {
   late final ReaderController _controller = ReaderController(
     engine: widget.createEngine(),
-    highlightLead: _highlightLead,
+    highlightLead: _settings.highlightLead,
     pauseMode: _settings.pauseMode,
     speed: _settings.speedFor(_level),
   );
@@ -79,6 +76,7 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   void _applySettings() {
+    _controller.highlightLead = _settings.highlightLead;
     if (_settings.pauseMode != _controller.pauseMode) {
       _controller.setPauseMode(_settings.pauseMode);
     }

@@ -6,7 +6,7 @@ import 'package:reader/reader.dart';
 import 'pack.dart';
 import 'settings.dart';
 
-const storyFolders = ['wrong-bus', 'missing-keys'];
+const storyFolders = ['wrong-bus', 'missing-keys', 'long-story'];
 const _root = 'assets/generated';
 
 class Voice {
