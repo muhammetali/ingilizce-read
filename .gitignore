@@ -1,12 +1,15 @@
 # Bu depo herkese açık. Aşağıdaki dosyalar asla commit edilmez.
 
-# Plan dosyası yalnızca yerelde durur
+# Plan ve karar belgeleri yalnızca yerelde durur
 CLAUDE.md
+plan/
 
 # Sırlar ve ortam dosyaları
 .env
 .env.*
 !.env.example
+.mcp-secrets.env
+.mcp.json
 secrets/
 *.pem
 *.key
