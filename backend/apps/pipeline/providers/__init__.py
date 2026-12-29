@@ -2,7 +2,7 @@
 
 from django.conf import settings
 
-from .base import LlmProvider, ProviderMisconfigured, TtsProvider, WordAnalyzer
+from .base import LlmProvider, Parser, ProviderMisconfigured, TtsProvider
 
 
 def llm_provider() -> LlmProvider:
@@ -21,9 +21,14 @@ def tts_provider() -> TtsProvider:
     raise ProviderMisconfigured(f"TTS_PROVIDER={settings.TTS_PROVIDER} is not built yet.")
 
 
-def word_analyzer() -> WordAnalyzer:
-    if settings.LLM_PROVIDER == "fake":
-        from .fake import FakeAnalyzer
+def parser() -> Parser:
+    if settings.PARSER_PROVIDER == "fake":
+        from .fake import FakeParser
 
-        return FakeAnalyzer()
-    raise ProviderMisconfigured("The word analyzer for written stories is not built yet.")
+        return FakeParser()
+    try:
+        from .spacy_parser import SpacyParser
+    except ImportError as error:
+        raise ProviderMisconfigured("Only the image of the worker has spaCy.") from error
+
+    return SpacyParser()

@@ -6,6 +6,7 @@ from pathlib import Path
 from .base import *  # noqa: F403
 
 LLM_PROVIDER = "fake"
+PARSER_PROVIDER = "fake"
 TTS_PROVIDER = "fake"
 
 _files = Path(tempfile.gettempdir()) / "litline-tests"

@@ -94,6 +94,9 @@ if LLM_PROVIDER == "anthropic":
     LLM_EFFORT = env.required("LLM_EFFORT")
     ANTHROPIC_API_KEY = env.required("ANTHROPIC_API_KEY")
 
+# Base forms, parts of speech and grammar. "fake" knows the sentences of the example stories only.
+PARSER_PROVIDER = env.choice("PARSER_PROVIDER", {"spacy", "fake"})
+
 TTS_PROVIDER = env.choice("TTS_PROVIDER", {"kokoro", "azure", "fake"})
 if TTS_PROVIDER == "azure":
     AZURE_SPEECH_KEY = env.required("AZURE_SPEECH_KEY")

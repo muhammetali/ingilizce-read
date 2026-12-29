@@ -9,8 +9,9 @@ from apps.curriculum.models import Lexeme, LexemeGloss
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
 from apps.pipeline import sound
 from apps.pipeline.answers import StoryAnnotation
+from apps.pipeline.language.words import WordForm
 from apps.pipeline.providers.base import LlmResult, SynthesisResult
-from apps.pipeline.providers.fake import FakeAnalyzer, FakeLlm, FakeTts
+from apps.pipeline.providers.fake import FakeLlm, FakeParser, FakeTts
 from apps.pipeline.samples import load_samples
 from apps.pipeline.steps.annotate import AnnotationError, annotate_story
 from apps.pipeline.steps.speak import (
@@ -21,7 +22,7 @@ from apps.pipeline.steps.speak import (
     SpeechError,
     speak_story,
 )
-from apps.pipeline.steps.write import write_story
+from apps.pipeline.steps.write import _lexeme, write_story
 
 pytestmark = pytest.mark.django_db
 SAMPLE = next(sample for sample in load_samples() if sample.story["title"] == "The Wrong Bus")
@@ -35,7 +36,7 @@ def story():
 
 @pytest.fixture
 def written(story):
-    write_story(story, FakeLlm(), FakeAnalyzer())
+    write_story(story, FakeLlm(), FakeParser())
     return story
 
 
@@ -80,10 +81,33 @@ def test_names_have_no_dictionary_word_and_other_words_share_theirs(written):
     assert Lexeme.objects.filter(lemma="be", pos="AUX").count() == 1
 
 
-def test_a_shortened_word_is_marked_and_a_possessive_name_is_not(written):
-    marked = {token.text for s in written.sentences.all() for token in s.tokens.all() if token.is_contraction}
-    assert "don't" in marked
-    assert "Clark's" not in marked
+def lexeme_of(lemma, pos, language):
+    form = WordForm(lemma, pos, is_contraction=False)
+    return _lexeme(form, language)
+
+
+def test_a_new_word_becomes_a_dictionary_word_of_unknown_level(story):
+    run = lexeme_of("run", "VERB", story.language)
+    assert (run.key, run.level, run.source) == ("run|VERB", None, Lexeme.FROM_STORY)
+    assert lexeme_of("run", "VERB", story.language) == run
+
+
+def test_a_listed_word_wins_over_what_the_parser_took_it_for(story):
+    listed = Lexeme.objects.create(
+        language=story.language, lemma="cook", pos="VERB", level=story.unit.level, source="list"
+    )
+    assert lexeme_of("cook", "NOUN", story.language) == listed
+
+
+def test_a_word_from_another_story_does_not_stand_for_its_namesake(story):
+    book = lexeme_of("book", "NOUN", story.language)
+    assert lexeme_of("book", "VERB", story.language) != book
+
+
+@pytest.mark.parametrize(("lemma", "pos"), [("Deniz", "PROPN"), ("8:30", "NUM")])
+def test_names_and_numbers_in_digits_are_no_dictionary_words(story, lemma, pos):
+    assert lexeme_of(lemma, pos, story.language) is None
+    assert not Lexeme.objects.exists()
 
 
 # Explaining

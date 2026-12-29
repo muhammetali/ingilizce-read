@@ -184,6 +184,9 @@ class PartOfSpeech(models.TextChoices):
 class Lexeme(TimeStampedModel):
     """A dictionary word: one base form with one part of speech."""
 
+    FROM_STORY = "story"
+    """The source of a word that no list has: it came up in a story, and its level is not known."""
+
     language = models.ForeignKey(Language, models.PROTECT, related_name="lexemes", verbose_name="dil")
     lemma = models.CharField("kök", max_length=60)
     pos = models.CharField("tür", max_length=5, choices=PartOfSpeech)

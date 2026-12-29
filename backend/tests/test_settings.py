@@ -16,6 +16,7 @@ COMPLETE = {
     "PUBLISH_DIR": "/data/publish",
     "CONTENT_PUBLIC_BASE_URL": "https://content.example",
     "LLM_PROVIDER": "fake",
+    "PARSER_PROVIDER": "fake",
     "TTS_PROVIDER": "fake",
 }
 

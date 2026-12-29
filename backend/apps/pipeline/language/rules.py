@@ -14,6 +14,10 @@ class Rules:
     """Words whose full stop does not end a sentence."""
     reporting_verbs: frozenset[str]
     """What follows a quote that belongs to the same sentence: "Where is it?" Mia asks."""
+    capital_words: frozenset[str]
+    """Dictionary words that are written with a capital letter although they are no names."""
+    parser_model: str
+    """The model that the parser loads for this language."""
 
 
 @cache

@@ -17,7 +17,7 @@ from apps.pipeline.models import LlmCall
 from apps.pipeline.samples import Sample, load_samples
 from apps.pipeline.sound import to_wav
 
-from .base import EngineWord, LlmResult, ProviderRejected, SynthesisResult, WordForm
+from .base import EngineWord, LlmResult, ParsedToken, ProviderRejected, SynthesisResult
 
 SAMPLE_RATE = 24_000
 WORD_MS = 240
@@ -36,13 +36,20 @@ class FakeLlm:
         return LlmResult(schema.model_validate(answers[purpose]), stop_reason="end_turn")
 
 
-class FakeAnalyzer:
-    def analyze(self, sentence: str, words: Sequence[str]) -> list[WordForm]:
-        for sample in load_samples():
-            for known, forms in sample.words:
-                if known == sentence and len(forms) == len(words):
-                    return [WordForm(lemma, pos) for lemma, pos in forms]
-        raise ProviderRejected("The fake analyzer knows the sentences of the samples only.")
+class FakeParser:
+    """Knows the base forms and parts of speech of the samples, and nothing about grammar."""
+
+    def parse(self, texts: Sequence[str], language_code: str) -> list[list[ParsedToken]]:
+        known = {sentence: forms for sample in load_samples() for sentence, forms in sample.words}
+        if unknown := set(texts) - known.keys():
+            raise ProviderRejected(f"The fake parser knows the sentences of the samples only: {min(unknown)!r}")
+        return [
+            [
+                ParsedToken(token.start, token.end, token.text, lemma, pos)
+                for token, (lemma, pos) in zip(tokenize(text, language_code), known[text], strict=True)
+            ]
+            for text in texts
+        ]
 
 
 class FakeTts:

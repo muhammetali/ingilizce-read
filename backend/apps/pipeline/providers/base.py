@@ -1,7 +1,8 @@
 """What the production line asks of a provider, in words of its own."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import NamedTuple, Protocol
 
 from pydantic import BaseModel
@@ -66,12 +67,26 @@ class TtsProvider(Protocol):
     def synthesize(self, text: str, voice: Voice) -> SynthesisResult: ...
 
 
-class WordForm(NamedTuple):
+class ParsedToken(NamedTuple):
+    """A piece of a sentence as the parser cuts it, which is not always one of our words: "don't" has two."""
+
+    start: int
+    end: int
+    text: str
     lemma: str
     pos: str
+    """A universal part-of-speech tag."""
+    tag: str = ""
+    """The finer tag of the language, such as VBD."""
+    dep: str = ""
+    """How it hangs on its head."""
+    head: int = -1
+    """The place of its head in the list."""
+    features: Mapping[str, str] = MappingProxyType({})
+    """Tense, degree and the like, by their universal names."""
 
 
-class WordAnalyzer(Protocol):
-    def analyze(self, sentence: str, words: Sequence[str]) -> list[WordForm]:
-        """The base form and the part of speech of every word."""
+class Parser(Protocol):
+    def parse(self, texts: Sequence[str], language_code: str) -> list[list[ParsedToken]]:
+        """The pieces of every sentence, in reading order."""
         ...

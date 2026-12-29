@@ -14,6 +14,7 @@ dependencies = [
 addopts = "--ds=config.settings.test --strict-markers -p no:cacheprovider"
 testpaths = ["tests", "apps"]
 xfail_strict = true
+markers = ["worker: needs a package that only the image of the worker has; `make worker-test` runs these"]
 filterwarnings = ["error"]
 # A test that hangs says where and ends the run.
 faulthandler_timeout = 60
@@ -32,7 +33,15 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 "tests/**" = ["S101", "S105", "S106", "S603"]
 "**/migrations/**" = ["RUF012", "E501"]
 
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
+
 [dependency-groups]
+# Base forms, parts of speech and grammar; only the image of the worker has them.
+language = [
+    "en-core-web-sm",
+    "spacy>=3.8.21",
+]
 dev = [
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",

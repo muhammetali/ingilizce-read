@@ -50,6 +50,15 @@ services:
 
   worker:
     extends: web
+    build:
+      context: backend
+      dockerfile: ../infra/docker/worker.Dockerfile
+      target: worker
+      additional_contexts:
+        web: service:web
+    image: litline-worker
+    environment:
+      PARSER_PROVIDER: spacy
     command: python manage.py run_worker
     healthcheck:
       disable: true

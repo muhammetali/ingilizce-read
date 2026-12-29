@@ -14,4 +14,6 @@ RULES = Rules(
             "yelled",
         }
     ),
+    capital_words=frozenset({"I"}),
+    parser_model="en_core_web_sm",
 )

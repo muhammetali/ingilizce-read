@@ -7,6 +7,7 @@ export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
 # --build: a changed uv.lock reaches the container without anyone having to remember it.
 WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
+WORKER_RUN := $(COMPOSE) run --rm -T --build --quiet-build worker
 REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 # The trial scripts use the word and sentence boundaries of the backend.
@@ -14,7 +15,7 @@ SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" -v "$(CURDIR)/backend/a
 	-e PYTHONPATH=/shared litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -97,7 +98,10 @@ source-check: env
 	git ls-files -z --cached --others --exclude-standard | $(REPO_RUN) python tools/ssot_check.py
 
 test: database ## Tests of the backend
-	$(WEB_RUN) pytest -q -n 4
+	$(WEB_RUN) pytest -q -n 4 -m "not worker"
+
+worker-test: database ## Tests that need the packages of the worker
+	$(WORKER_RUN) pytest -q -m worker
 
 tools-test: env ## Tests of the scripts in tools/
 	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools
@@ -105,7 +109,7 @@ tools-test: env ## Tests of the scripts in tools/
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test tools-test caddy-test mobile-check pictures-check spike-test ## Run every check and every test
+check: lint ssot-check test worker-test tools-test caddy-test mobile-check pictures-check spike-test ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 

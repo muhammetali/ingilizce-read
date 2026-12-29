@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from apps.audio.tests.factories import make_voice
@@ -7,7 +9,7 @@ from apps.pipeline.answers import StoryAnnotation, StoryDraft
 from apps.pipeline.language.sentences import split_sentences
 from apps.pipeline.language.tokenize import tokenize
 from apps.pipeline.models import LlmCall
-from apps.pipeline.providers import llm_provider, tts_provider, word_analyzer
+from apps.pipeline.providers import llm_provider, parser, tts_provider
 from apps.pipeline.providers.base import ProviderMisconfigured, ProviderRejected
 from apps.pipeline.samples import load_samples
 
@@ -53,12 +55,13 @@ def test_the_fake_model_refuses_what_it_does_not_know():
         ask(system="", user=SAMPLES[0].brief, schema=StoryDraft, purpose=LlmCall.Purpose.REPAIR)
 
 
-def test_the_fake_analyzer_knows_the_sentences_of_the_samples_only():
+def test_the_fake_parser_knows_the_sentences_of_the_samples_only():
     sentence, forms = SAMPLES[0].words[0]
-    words = [token.text for token in tokenize(sentence, "en")]
-    assert [list(form) for form in word_analyzer().analyze(sentence, words)] == forms
-    with pytest.raises(ProviderRejected):
-        word_analyzer().analyze("A dragon sleeps.", ["A", "dragon", "sleeps"])
+    [parsed] = parser().parse([sentence], "en")
+    assert [[token.lemma, token.pos] for token in parsed] == forms
+    assert [sentence[token.start : token.end] for token in parsed] == [token.text for token in parsed]
+    with pytest.raises(ProviderRejected, match="A dragon sleeps"):
+        parser().parse([sentence, "A dragon sleeps."], "en")
 
 
 def test_the_fake_voice_hums_one_tone_for_every_word(voice):
@@ -86,9 +89,17 @@ def test_a_text_without_words_cannot_be_spoken(voice):
         tts_provider().synthesize("...", voice)
 
 
-def test_a_provider_that_is_not_built_yet_is_an_error(settings):
+def test_a_provider_that_is_not_there_is_an_error(settings):
     settings.LLM_PROVIDER = "anthropic"
     settings.TTS_PROVIDER = "azure"
-    for provider in (llm_provider, word_analyzer, tts_provider):
+    for provider in (llm_provider, tts_provider):
         with pytest.raises(ProviderMisconfigured):
             provider()
+
+
+def test_the_image_of_the_web_server_has_no_parser(settings, monkeypatch):
+    settings.PARSER_PROVIDER = "spacy"
+    monkeypatch.setitem(sys.modules, "spacy", None)
+    monkeypatch.delitem(sys.modules, "apps.pipeline.providers.spacy_parser", raising=False)
+    with pytest.raises(ProviderMisconfigured, match="image of the worker"):
+        parser()
