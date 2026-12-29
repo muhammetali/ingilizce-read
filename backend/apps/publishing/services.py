@@ -1,0 +1,304 @@
+"""Publishing a course, and going back to an earlier catalog.
+
+Files first, then the catalog, and `current.json` last: until it changes, readers keep what they have.
+The records are written before it in the same transaction, so a failure leaves both sides as they were.
+"""
+
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import UUID
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Max
+
+from apps.audio.models import Voice
+from apps.content.models import Story
+from apps.content.services import change_status
+from apps.curriculum.models import Course, Language, Level, LevelText, Unit, UnitText
+
+from . import schemas
+from .files import (
+    COURSE_INDEX_PATH,
+    JSON,
+    PublishedFile,
+    canonical_json,
+    catalog_file,
+    pointer_path,
+    sha256,
+)
+from .models import AudioPack, Release, StoryPack, SupportPack
+from .packages import PackageError, StoryPackage, build_story
+from .storage import PublishStorage, publish_storage
+
+logger = logging.getLogger(__name__)
+
+# The headers of a storage that keeps its own. infra/caddy/Caddyfile gives the same ones to a folder.
+NEVER_CHANGES = "public, max-age=31536000, immutable"
+CHANGES = "public, max-age=60"
+
+
+class PublishError(Exception):
+    """The published files are not as they should be."""
+
+
+@dataclass(frozen=True)
+class PublishResult:
+    release: Release
+    skipped: dict[Story, str]
+    """Stories that could not be built, and why. If they were published before, their old files stay in use."""
+
+
+@transaction.atomic
+def publish_course(
+    course: Course, *, user=None, notes: str = "", storage: PublishStorage | None = None
+) -> PublishResult:
+    """Publish every approved story of a course and make the new catalog the current one."""
+    storage = storage or publish_storage()
+    course = _locked(course)
+    packages, skipped = _build_packages(course)
+    previous = course.releases.filter(is_current=True).first()
+    entries = _story_entries(course, packages, previous)
+    if not entries:
+        reasons = " ".join(f"{story}: {reason}" for story, reason in skipped.items())
+        raise ValidationError(f"Yayınlanacak hikâye yok. {reasons}".strip())
+
+    version = 1 + (course.releases.aggregate(last=Max("version"))["last"] or 0)
+    manifest = _manifest(course, version, entries)
+    catalog = catalog_file(course.code, version, canonical_json(manifest))
+    for package in packages.values():
+        for file in package.files:
+            _write(storage, file)
+        _record(package, course.support_language)
+        if package.story.status != Story.Status.PUBLISHED:
+            change_status(package.story, Story.Status.PUBLISHED)
+    release = Release.objects.create(
+        course=course,
+        version=version,
+        manifest_path=catalog.path,
+        manifest_hash=catalog.ref.sha256,
+        manifest=manifest.model_dump(mode="json", by_alias=True),
+        notes=notes,
+        created_by=user,
+    )
+    _switch_to(release, storage)
+    logger.info("published %s: %d stories, %d skipped", release, len(entries), len(skipped))
+    return PublishResult(release, skipped)
+
+
+@transaction.atomic
+def make_current(release: Release, *, storage: PublishStorage | None = None) -> None:
+    """Go back (or forward) to a catalog that was published before. No file is deleted."""
+    storage = storage or publish_storage()
+    _locked(release.course)
+    _switch_to(release, storage)
+    logger.info("switched to %s", release)
+
+
+def _locked(course: Course) -> Course:
+    """The stored course. One publication at a time, of any course: they share `courses.json`."""
+    courses = Course.objects.select_for_update(of=("self",)).select_related("learning_language", "support_language")
+    return next(each for each in courses.order_by("pk") if each.pk == course.pk)
+
+
+def _build_packages(course: Course) -> tuple[dict[UUID, StoryPackage], dict[Story, str]]:
+    voices = list(Voice.objects.filter(language=course.learning_language, is_active=True))
+    if not voices:
+        raise ValidationError("Bu dilin etkin bir sesi yok.")
+    packages, skipped = {}, {}
+    for story in _stories(course).filter(status__in=(Story.Status.APPROVED, Story.Status.PUBLISHED)):
+        try:
+            packages[story.public_id] = build_story(story, course.support_language, voices)
+        except PackageError as error:
+            skipped[story] = str(error)
+    return packages, skipped
+
+
+def _stories(course: Course):
+    return (
+        Story.objects.filter(unit__level__language=course.learning_language, unit__is_published=True)
+        .exclude(status=Story.Status.ARCHIVED)
+        .select_related("unit__level")
+        .order_by("unit__level__order", "unit__order", "order")
+    )
+
+
+def _story_entries(
+    course: Course, packages: dict[UUID, StoryPackage], previous: Release | None
+) -> list[schemas.CatalogStory]:
+    """The stories of the new catalog. One that is being corrected keeps the files readers already have."""
+    in_use = {}
+    if previous:
+        in_use = {story.id: story for story in schemas.CatalogManifest.model_validate(previous.manifest).stories}
+    entries = []
+    for story in _stories(course):
+        place = {"unit": story.unit.public_id, "order": story.order, "level": story.unit.level.code}
+        if package := packages.get(story.public_id):
+            entries.append(
+                schemas.CatalogStory(
+                    id=story.public_id,
+                    title=story.title,
+                    title_support=package.support.title,
+                    word_count=story.word_count,
+                    sentence_count=story.sentence_count,
+                    new_lexemes=package.new_lexemes,
+                    files=_files(package),
+                    **place,
+                )
+            )
+        elif old := in_use.get(story.public_id):
+            entries.append(old.model_copy(update=place))
+    return entries
+
+
+def _files(package: StoryPackage) -> schemas.StoryFiles:
+    return schemas.StoryFiles(
+        base=package.base_file.ref,
+        support=package.support_file.ref,
+        narrations={
+            narration.voice.code: schemas.NarrationFiles(
+                duration_ms=narration.timings.duration_ms,
+                audio=narration.audio_file.ref,
+                timings=narration.timings_file.ref,
+                words_audio=narration.words_audio_file.ref,
+                words=narration.words_file.ref,
+            )
+            for narration in package.narrations
+        },
+    )
+
+
+def _manifest(course: Course, version: int, entries: list[schemas.CatalogStory]) -> schemas.CatalogManifest:
+    support = course.support_language
+    levels = []
+    for level in Level.objects.filter(language=course.learning_language).order_by("order"):
+        text = _text(level, support)
+        levels.append(
+            schemas.CatalogLevel(
+                code=level.code,
+                order=level.order,
+                title=text.title,
+                description=text.description,
+                sample=level.sample_text,
+            )
+        )
+    stories: dict[UUID, list[UUID]] = {}
+    for entry in entries:
+        stories.setdefault(entry.unit, []).append(entry.id)
+    units = []
+    for unit in Unit.objects.filter(public_id__in=stories).select_related("level").order_by("level__order", "order"):
+        text = _text(unit, support)
+        units.append(
+            schemas.CatalogUnit(
+                id=unit.public_id,
+                level=unit.level.code,
+                order=unit.order,
+                title=unit.title,
+                title_support=text.title,
+                summary=text.summary,
+                stories=stories[unit.public_id],
+            )
+        )
+    # A story that kept its old files may still speak with a voice that is switched off by now.
+    codes = {code for entry in entries for code in entry.files.narrations}
+    voices = Voice.objects.filter(language=course.learning_language, code__in=codes).order_by("code")
+    return schemas.CatalogManifest(
+        course=course.code,
+        version=version,
+        generated_at=datetime.now(UTC).replace(microsecond=0),
+        learning_language=course.learning_language.code,
+        support_language=support.code,
+        voices=[
+            schemas.CatalogVoice(
+                code=voice.code,
+                name=voice.display_name,
+                accent=voice.accent,
+                gender=voice.gender,
+                is_default=voice.is_default,
+            )
+            for voice in voices
+        ],
+        levels=levels,
+        units=units,
+        stories=entries,
+    )
+
+
+def _text(record: Level | Unit, language: Language) -> LevelText | UnitText:
+    text = record.texts.filter(language=language).first()
+    if text is None:
+        raise ValidationError(f"“{record}” kaydının {language.name} metni eksik.")
+    return text
+
+
+def _record(package: StoryPackage, language: Language) -> None:
+    """Remember the published files. The same content is remembered once."""
+    base, support = package.base_file.ref, package.support_file.ref
+    StoryPack.objects.get_or_create(
+        story=package.story, base_hash=base.sha256, defaults={"base_path": base.path, "base_bytes": base.bytes}
+    )
+    SupportPack.objects.get_or_create(
+        story=package.story,
+        language=language,
+        content_hash=support.sha256,
+        defaults={"base_hash": base.sha256, "path": support.path, "bytes": support.bytes},
+    )
+    for narration in package.narrations:
+        values = {}
+        for name in ("audio", "timings", "words_audio", "words"):
+            ref = getattr(narration, f"{name}_file").ref
+            values |= {f"{name}_hash": ref.sha256, f"{name}_path": ref.path, f"{name}_bytes": ref.bytes}
+        AudioPack.objects.get_or_create(
+            story=package.story,
+            voice=narration.voice,
+            timings_hash=values.pop("timings_hash"),
+            words_hash=values.pop("words_hash"),
+            defaults={"duration_ms": narration.timings.duration_ms, **values},
+        )
+
+
+def _switch_to(release: Release, storage: PublishStorage) -> None:
+    """Make a release the current one: its catalog is in place, the records say so, and the pointer moves last."""
+    data = canonical_json(release.manifest)
+    if sha256(data) != release.manifest_hash:
+        raise PublishError(f"The stored catalog of {release} is not the one that was published.")
+    catalog = PublishedFile(release.manifest_path, data)
+    _write(storage, catalog)
+
+    release.course.releases.filter(is_current=True).exclude(pk=release.pk).update(is_current=False)
+    release.is_current = True
+    release.save(update_fields=("is_current", "updated_at"))
+
+    index = canonical_json(_course_index())
+    if not storage.exists(COURSE_INDEX_PATH) or storage.read(COURSE_INDEX_PATH) != index:
+        storage.write(COURSE_INDEX_PATH, index, content_type=JSON, cache_control=CHANGES)
+    pointer = schemas.CatalogPointer(course=release.course.code, version=release.version, manifest=catalog.ref)
+    storage.write(pointer_path(release.course.code), canonical_json(pointer), content_type=JSON, cache_control=CHANGES)
+
+
+def _course_index() -> schemas.CourseIndex:
+    courses = Course.objects.filter(is_published=True, releases__is_current=True).select_related(
+        "learning_language", "support_language"
+    )
+    return schemas.CourseIndex(
+        courses=[
+            schemas.CourseEntry(
+                code=course.code,
+                learning_language=course.learning_language.code,
+                support_language=course.support_language.code,
+                title=course.title,
+                current=pointer_path(course.code),
+            )
+            for course in courses.order_by("code")
+        ]
+    )
+
+
+def _write(storage: PublishStorage, file: PublishedFile) -> None:
+    """Put a file that never changes in place, unless it is there already, and read it back."""
+    if storage.exists(file.path) and storage.read(file.path) == file.data:
+        return
+    storage.write(file.path, file.data, content_type=file.content_type, cache_control=NEVER_CHANGES)
+    if storage.read(file.path) != file.data:
+        raise PublishError(f"{file.path} was not stored as it was written.")

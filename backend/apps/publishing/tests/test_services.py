@@ -1,0 +1,288 @@
+import json
+
+import pytest
+from django.core.exceptions import ValidationError
+
+from apps.audio.models import Voice
+from apps.audio.tests.factories import make_voice
+from apps.content.models import Story, TokenGloss
+from apps.content.services import change_status
+from apps.curriculum.models import UnitText
+from apps.publishing.files import COURSE_INDEX_PATH, pointer_path, sha256
+from apps.publishing.models import AudioPack, Release, StoryPack, SupportPack
+from apps.publishing.schemas import CatalogManifest, CatalogPointer, CourseIndex
+from apps.publishing.services import PublishError, make_current, publish_course
+from apps.publishing.storage import FilesystemStorage
+
+from .factories import make_course, make_course_unit, make_ready_story
+
+pytestmark = pytest.mark.django_db
+
+
+class Recorder(FilesystemStorage):
+    """Remembers what was written, and can break at one write."""
+
+    def __init__(self, root):
+        super().__init__(root)
+        self.writes, self.headers, self.break_at = [], {}, None
+
+    def write(self, path, data, *, content_type, cache_control):
+        if self.break_at == len(self.writes):
+            raise OSError("the connection is gone")
+        super().write(path, data, content_type=content_type, cache_control=cache_control)
+        self.writes.append(path)
+        self.headers[path] = (content_type, cache_control)
+
+
+@pytest.fixture
+def storage(tmp_path):
+    return Recorder(tmp_path)
+
+
+@pytest.fixture
+def course():
+    return make_course()
+
+
+@pytest.fixture
+def unit(course):
+    return make_course_unit(course)
+
+
+@pytest.fixture
+def story(course, unit):
+    return make_ready_story(course, unit)
+
+
+def current(storage, course) -> CatalogManifest:
+    """The catalog as a phone gets it: through the pointer, comparing the hash."""
+    pointer = CatalogPointer.model_validate_json(storage.read(pointer_path(course.code)))
+    data = storage.read(pointer.manifest.path)
+    assert (sha256(data), len(data)) == (pointer.manifest.sha256, pointer.manifest.bytes)
+    manifest = CatalogManifest.model_validate_json(data)
+    assert manifest.version == pointer.version
+    for entry in manifest.stories:
+        narrations = entry.files.narrations.values()
+        refs = [ref for part in narrations for ref in (part.audio, part.timings, part.words_audio, part.words)]
+        for ref in (entry.files.base, entry.files.support, *refs):
+            assert sha256(storage.read(ref.path)) == ref.sha256
+    return manifest
+
+
+def test_an_approved_story_reaches_the_readers(storage, course, unit, story):
+    result = publish_course(course, notes="First", storage=storage)
+    manifest = current(storage, course)
+    assert (manifest.version, manifest.course, result.skipped) == (1, course.code, {})
+    assert [(item.id, item.level, item.stories) for item in manifest.units] == [
+        (unit.public_id, unit.level.code, [story.public_id])
+    ]
+    entry = manifest.stories[0]
+    assert (entry.title, entry.title_support, entry.word_count) == ("The Wrong Bus", "Yanlış otobüs", 8)
+    assert [voice.is_default for voice in manifest.voices] == [True]
+    story.refresh_from_db()
+    assert story.status == Story.Status.PUBLISHED
+    release = Release.objects.get()
+    assert (release.is_current, release.notes, release.manifest["version"]) == (True, "First", 1)
+    assert [model.objects.count() for model in (StoryPack, SupportPack, AudioPack)] == [1, 1, 1]
+
+
+def test_the_pointer_is_written_last_and_everything_else_before_it(storage, course, story):
+    publish_course(course, storage=storage)
+    kinds = [path.split("/")[1] if "stories" in path else path.rsplit("/", 1)[1][:7] for path in storage.writes]
+    assert kinds == ["stories"] * 6 + ["000001-", "courses", "current"]
+
+
+def test_only_the_files_that_change_in_place_are_asked_for_again(storage, course, story):
+    publish_course(course, storage=storage)
+    short_lived = {path for path, (_, cache) in storage.headers.items() if "immutable" not in cache}
+    assert short_lived == {pointer_path(course.code), COURSE_INDEX_PATH}
+    assert {kind for path, (kind, _) in storage.headers.items() if path.endswith(".m4a")} == {"audio/mp4"}
+
+
+def test_publishing_again_writes_only_what_is_new(storage, course, story):
+    publish_course(course, storage=storage)
+    storage.writes.clear()
+    TokenGloss.objects.filter(token__sentence__story=story, token__index=0).update(gloss="Deniz (özel ad)")
+    publish_course(course, storage=storage)
+    names = [path.rsplit("/", 1)[1].split("-")[0] for path in storage.writes]
+    assert names == ["support", "000002", "current.json"]
+    assert current(storage, course).version == 2
+    assert Release.objects.get(is_current=True).version == 2
+    assert [model.objects.count() for model in (StoryPack, SupportPack, AudioPack)] == [1, 2, 1]
+
+
+def test_a_failure_at_any_moment_leaves_the_readers_and_the_records_as_they_were(storage, course, unit, story):
+    publish_course(course, storage=storage)
+    before = storage.read(pointer_path(course.code))
+    second = make_ready_story(course, unit, order=2)
+    type(course).objects.filter(pk=course.pk).update(title="New title")  # so that courses.json changes too
+    for moment in range(9):
+        storage.writes.clear()
+        storage.break_at = moment
+        for path in storage.root.rglob("*"):
+            if path.is_file() and (str(second.public_id) in str(path) or "000002" in path.name):
+                path.unlink()
+        storage.root.joinpath(COURSE_INDEX_PATH).write_bytes(b"{}")
+        with pytest.raises(OSError, match="connection is gone"):
+            publish_course(course, storage=storage)
+        assert storage.read(pointer_path(course.code)) == before
+        assert [release.version for release in Release.objects.filter(is_current=True)] == [1]
+        second.refresh_from_db()
+        assert second.status == Story.Status.APPROVED
+    storage.break_at = None
+    publish_course(course, storage=storage)
+    assert len(current(storage, course).stories) == 2
+
+
+def test_a_file_that_was_stored_wrongly_stops_the_publication(storage, course, story, monkeypatch):
+    monkeypatch.setattr(storage, "read", lambda path: b"something else")
+    with pytest.raises(PublishError, match="was not stored"):
+        publish_course(course, storage=storage)
+    assert not storage.exists(pointer_path(course.code))
+    assert not Release.objects.exists()
+
+
+def test_the_next_publication_repairs_a_file_that_was_damaged(storage, course, story):
+    publish_course(course, storage=storage)
+    for path in storage.root.rglob("*-*.*"):
+        if path.is_file():
+            path.write_bytes(b"half a fi")
+    publish_course(course, storage=storage)
+    assert current(storage, course).version == 2
+
+
+def test_going_back_turns_the_pointer_and_keeps_the_files(storage, course, unit, story):
+    first = publish_course(course, storage=storage).release
+    make_ready_story(course, unit, order=2)
+    second = publish_course(course, storage=storage).release
+    files = {path for path in storage.root.rglob("*") if path.is_file()}
+    make_current(first, storage=storage)
+    assert current(storage, course).version == 1
+    assert Release.objects.get(is_current=True) == first
+    assert {path for path in storage.root.rglob("*") if path.is_file()} == files
+    make_current(second, storage=storage)
+    assert len(current(storage, course).stories) == 2
+
+
+def test_the_version_after_going_back_is_a_new_one(storage, course, story):
+    first = publish_course(course, storage=storage).release
+    publish_course(course, storage=storage)
+    make_current(first, storage=storage)
+    assert publish_course(course, storage=storage).release.version == 3
+
+
+def test_going_back_restores_a_catalog_file_that_was_lost(storage, course, story):
+    first = publish_course(course, storage=storage).release
+    publish_course(course, storage=storage)
+    storage.root.joinpath(first.manifest_path).unlink()
+    make_current(first, storage=storage)
+    assert current(storage, course).version == 1
+
+
+def test_a_catalog_that_was_tampered_with_is_not_used(storage, course, story):
+    first = publish_course(course, storage=storage).release
+    second = publish_course(course, storage=storage).release
+    first.manifest["version"] = 7
+    with pytest.raises(PublishError, match="not the one"):
+        make_current(first, storage=storage)
+    assert current(storage, course).version == second.version
+
+
+def test_a_story_that_is_being_corrected_keeps_its_old_files(storage, course, unit, story):
+    publish_course(course, storage=storage)
+    old = current(storage, course).stories[0]
+    change_status(story, Story.Status.IN_REVIEW)
+    TokenGloss.objects.filter(token__sentence__story=story).update(gloss="yarım kalmış düzeltme")
+    Story.objects.filter(pk=story.pk).update(order=2)
+    make_ready_story(course, unit, order=1)
+    publish_course(course, storage=storage)
+    stories = current(storage, course).stories
+    assert [(entry.id == story.public_id, entry.order) for entry in stories] == [(False, 1), (True, 2)]
+    assert stories[1].files == old.files
+    story.refresh_from_db()
+    assert story.status == Story.Status.IN_REVIEW
+
+
+def test_a_story_that_cannot_be_built_is_reported_and_keeps_its_old_files(storage, course, unit, story):
+    publish_course(course, storage=storage)
+    old = current(storage, course).stories[0]
+    new = make_ready_story(course, unit, order=2)
+    voice = make_voice(language=course.learning_language)
+    result = publish_course(course, storage=storage)
+    reason = f"{voice} sesi eksik."
+    assert result.skipped == {story: reason, new: reason}
+    assert current(storage, course).stories == [old]
+    new.refresh_from_db()
+    assert new.status == Story.Status.APPROVED
+
+
+def test_a_voice_that_is_switched_off_stays_while_an_old_story_speaks_with_it(storage, course, unit, story):
+    publish_course(course, storage=storage)
+    change_status(story, Story.Status.IN_REVIEW)
+    Voice.objects.update(is_default=False, is_active=False)
+    voice = make_voice(language=course.learning_language, is_default=True)
+    make_ready_story(course, unit, order=2)
+    publish_course(course, storage=storage)
+    manifest = current(storage, course)
+    assert {item.code: item.is_default for item in manifest.voices} == {
+        story.narrations.get().voice.code: False,
+        voice.code: True,
+    }
+
+
+def test_an_archived_story_leaves_the_catalog(storage, course, unit, story):
+    make_ready_story(course, unit, order=2)
+    publish_course(course, storage=storage)
+    change_status(story, Story.Status.ARCHIVED)
+    publish_course(course, storage=storage)
+    assert [entry.order for entry in current(storage, course).stories] == [2]
+
+
+def test_drafts_and_units_that_are_not_published_stay_inside(storage, course, unit, story):
+    make_ready_story(course, unit, order=2, status=Story.Status.IN_REVIEW)
+    make_ready_story(course, make_course_unit(course, is_published=False))
+    other = make_course()
+    make_ready_story(other, make_course_unit(other))
+    publish_course(course, storage=storage)
+    assert [entry.id for entry in current(storage, course).stories] == [story.public_id]
+
+
+def test_an_empty_catalog_is_never_published(storage, course, unit, story):
+    publish_course(course, storage=storage)
+    change_status(story, Story.Status.ARCHIVED)
+    with pytest.raises(ValidationError, match="Yayınlanacak hikâye yok"):
+        publish_course(course, storage=storage)
+    assert len(current(storage, course).stories) == 1
+
+
+def test_a_missing_title_of_a_unit_stops_the_publication(storage, course, unit, story):
+    UnitText.objects.filter(unit=unit).delete()
+    with pytest.raises(ValidationError, match="metni eksik"):
+        publish_course(course, storage=storage)
+    assert storage.writes == []
+
+
+def test_stories_follow_the_order_of_the_course(storage, course, unit):
+    later = make_course_unit(course)
+    ids = [make_ready_story(course, *place).public_id for place in ((later, 1), (unit, 2), (unit, 1))]
+    publish_course(course, storage=storage)
+    manifest = current(storage, course)
+    assert [entry.id for entry in manifest.stories] == [ids[2], ids[1], ids[0]]
+    assert [item.id for item in manifest.units] == [unit.public_id, later.public_id]
+
+
+def test_the_course_list_names_the_open_courses_only(storage, course, story):
+    hidden = make_course(is_published=False)
+    make_ready_story(hidden, make_course_unit(hidden))
+    make_course()  # open, but without a catalog
+    for each in (course, hidden):
+        publish_course(each, storage=storage)
+    index = CourseIndex.model_validate_json(storage.read(COURSE_INDEX_PATH))
+    assert [(entry.code, entry.current) for entry in index.courses] == [(course.code, pointer_path(course.code))]
+
+
+def test_the_settings_choose_the_folder(settings, tmp_path, course, story):
+    settings.PUBLISH_DIR = tmp_path / "other"
+    publish_course(course)
+    pointer = json.loads((tmp_path / "other" / pointer_path(course.code)).read_text())
+    assert pointer["version"] == 1
