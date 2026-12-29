@@ -20,6 +20,7 @@ shasum -a 256 kokoro-v1.0.onnx voices-v1.0.bin
 cd ..
 docker build -t litline-spike .
 docker run --rm -v "$PWD:/spike" litline-spike python -m pytest -q -p no:cacheprovider
+docker run --rm -v "$PWD:/spike" litline-spike python build_base.py    # out/base.json
 docker run --rm -v "$PWD:/spike" litline-spike python narrate.py       # her ses: m4a, zamanlar, sync.html
 docker run --rm -v "$PWD:/spike" litline-spike python tts_listen.py    # ses karşılaştırma sayfası
 ```

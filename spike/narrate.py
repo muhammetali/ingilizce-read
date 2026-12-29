@@ -14,6 +14,7 @@ from pipeline.base_layer import SCHEMA_VERSION, build_base_layer, canonical_json
 from pipeline.checks import silent_stretches, timing_problems, words_over_silence
 from pipeline.encode import duration_ms, encode_aac
 from pipeline.engine import KokoroEngine, Voice
+from pipeline.linguistics import analyze, load_parser
 from pipeline.speech import speech_text
 from pipeline.sync_page import build_sync_page
 from pipeline.timing_map import Word, map_timings, needs_review
@@ -89,7 +90,7 @@ def narrate(engine: KokoroEngine, voice: Voice, base: dict, base_hash: str) -> d
 def main() -> None:
     story = json.loads((SPIKE_DIR / "story.json").read_text(encoding="utf-8"))
     voices = [Voice(**v) for v in json.loads((SPIKE_DIR / "voices.json").read_text(encoding="utf-8"))["voices"]]
-    base = build_base_layer(story)
+    base = analyze(build_base_layer(story), load_parser())
     OUT_DIR.mkdir(exist_ok=True)
     (OUT_DIR / "base.json").write_bytes(canonical_json(base))
     engine = KokoroEngine(SPIKE_DIR / "models")

@@ -4,13 +4,14 @@ import json
 from pathlib import Path
 
 from pipeline.base_layer import build_base_layer, canonical_json
+from pipeline.linguistics import analyze, load_parser
 
 SPIKE_DIR = Path(__file__).parent
 
 
 def main() -> None:
     story = json.loads((SPIKE_DIR / "story.json").read_text(encoding="utf-8"))
-    base = build_base_layer(story)
+    base = analyze(build_base_layer(story), load_parser())
     out = SPIKE_DIR / "out" / "base.json"
     out.parent.mkdir(exist_ok=True)
     out.write_bytes(canonical_json(base))
