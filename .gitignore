@@ -1,0 +1,50 @@
+# Bu depo herkese açık. Aşağıdaki dosyalar asla commit edilmez.
+
+# Plan dosyası yalnızca yerelde durur
+CLAUDE.md
+
+# Sırlar ve ortam dosyaları
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p8
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*credentials*.json
+.claude/settings.local.json
+
+# Üretilen içerik ve yerel veri (dosya deposunda durur, depoda değil)
+media/
+data/
+*.sqlite3
+*.dump
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Flutter ve Dart
+.dart_tool/
+.fvm/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# İşletim sistemi ve editör
+.DS_Store
+.idea/
+.vscode/
