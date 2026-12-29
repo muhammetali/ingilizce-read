@@ -34,3 +34,7 @@ Deneme uygulamasını telefonda açmak için `spike/README.md` dosyasına bakın
 ## Üçüncü taraf malzeme
 
 `NOTICE` dosyasındadır.
+
+## Lisans
+
+Tüm hakları saklıdır. Kod görülebilir, ama izin alınmadan kullanılamaz, kopyalanamaz ve dağıtılamaz. Üçüncü taraf malzeme kendi lisansına tabidir.
