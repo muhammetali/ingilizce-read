@@ -2,3 +2,4 @@
 library;
 
 export 'src/generated/exports.dart';
+export 'src/published.g.dart';

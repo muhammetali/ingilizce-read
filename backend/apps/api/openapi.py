@@ -4,7 +4,8 @@ import json
 
 from pydantic.json_schema import models_json_schema
 
-from apps.publishing.schemas import CatalogPointer, CourseIndex
+from apps.publishing.files import POINTER_PATH
+from apps.publishing.schemas import SCHEMA_VERSION, CatalogPointer, CourseIndex
 
 from .api import api
 
@@ -22,4 +23,6 @@ def openapi_document() -> str:
     for name, schema in definitions["$defs"].items():
         if schemas.setdefault(name, schema) != schema:
             raise ValueError(f"Two different schemas are called {name}.")
+    # What the app must know before it can read the first file; packages/api_client/tool/published.dart takes it over.
+    document["x-published"] = {"schema": SCHEMA_VERSION, "pointer": POINTER_PATH}
     return json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n"

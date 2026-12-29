@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,38 @@ StoryRow row(StoryStatus status, {VoidCallback? onTap}) => StoryRow(
 );
 
 void main() {
+  group('TitledPage', () {
+    Widget titled({RefreshCallback? onRefresh}) =>
+        page(TitledPage(title: 'Kütüphane', onRefresh: onRefresh, children: const [Text('one')]));
+
+    testWidgets('can be pulled down even when it is short, and waits for the end', (tester) async {
+      final done = Completer<void>();
+      var pulled = 0;
+      await tester.pumpWidget(
+        titled(
+          onRefresh: () {
+            pulled++;
+            return done.future;
+          },
+        ),
+      );
+      await tester.fling(find.text('one'), const Offset(0, 400), 1000);
+      // The indicator first moves to its place.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(pulled, 1);
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      done.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+    });
+
+    testWidgets('has nothing to pull when nothing can be refreshed', (tester) async {
+      await tester.pumpWidget(titled());
+      expect(find.byType(RefreshIndicator), findsNothing);
+    });
+  });
+
   group('AppButton', () {
     testWidgets('a busy button keeps its size, does nothing and says what it does', (tester) async {
       var pressed = 0;
@@ -127,6 +161,21 @@ void main() {
   });
 
   group('StoryRow', () {
+    testWidgets('is no button when it leads nowhere', (tester) async {
+      await tester.pumpWidget(
+        page(
+          const StoryRow(
+            order: 1,
+            title: 'The Wrong Bus',
+            titleSupport: 'Yanlış otobüs',
+            info: '4 dakika, 86 kelime',
+            status: StoryReady(),
+          ),
+        ),
+      );
+      expect(tester.getSemantics(find.byType(StoryRow)).getSemanticsData().flagsCollection.isButton, isFalse);
+    });
+
     testWidgets('is one button for a screen reader, which says the status', (tester) async {
       var opened = 0;
       await tester.pumpWidget(

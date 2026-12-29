@@ -54,7 +54,7 @@ class StoryRow extends StatelessWidget {
     required this.titleSupport,
     required this.info,
     required this.status,
-    required this.onTap,
+    this.onTap,
     this.onLongPress,
   });
 
@@ -65,7 +65,9 @@ class StoryRow extends StatelessWidget {
   /// Such as "4 dakika, 86 kelime".
   final String info;
   final StoryStatus status;
-  final VoidCallback onTap;
+
+  /// Without it the row is only read, not a button.
+  final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
   @override
@@ -77,7 +79,7 @@ class StoryRow extends StatelessWidget {
     final end = _end(colors);
     return MergeSemantics(
       child: Semantics(
-        button: true,
+        button: onTap != null,
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,

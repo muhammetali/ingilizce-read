@@ -2,16 +2,16 @@ import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:litline/app/app.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/app.dart';
+import 'support/fake_content.dart';
 
 Future<void> open(WidgetTester tester) async {
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(const ProviderScope(child: LitlineApp()));
-  await tester.pumpAndSettle();
+  await openApp(tester, FakeContent()..publish(catalog()));
 }
 
 Finder title(String text) => find.descendant(of: find.byType(TitledPage), matching: find.text(text));

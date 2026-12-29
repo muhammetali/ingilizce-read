@@ -29,8 +29,12 @@ def short(digest: str) -> str:
     return digest[:16]
 
 
+POINTER_PATH = "v1/courses/{course}/current.json"
+"""The one address that the app has to know; it finds every other file from there."""
+
+
 def pointer_path(course: str) -> str:
-    return f"v1/courses/{course}/current.json"
+    return POINTER_PATH.format(course=course)
 
 
 @dataclass(frozen=True)

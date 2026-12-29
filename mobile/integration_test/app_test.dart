@@ -1,12 +1,15 @@
+import 'package:design_system/design_system.dart' show StoryRow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:litline/app/app.dart';
 import 'package:litline/core/config/env.dart';
-import 'package:litline/core/database/database.dart';
+import 'package:litline/core/content/catalog_sync.dart';
+import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:material_ui/material_ui.dart';
 
-/// Runs on a phone or simulator: the app starts with its values, its tabs work and its database opens.
+/// Runs on a phone or simulator against the local server (`make up`, `make demo-content`): the app starts with its
+/// values, its tabs work, its database opens and the published stories are listed.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -23,5 +26,10 @@ void main() {
     expect(container.read(envProvider).course, 'en-tr');
     final database = container.read(databaseProvider);
     expect(await database.select(database.events).get(), isEmpty);
+    expect(await container.read(catalogSyncProvider.future), isNull);
+    await tester.pumpAndSettle();
+    final stories = await database.select(database.stories).get();
+    expect(stories, isNotEmpty);
+    expect(find.byType(StoryRow), findsNWidgets(stories.length));
   });
 }

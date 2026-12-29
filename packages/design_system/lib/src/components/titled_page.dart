@@ -3,17 +3,19 @@ import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A page that scrolls under its title. On a tablet it is a column in the middle.
+/// A page that scrolls under its title. On a tablet it is a column in the middle. With [onRefresh] it can be pulled
+/// down, and shows that until the future ends.
 class TitledPage extends StatelessWidget {
-  const TitledPage({super.key, required this.title, required this.children});
+  const TitledPage({super.key, required this.title, required this.children, this.onRefresh});
 
   final String title;
   final List<Widget> children;
+  final RefreshCallback? onRefresh;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: Center(
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final page = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: Space.readingColumn),
         child: ListView(
@@ -23,13 +25,24 @@ class TitledPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Space.screen),
               child: Semantics(
                 header: true,
-                child: Text(title, style: AppText.screenTitle.copyWith(color: AppColors.of(context).ink)),
+                child: Text(title, style: AppText.screenTitle.copyWith(color: colors.ink)),
               ),
             ),
             ...children,
           ],
         ),
       ),
-    ),
-  );
+    );
+    return SafeArea(
+      bottom: false,
+      child: onRefresh == null
+          ? page
+          : RefreshIndicator(
+              onRefresh: onRefresh!,
+              color: colors.pen,
+              backgroundColor: colors.paperRaised,
+              child: page,
+            ),
+    );
+  }
 }

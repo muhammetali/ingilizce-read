@@ -26,6 +26,7 @@ Gerekenler: Docker ve [FVM](https://fvm.app). Python paketleri bilgisayara kurul
 make setup   # ilk kurulum: .env, imajlar, veritabanı
 make admin   # panel için yönetici kullanıcı oluşturur
 make up      # http://localhost:8080
+make demo-content # iki örnek hikâye üretip yayınlar (ağ ve anahtar gerekmez)
 make mobile-run   # uygulamayı telefonda ya da simülatörde açar
 make help    # bütün komutlar
 make check   # bütün denetimler ve testler

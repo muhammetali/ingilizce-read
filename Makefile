@@ -75,7 +75,7 @@ format: env ## Format the Python code
 gen: database mobile-get ## Write the generated files: the contract, its Dart classes, the app's database code and texts
 	$(WEB_RUN) python manage.py export_openapi > contracts/openapi.json.new
 	mv contracts/openapi.json.new contracts/openapi.json
-	cd packages/api_client && $(DART) run swagger_parser -f swagger_parser.yaml
+	cd packages/api_client && $(DART) run swagger_parser -f swagger_parser.yaml && $(DART) run tool/published.dart
 	tools/dart_gen.sh
 
 gen-check: contract-check client-check dart-gen-check ## The generated files are the ones the code gives now
@@ -84,7 +84,8 @@ contract-check: database
 	$(WEB_RUN) python manage.py export_openapi | diff -u contracts/openapi.json - || { echo "Run 'make gen'."; exit 1; }
 
 client-check: mobile-get
-	cd packages/api_client && $(DART) run swagger_parser --check -f swagger_parser.yaml || { echo "Run 'make gen'."; exit 1; }
+	cd packages/api_client && $(DART) run swagger_parser --check -f swagger_parser.yaml && $(DART) run tool/published.dart --check \
+		|| { echo "Run 'make gen'."; exit 1; }
 
 dart-gen-check: mobile-get
 	tools/dart_gen.sh --check

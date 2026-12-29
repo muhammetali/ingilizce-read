@@ -94,6 +94,72 @@ abstract class AppLocalizations {
   /// **'Kütüphane'**
   String get library_title;
 
+  /// Said to a screen reader while the first catalog is on its way
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeler yükleniyor'**
+  String get library_loading;
+
+  /// How long a story is
+  ///
+  /// In tr, this message translates to:
+  /// **'{minutes} dakika, {words} kelime'**
+  String library_story_info(int minutes, int words);
+
+  /// How much of a unit is read, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} hikâyeden {read} tanesi okundu'**
+  String library_unit_progress(int read, int total);
+
+  /// Line above the list when the catalog could not be checked
+  ///
+  /// In tr, this message translates to:
+  /// **'Çevrimdışısın. İndirdiğin hikâyeleri okuyabilirsin.'**
+  String get library_offline;
+
+  /// Line above the list when the catalog is too new for this app
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni hikâyeler için uygulamayı güncelle.'**
+  String get library_update_app;
+
+  /// The level has no stories
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu seviyede henüz hikâye yok'**
+  String get library_empty_title;
+
+  /// The level has no stories
+  ///
+  /// In tr, this message translates to:
+  /// **'Yakında eklenecek.'**
+  String get library_empty_body;
+
+  /// There is no catalog on the phone and none could be fetched
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeler yüklenemedi'**
+  String get library_failed_title;
+
+  /// There is no catalog on the phone and none could be fetched
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet bağlantını denetleyip yeniden dene.'**
+  String get library_failed_body;
+
+  /// Button that looks for the catalog again
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden dene'**
+  String get library_failed_action;
+
+  /// The database of the phone could not be read
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygulamayı kapatıp yeniden aç.'**
+  String get library_unreadable_body;
+
   /// Tab and title of the word review
   ///
   /// In tr, this message translates to:

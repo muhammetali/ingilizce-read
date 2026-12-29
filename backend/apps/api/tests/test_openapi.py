@@ -4,6 +4,7 @@ from django.core.management import call_command
 
 from apps.api.openapi import openapi_document
 from apps.publishing import schemas
+from apps.publishing.files import POINTER_PATH, pointer_path
 from apps.remote_config.models import defaults
 
 FILES = ("BaseLayer", "SupportLayer", "Timings", "WordClips", "CatalogManifest", "CatalogPointer", "CourseIndex")
@@ -26,6 +27,12 @@ def test_every_published_file_is_in_the_contract():
 
 def _is_document(model):
     return isinstance(model, type) and issubclass(model, schemas.Document) and model is not schemas.Document
+
+
+def test_the_contract_says_where_the_app_starts_and_which_files_it_knows():
+    published = json.loads(openapi_document())["x-published"]
+    assert published == {"schema": schemas.SCHEMA_VERSION, "pointer": POINTER_PATH}
+    assert POINTER_PATH.format(course="en-tr") == pointer_path("en-tr")
 
 
 def test_the_contract_lets_the_app_ignore_new_fields():

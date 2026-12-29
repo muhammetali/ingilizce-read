@@ -1573,5 +1573,9 @@
       }
     }
   },
-  "servers": []
+  "servers": [],
+  "x-published": {
+    "pointer": "v1/courses/{course}/current.json",
+    "schema": 1
+  }
 }

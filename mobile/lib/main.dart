@@ -7,5 +7,11 @@ import 'package:litline/core/config/env.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   logUncaughtErrors();
-  runApp(ProviderScope(overrides: [envProvider.overrideWithValue(Env.ofThisBuild())], child: const LitlineApp()));
+  runApp(
+    ProviderScope(
+      observers: const [ProviderErrors()],
+      overrides: [envProvider.overrideWithValue(Env.ofThisBuild())],
+      child: const LitlineApp(),
+    ),
+  );
 }
