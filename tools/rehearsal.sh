@@ -135,6 +135,9 @@ expect "http leads to https" \
   "301 https://api.test/v1/health"
 panel=$(as_deployer sed -n 's/^ADMIN_PATH=//p' litline/.env)
 expect "the panel is where only its owner knows" "$(status api.test "/$panel/login/") $(status api.test /admin/login/)" "200 404"
+headers() { ask "$1" "$2" -o /dev/null -D - | tr -d '\r' | tr 'A-Z' 'a-z' | grep -E '^(x-|referrer-|strict-)' | sort | tr '\n' ';'; }
+expect "the panel says once how safe it wants to be" "$(headers api.test "/$panel/login/")" \
+  "referrer-policy: same-origin;strict-transport-security: max-age=31536000; includesubdomains;x-content-type-options: nosniff;x-frame-options: deny;"
 style=$(ask api.test "/$panel/login/" | grep -o '/static/admin/css/base\.[0-9a-f]*\.css')
 expect "its files come from the proxy and may be kept" \
   "$(ask api.test "$style" -o /dev/null -w '%{http_code} %header{cache-control}')" "200 public, max-age=31536000, immutable"
@@ -146,6 +149,7 @@ make_ready_story(course, make_course_unit(course))
 publish_course(course)
 PYTHON
 expect "a published file" "$(ask content.test /v1/courses.json -o /dev/null -w '%{http_code} %header{cache-control}')" "200 public, max-age=60"
+expect "and what kind of file it is" "$(headers content.test /v1/courses.json)" "x-content-type-options: nosniff;"
 expect "the name of the files shows nothing else" "$(status content.test /v1/health)" 404
 
 say "Closed doors"

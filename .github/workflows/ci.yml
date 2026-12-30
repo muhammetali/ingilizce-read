@@ -1,4 +1,4 @@
-# The checks of `make check` on a clean machine. No secret, no outside service, no deployment.
+# The checks of `make check` on a clean machine, then the images of what is on main. No secret, no deployment.
 name: CI
 
 on:
@@ -64,3 +64,45 @@ jobs:
           path: "**/test/failures/*.png"
           if-no-files-found: ignore
           retention-days: 7
+
+  images:
+    name: Images of the live server
+    # Only what passed everything above and is on main can go to the server.
+    needs: [backend, app, pictures]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGES: ghcr.io/${{ github.repository_owner }}/litline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the version
+        # As in the Makefile.
+        run: echo "APP_VERSION=$(git rev-parse --short "$GITHUB_SHA")" >>"$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and publish
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          # The files of the checkout, not a second copy from GitHub.
+          source: .
+          files: infra/docker/live.hcl
+          push: true
+          # What did not change is the same layer again: the server fetches only the rest.
+          set: |
+            *.platform=linux/amd64
+            web.cache-from=type=gha,scope=web
+            web.cache-to=type=gha,scope=web,mode=max
+            worker.cache-from=type=gha,scope=worker
+            worker.cache-to=type=gha,scope=worker,mode=max
+            caddy.cache-from=type=gha,scope=caddy
+            caddy.cache-to=type=gha,scope=caddy,mode=max

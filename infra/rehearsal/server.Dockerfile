@@ -10,6 +10,7 @@ RUN useradd --create-home --shell /bin/bash --groups docker deployer \
     && openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=example \
       -keyout /etc/ssl/private/rehearsal.key -out /etc/ssl/certs/rehearsal.pem 2>/dev/null
 COPY neighbour.conf /etc/nginx/sites-enabled/neighbour.conf
+COPY security.conf /etc/nginx/conf.d/security.conf
 COPY start.sh /start.sh
 VOLUME /var/lib/docker
 CMD ["/start.sh"]
