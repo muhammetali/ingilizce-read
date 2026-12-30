@@ -47,6 +47,17 @@ class StoryRounds {
     }
     return StoryRound(time: time, words: words);
   }
+
+  /// The dictionary words that were ever looked up in a story.
+  Future<Set<String>> lookedUp(String storyId) async {
+    final touches = _database.select(_database.events)
+      ..where((event) => event.storyId.equals(storyId) & event.type.equalsValue(EventType.wordTapped));
+    return {
+      for (final row in await touches.get())
+        if (ProgressEvent.read(row.type, storyId: row.storyId, payload: row.payload) case WordTapped(:final word?))
+          word.lexeme,
+    };
+  }
 }
 
 final storyRoundsProvider = Provider<StoryRounds>((ref) => StoryRounds(ref.watch(databaseProvider)));

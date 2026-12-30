@@ -223,6 +223,20 @@ void main() {
     expect(await tables(), before);
   });
 
+  test('events that belong together are written together or not at all', () async {
+    const first = QuizAnswered('s', kind: QuizItemKind.question, index: 0, correct: true);
+    const second = QuizCompleted('s', correct: 1, total: 1);
+    await log.appendAll(const [first, second]);
+    final rows = await database.select(database.events).get();
+    expect([for (final row in rows) row.type], [EventType.quizAnswered, EventType.quizCompleted]);
+    expect(rows.first.occurredAt, rows.last.occurredAt);
+    expect(rows.first.uuid, isNot(rows.last.uuid));
+    // The second one cannot be worked out any more.
+    await database.customStatement('DROP TABLE story_progress');
+    await expectLater(log.appendAll(const [first, second]), throwsException);
+    expect(await database.select(database.events).get(), hasLength(2));
+  });
+
   test('when what follows from an event cannot be written, the event is not there either', () async {
     await database.customStatement('DROP TABLE story_progress');
     await expectLater(log.append(const StoryOpened('s')), throwsException);

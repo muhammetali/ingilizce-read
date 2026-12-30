@@ -37,11 +37,14 @@ abstract interface class AudioEngine {
   Future<void> dispose();
 }
 
-/// Plays short recordings out of one file, such as single words.
+/// Plays short parts of one file, such as single words.
 ///
 /// The player itself ends a clip; nothing has to watch its position.
 abstract interface class ClipPlayer {
   Future<void> load(AudioLocation location);
+
+  /// Playback speed; the pitch is kept.
+  Future<void> setSpeed(double speed);
 
   /// Plays [clip] from its start, instead of any clip still sounding.
   Future<void> play(AudioClip clip);

@@ -96,13 +96,20 @@ void main() {
 
   group('MarkerStroke', () {
     const text = 'The Wrong Bus';
-    Widget stroke(double progress, {bool drawIn = false, bool reduceMotion = false, double width = 400}) => page(
+    Widget stroke(
+      double progress, {
+      bool drawIn = false,
+      bool reduceMotion = false,
+      double width = 400,
+      TextRange? range,
+    }) => page(
       SizedBox(
         width: width,
         child: MarkerStroke(
           text: text,
           style: AppText.storyTitle,
           marker: MarkerColor.yellow,
+          range: range,
           progress: progress,
           drawIn: drawIn,
         ),
@@ -140,6 +147,18 @@ void main() {
       final half = pathOf(tester).getBounds();
       expect(half.left, whole.left);
       expect(half.width - 6, closeTo((whole.width - 6) / 2, 0.5));
+    });
+
+    testWidgets('marks a word of it, and another one after that', (tester) async {
+      await tester.pumpWidget(stroke(1));
+      final whole = pathOf(tester).getBounds();
+      await tester.pumpWidget(stroke(1, range: const TextRange(start: 4, end: 9)));
+      final wrong = pathOf(tester).getBounds();
+      await tester.pumpWidget(stroke(1, range: const TextRange(start: 10, end: 13)));
+      final bus = pathOf(tester).getBounds();
+      expect(wrong.left, greaterThan(whole.left));
+      expect(bus.left, greaterThan(wrong.right - 6));
+      expect(bus.right, closeTo(whole.right, 0.5));
     });
 
     testWidgets('marks every line of a long text', (tester) async {
@@ -522,5 +541,99 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('satır 0'), findsNothing);
     });
+  });
+
+  group('askBeforeLosing', () {
+    Future<List<bool>> ask(WidgetTester tester) async {
+      final answers = <bool>[];
+      await tester.pumpWidget(
+        page(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => answers.add(
+                await askBeforeLosing(context, title: 'Çıkılsın mı?', body: 'Kaydedilmez.', agree: 'Çık', keep: 'Dön'),
+              ),
+              child: const Text('aç'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pumpAndSettle();
+      expect(answers, isEmpty);
+      return answers;
+    }
+
+    for (final (name, leave, agreed) in [
+      ('agreeing', (WidgetTester tester) => tester.tap(find.text('Çık')), true),
+      ('keeping it', (WidgetTester tester) => tester.tap(find.text('Dön')), false),
+      ('pulling the sheet away', (WidgetTester tester) => tester.tapAt(const Offset(200, 20)), false),
+    ]) {
+      testWidgets('$name means $agreed', (tester) async {
+        final answers = await ask(tester);
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(answers, [agreed]);
+        expect(find.text('Çıkılsın mı?'), findsNothing);
+      });
+    }
+  });
+
+  testWidgets('Disclosure opens and closes, and says which', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(page(const Disclosure(title: 'Neden?', child: Text('Çünkü'))));
+    Tristate expanded() => tester.getSemantics(find.text('Neden?')).flagsCollection.isExpanded;
+    expect(find.text('Çünkü'), findsNothing);
+    expect(expanded(), Tristate.isFalse);
+    await tester.tap(find.text('Neden?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Çünkü'), findsOneWidget);
+    expect(expanded(), Tristate.isTrue);
+    await tester.tap(find.text('Neden?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Çünkü'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('TaskBar leaves, and says where the reader is only once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var left = 0;
+    await tester.pumpWidget(
+      page(
+        TaskBar(
+          leaveLabel: 'Kapat',
+          onLeave: () => left++,
+          progress: 0.2,
+          marker: MarkerColor.yellow,
+          progressLabel: '5 sorudan 2.',
+          position: '2 / 5',
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Kapat'));
+    expect(left, 1);
+    expect(find.text('2 / 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('5 sorudan 2.'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('2 / 5')), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('TaskPage scrolls between its bar and its footer', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColors.white),
+        home: TaskPage(
+          bar: const Text('üst'),
+          footer: AppButton(label: 'alt', onPressed: () {}),
+          children: [for (var i = 0; i < 60; i++) Text('satır $i')],
+        ),
+      ),
+    );
+    final bar = tester.getTopLeft(find.text('üst'));
+    final footer = tester.getTopLeft(find.text('alt'));
+    await tester.drag(find.text('satır 3'), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect((tester.getTopLeft(find.text('üst')), tester.getTopLeft(find.text('alt'))), (bar, footer));
+    expect(tester.getBottomLeft(find.text('satır 59')).dy, lessThan(footer.dy));
   });
 }

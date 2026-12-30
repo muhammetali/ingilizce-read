@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/core/content/catalog_store.dart';
 import 'package:litline/core/content/catalog_sync.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
@@ -86,6 +87,48 @@ void main() {
     expect(await look(), isNull);
     expect(await titles(), ['The Right Bus']);
     expect(await database.select(database.storyProgress).get(), hasLength(1));
+  });
+
+  test('the next story is the one after it in the course, up to the end of the level', () async {
+    content.publish(
+      catalog((json) {
+        final unit = (json['units']! as List<Object?>).single! as Json;
+        final story = storyOf(json);
+        // The order counts, not the place in the file.
+        final stories = [
+          ('b1', 'second', 1),
+          ('a2', 'first', 2),
+          ('a1', 'first', 1),
+          ('c1', 'other level', 1),
+          ('b2', 'second', 2),
+        ];
+        json['units'] = [
+          for (final (id, level, order) in [('second', 'A1', 2), ('first', 'A1', 1), ('other level', 'A2', 1)])
+            {
+              ...unit,
+              'id': id,
+              'level': level,
+              'order': order,
+              'stories': [
+                for (final (story, unit, _) in stories)
+                  if (unit == id) story,
+              ],
+            },
+        ];
+        json['stories'] = [
+          for (final (id, unit, order) in stories)
+            {...story, 'id': id, 'unit': unit, 'order': order, 'level': unit == 'other level' ? 'A2' : 'A1'},
+        ];
+      }),
+    );
+    await look();
+    final store = container.read(catalogStoreProvider);
+    expect((await store.firstStory(course))?.id, 'a1');
+    final next = <String, String?>{};
+    for (final story in await database.select(database.stories).get()) {
+      next[story.id] = (await store.nextStory(story))?.id;
+    }
+    expect(next, {'a1': 'a2', 'a2': 'b1', 'b1': 'b2', 'b2': null, 'c1': null});
   });
 
   test('an earlier version is taken as well', () async {

@@ -1,0 +1,420 @@
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/app/paths.dart';
+import 'package:litline/app/router.dart';
+import 'package:litline/core/content/story_opener.dart';
+import 'package:litline/core/database/database.dart' hide StoryRow;
+import 'package:litline/core/database/tables.dart' show EventType;
+import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/quiz/application/quiz.dart';
+import 'package:litline/features/quiz/application/quiz_items.dart';
+import 'package:litline/features/quiz/presentation/question_page.dart';
+import 'package:litline/features/quiz/presentation/quiz_screen.dart';
+import 'package:litline/features/quiz/presentation/result_page.dart';
+import 'package:reader/reader.dart';
+
+import 'support/app.dart';
+import 'support/device.dart';
+import 'support/fake_content.dart';
+import 'support/quiz_story.dart';
+import 'support/screens.dart';
+
+void main() {
+  late FakeContent content;
+  late FakeDevice device;
+  late List<Object?> haptics;
+  setUp(() {
+    content = FakeContent();
+    device = FakeDevice();
+    haptics = [];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  });
+
+  /// Opens the app and over the library the quiz of story [number] out of two.
+  Future<ProviderContainer> openQuiz(
+    WidgetTester tester, {
+    int number = 1,
+    List<ProgressEvent> before = const [],
+    bool fetched = true,
+  }) async {
+    content.publish(content.stories(2, layers: quizStory()));
+    final container = await openApp(tester, content, device: device);
+    for (final event in before) {
+      await container.read(eventLogProvider).append(event);
+    }
+    if (fetched) {
+      final brought = container.read(storyOpenerProvider).bring('story-$number');
+      await tester.pumpAndSettle();
+      await brought;
+    }
+    unawaited(container.read(routerProvider).push(Paths.toQuiz('story-$number')));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Quiz quizOf(WidgetTester tester) => tester.widget<QuestionPage>(find.byType(QuestionPage)).quiz;
+
+  Future<void> choose(WidgetTester tester, {required bool right}) async {
+    final item = quizOf(tester).item;
+    final option = right ? item.answer : (item.answer + 1) % item.options.length;
+    final choice = find.byType(ChoiceOption).at(option);
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> goOn(WidgetTester tester) async {
+    await tester.tap(find.text('Devam'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Answers everything that is still open; the questions in [wrong] are counted from the first one.
+  Future<void> answerAll(WidgetTester tester, {Set<int> wrong = const {}}) async {
+    while (find.byType(QuestionPage).evaluate().isNotEmpty) {
+      final quiz = quizOf(tester);
+      if (quiz.answer == null) await choose(tester, right: !wrong.contains(quiz.shown));
+      await goOn(tester);
+    }
+  }
+
+  Future<List<Json>> written(ProviderContainer container, EventType type) async {
+    final database = container.read(databaseProvider);
+    return [
+      for (final event in await database.select(database.events).get())
+        if (event.type == type) event.payload,
+    ];
+  }
+
+  List<ChoiceState> states(WidgetTester tester) => [
+    for (final option in tester.widgetList<ChoiceOption>(find.byType(ChoiceOption))) option.state,
+  ];
+
+  group('a question about the story', () {
+    testWidgets('is asked with its translation at the first level', (tester) async {
+      await openQuiz(tester);
+      expect(find.text('What does Deniz buy?'), findsOneWidget);
+      expect(find.text('Deniz ne alır?'), findsOneWidget);
+      expect(find.text('1 / 6'), findsOneWidget);
+      expect(find.text('Devam'), findsNothing);
+      expect(states(tester), everyElement(ChoiceState.open));
+    });
+
+    testWidgets('is asked without it when the translations are not always shown', (tester) async {
+      final container = await openQuiz(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.onTap);
+      await tester.pumpAndSettle();
+      expect(find.text('Deniz ne alır?'), findsNothing);
+    });
+
+    testWidgets('says what was wrong and why, and waits for the reader', (tester) async {
+      await openQuiz(tester);
+      await choose(tester, right: false);
+      final answer = quizOf(tester).item.answer;
+      expect(states(tester)[answer], ChoiceState.correct);
+      expect(states(tester)[(answer + 1) % 3], ChoiceState.wrong);
+      expect(states(tester)[(answer + 2) % 3], ChoiceState.other);
+      expect(find.text('Deniz buys a ticket.'), findsOneWidget);
+      expect(find.text('Bilet alır.'), findsOneWidget);
+      expect(haptics, ['HapticFeedbackType.errorNotification']);
+      await tester.pump(const Duration(minutes: 1));
+      expect(find.text('1 / 6'), findsOneWidget);
+      await goOn(tester);
+      expect(find.text('2 / 6'), findsOneWidget);
+      expect(find.text('Who looks at the ticket?'), findsOneWidget);
+    });
+
+    testWidgets('cannot be answered twice', (tester) async {
+      await openQuiz(tester);
+      await choose(tester, right: true);
+      expect(haptics, ['HapticFeedbackType.successNotification']);
+      final before = states(tester);
+      expect(before.where((state) => state == ChoiceState.other), hasLength(2));
+      await choose(tester, right: false);
+      expect(states(tester), before);
+      expect(haptics, hasLength(1));
+    });
+
+    testWidgets('tells a screen reader whether the answer was right', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openQuiz(tester);
+      await choose(tester, right: false);
+      expect(find.bySemanticsLabel(RegExp(r'^Yanlış\nDeniz buys a ticket\.')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Doğru\nA ticket$')), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('a word is asked in its sentence, where it is marked', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openQuiz(tester);
+    for (var i = 0; i < 3; i++) {
+      await choose(tester, right: true);
+      await goOn(tester);
+    }
+    expect(find.text('Bu cümlede işaretli kelimenin anlamı ne?'), findsOneWidget);
+    final sentence = tester.widget<MarkerStroke>(find.byType(MarkerStroke));
+    expect(sentence.range!.textInside(sentence.text), 'ticket');
+    expect(find.bySemanticsLabel('Deniz buys a ticket. İşaretli kelime: ticket'), findsOneWidget);
+    expect([for (final option in quizOf(tester).item.options) option], unorderedEquals(['bilet', 'çanta', 'yol']));
+    await choose(tester, right: false);
+    expect(find.text('Deniz bir bilet alır.'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a sentence is heard once by itself, at the speed of the reader, and again on demand', (tester) async {
+    final container = await openQuiz(tester);
+    for (var i = 0; i < 5; i++) {
+      expect(device.words.sounding, isNull);
+      await choose(tester, right: true);
+      await goOn(tester);
+    }
+    expect(find.text('Hangi cümleyi duydun?'), findsOneWidget);
+    final question = quizOf(tester).item as ListeningQuestion;
+    expect(device.words.loaded!.path, startsWith('audio-en-us-1'));
+    expect(device.words.speed, container.read(preferencesProvider).speedFor('A1').rate);
+    expect(device.words.sounding, question.clip);
+    await device.words.stop();
+    await tester.pumpAndSettle();
+    expect(device.words.sounding, isNull);
+    await tester.tap(find.byTooltip('Cümleyi dinle'));
+    expect(device.words.sounding, question.clip);
+    await choose(tester, right: true);
+    expect(device.words.sounding, isNull);
+    expect(find.text(question.sentence.translation!), findsOneWidget);
+  });
+
+  testWidgets('a story whose sound cannot be opened is asked about without listening', (tester) async {
+    device.failToLoadClips = true;
+    await openQuiz(tester);
+    expect(find.text('1 / 5'), findsOneWidget);
+    expect(quizOf(tester).items.whereType<ListeningQuestion>(), isEmpty);
+  });
+
+  group('the answers', () {
+    testWidgets('are written down when all are given', (tester) async {
+      final container = await openQuiz(tester);
+      for (var i = 0; i < 5; i++) {
+        await choose(tester, right: i != 0 && i != 3);
+        await goOn(tester);
+      }
+      expect(await written(container, EventType.quizAnswered), isEmpty);
+      await choose(tester, right: true);
+      final answers = await written(container, EventType.quizAnswered);
+      expect([for (final answer in answers) answer['correct']], [false, true, true, false, true, true]);
+      expect(
+        [for (final answer in answers) answer['item_kind']],
+        ['question', 'question', 'question', 'word', 'word', 'listening'],
+      );
+      expect(await written(container, EventType.quizCompleted), [
+        {'correct': 4, 'total': 6},
+      ]);
+      final database = container.read(databaseProvider);
+      final story = await database.select(database.storyProgress).getSingle();
+      expect(story.bestQuizRatio, closeTo(4 / 6, 0.001));
+    });
+
+    testWidgets('a word that was wrong comes into the first box of the review, a right one does not', (tester) async {
+      final container = await openQuiz(tester);
+      await answerAll(tester, wrong: {3});
+      final database = container.read(databaseProvider);
+      final word = await database.select(database.lexemeState).getSingle();
+      expect((word.lexeme, word.box, word.wrongCount), ('ticket|NOUN', 1, 1));
+    });
+
+    testWidgets('are lost when the reader leaves, who is asked before', (tester) async {
+      final container = await openQuiz(tester);
+      await choose(tester, right: true);
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Testten çıkılsın mı?'), findsOneWidget);
+      expect(find.text('Yanıtların kaydedilmez.'), findsOneWidget);
+      await tester.tap(find.text('Teste dön'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 6'), findsOneWidget);
+
+      // The button of the phone asks as well.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Çık'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(await written(container, EventType.quizAnswered), isEmpty);
+      expect(await written(container, EventType.quizCompleted), isEmpty);
+      expect(device.words.disposed, isTrue);
+    });
+
+    testWidgets('nobody is asked who has not answered yet, or has answered everything', (tester) async {
+      final container = await openQuiz(tester);
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsNothing);
+
+      unawaited(container.read(routerProvider).push(Paths.toQuiz('story-1')));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await choose(tester, right: true);
+        await goOn(tester);
+      }
+      await choose(tester, right: true);
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(await written(container, EventType.quizCompleted), hasLength(1));
+    });
+  });
+
+  group('the result', () {
+    testWidgets('shows the number, what was wrong with its explanation, and the new words', (tester) async {
+      await openQuiz(tester);
+      await answerAll(tester, wrong: {1, 4});
+      expect(find.byType(ResultPage), findsOneWidget);
+      expect(find.text('4 / 6'), findsOneWidget);
+      expect(find.text('Yanlış yaptığın'), findsOneWidget);
+      expect(find.byType(Disclosure), findsNWidgets(2));
+      expect(find.text('Şoför bakar.'), findsNothing);
+      await tester.tap(find.text('Who looks at the ticket?'));
+      await tester.pumpAndSettle();
+      expect(find.text('The driver'), findsOneWidget);
+      expect(find.text('The driver looks at the ticket.'), findsOneWidget);
+      expect(find.text('Şoför bakar.'), findsOneWidget);
+      expect(find.text('Tekrar listene eklendi'), findsOneWidget);
+      expect(find.text('driver'), findsNWidgets(2), reason: 'the missed question and the list');
+    });
+
+    testWidgets('says only that when everything was right', (tester) async {
+      await openQuiz(tester);
+      await answerAll(tester);
+      expect(find.text('Hepsi doğru.'), findsOneWidget);
+      expect(find.text('6 / 6'), findsNothing);
+      expect(find.text('Yanlış yaptığın'), findsNothing);
+      expect(find.text('Tekrar listene eklendi'), findsNothing);
+    });
+
+    testWidgets('names the words that were looked up in the story as well', (tester) async {
+      await openQuiz(
+        tester,
+        before: const [
+          WordTapped(
+            'story-1',
+            sentence: 5,
+            token: 3,
+            word: MetWord(
+              lexeme: 'way|NOUN',
+              sentence: 5,
+              token: 3,
+              sentenceText: 'Nobody knows the way.',
+              tokenStart: 17,
+              tokenEnd: 20,
+              contextGloss: 'yol',
+              lexemeGloss: 'yol',
+            ),
+          ),
+        ],
+      );
+      await answerAll(tester, wrong: {3});
+      expect(find.text('way, ticket'), findsOneWidget);
+    });
+
+    testWidgets('leads to the next story, and from there back to the library', (tester) async {
+      await openQuiz(tester);
+      await answerAll(tester);
+      await tester.tap(find.text('Sıradaki hikâye'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsNothing);
+      expect(find.byType(ReaderView), findsOneWidget);
+      expect(content.asked.where((path) => path.contains('stories/story-2/')), isNotEmpty);
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
+    testWidgets('leads to the library after the last story of the level', (tester) async {
+      await openQuiz(tester, number: 2);
+      await answerAll(tester);
+      expect(find.text('Sıradaki hikâye'), findsNothing);
+      await tester.tap(find.text('Kütüphaneye dön'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+  });
+
+  testWidgets('the time counts for the quiz of the story', (tester) async {
+    final container = await openQuiz(tester);
+    await tester.pump(const Duration(seconds: 10));
+    await tester.tap(find.byTooltip('Kapat'));
+    await tester.pumpAndSettle();
+    final times = await written(container, EventType.activeTime);
+    expect([for (final time in times) time['screen']], contains('quiz'));
+  });
+
+  testWidgets('a story that cannot be fetched can be tried again', (tester) async {
+    content.publish(content.stories(1, layers: quizStory()));
+    final container = await openApp(tester, content, device: device);
+    content.broken = DioExceptionType.connectionError;
+    unawaited(container.read(routerProvider).push(Paths.toQuiz('story-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hikâye açılamadı'), findsOneWidget);
+    content.broken = null;
+    await tester.tap(find.text('Yeniden dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('What does Deniz buy?'), findsOneWidget);
+  });
+
+  group('good screens:', () {
+    testOnPhones('the three kinds of question and the result', (tester) async {
+      content.publish(content.stories(2, layers: quizStory()));
+      final container = await openQuiz(tester);
+      await expectGoodScreen(tester, container, 'quiz_story');
+      await choose(tester, right: false);
+      await expectGoodScreen(tester, container, 'quiz_story_wrong');
+      await goOn(tester);
+      for (var i = 0; i < 2; i++) {
+        await choose(tester, right: true);
+        await goOn(tester);
+      }
+      await expectGoodScreen(tester, container, 'quiz_word');
+      await choose(tester, right: false);
+      await expectGoodScreen(tester, container, 'quiz_word_wrong');
+      await goOn(tester);
+      await choose(tester, right: true);
+      await goOn(tester);
+      await expectGoodScreen(tester, container, 'quiz_listening');
+      await choose(tester, right: true);
+      // What is cut off at the edge of the page is too small to hit, and nobody would.
+      await tester.ensureVisible(find.byType(PlayButton));
+      await expectGoodScreen(tester, container, 'quiz_listening_right');
+      await goOn(tester);
+      await tester.tap(find.byType(Disclosure).first);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'quiz_result');
+    });
+
+    testOnPhones('leaving', (tester) async {
+      final container = await openQuiz(tester);
+      await choose(tester, right: true);
+      await tester.tap(find.byTooltip('Kapat'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'quiz_leave');
+    });
+
+    testOnPhones('nothing wrong', (tester) async {
+      final container = await openQuiz(tester);
+      await answerAll(tester);
+      await expectGoodScreen(tester, container, 'quiz_result_right');
+    });
+  });
+}

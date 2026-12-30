@@ -19,26 +19,31 @@ class EventLog {
   final Future<AppVersion> Function() _version;
   late final _projector = ProgressProjector(_database);
 
-  Future<void> append(ProgressEvent event) async {
+  Future<void> append(ProgressEvent event) => appendAll([event]);
+
+  /// All of them or none, as if they happened at once.
+  Future<void> appendAll(List<ProgressEvent> events) async {
     // Before anything is waited for.
     final now = clock.now();
     final build = (await _version()).build;
     await _database.transaction(() async {
-      final row = await _database
-          .into(_database.events)
-          .insertReturning(
-            EventsCompanion.insert(
-              uuid: const Uuid().v4(),
-              type: event.type,
-              course: _course,
-              storyId: Value(event.storyId),
-              payload: event.payload,
-              occurredAt: now,
-              localDay: LocalDay.of(now),
-              appBuild: build,
-            ),
-          );
-      await _projector.apply(row);
+      for (final event in events) {
+        final row = await _database
+            .into(_database.events)
+            .insertReturning(
+              EventsCompanion.insert(
+                uuid: const Uuid().v4(),
+                type: event.type,
+                course: _course,
+                storyId: Value(event.storyId),
+                payload: event.payload,
+                occurredAt: now,
+                localDay: LocalDay.of(now),
+                appBuild: build,
+              ),
+            );
+        await _projector.apply(row);
+      }
     });
   }
 }

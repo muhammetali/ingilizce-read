@@ -9,6 +9,7 @@ import 'package:reader/reader.dart';
 class FakeClipPlayer implements ClipPlayer {
   AudioLocation? loaded;
   AudioClip? sounding;
+  double speed = 1;
   bool failToLoad = false;
   bool disposed = false;
 
@@ -21,6 +22,9 @@ class FakeClipPlayer implements ClipPlayer {
     loaded = location;
     await gates[location.path]?.future;
   }
+
+  @override
+  Future<void> setSpeed(double speed) async => this.speed = speed;
 
   @override
   Future<void> play(AudioClip clip) async => sounding = clip;

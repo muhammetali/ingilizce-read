@@ -10,6 +10,9 @@ abstract final class Paths {
   static const _reader = '/reader';
   static const reader = '$_reader/:$storyId';
 
+  static const _quiz = '/quiz';
+  static const quiz = '$_quiz/:$storyId';
+
   static const storyId = 'storyId';
   static const level = 'level';
 
@@ -19,6 +22,8 @@ abstract final class Paths {
   static String toGoal({required String level}) => _with(onboardingGoal, {Paths.level: level});
   static String toReader(String storyId, {bool fromStart = false}) =>
       _with('$_reader/${Uri.encodeComponent(storyId)}', {if (fromStart) Paths.fromStart: ''});
+
+  static String toQuiz(String storyId) => '$_quiz/${Uri.encodeComponent(storyId)}';
 
   static String _with(String path, Map<String, String> parameters) =>
       parameters.isEmpty ? path : '$path?${Uri(queryParameters: parameters).query}';

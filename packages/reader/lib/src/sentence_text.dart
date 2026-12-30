@@ -149,9 +149,11 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
 
   @override
   Widget build(BuildContext context) {
+    final canBeTapped = widget.onTokenTap != null || widget.onBlankTap != null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapUp: _onTapUp,
+      // Where nothing follows, a screen reader must not offer it either.
+      onTapUp: canBeTapped ? _onTapUp : null,
       onLongPress: widget.onLongPress,
       child: RepaintBoundary(
         child: CustomPaint(

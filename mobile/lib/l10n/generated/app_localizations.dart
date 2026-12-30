@@ -370,23 +370,23 @@ abstract class AppLocalizations {
   /// **'Uygulamayı kapatıp yeniden aç.'**
   String get catalog_unreadable_body;
 
-  /// Button that leaves the story
+  /// Button that leaves a page which fills the screen
   ///
   /// In tr, this message translates to:
   /// **'Kapat'**
-  String get reader_close;
+  String get close;
 
   /// Said to a screen reader while a story is on its way
   ///
   /// In tr, this message translates to:
   /// **'Hikâye açılıyor'**
-  String get reader_loading;
+  String get story_opening;
 
   /// The story could not be opened at all
   ///
   /// In tr, this message translates to:
   /// **'Hikâye açılamadı'**
-  String get reader_failed_title;
+  String get story_not_opened_title;
 
   /// Shown above the play button to somebody who opens a story for the first time
   ///
@@ -460,6 +460,12 @@ abstract class AppLocalizations {
   /// **'Baktığın kelimeler'**
   String get story_end_words;
 
+  /// Goes on to the questions about the story
+  ///
+  /// In tr, this message translates to:
+  /// **'Teste geç'**
+  String get story_end_quiz;
+
   /// Begins the second round of the story, without the translations
   ///
   /// In tr, this message translates to:
@@ -488,7 +494,7 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Cümleyi dinle'**
-  String get reader_listen_sentence;
+  String get listen_sentence;
 
   /// Plays one sentence slowly
   ///
@@ -699,6 +705,108 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Mavi'**
   String get reading_marker_blue;
+
+  /// How far the quiz is, said to a screen reader; the dot makes the number an ordinal
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} sorudan {number}.'**
+  String quiz_progress(int number, int total);
+
+  /// The number of the question, or of the right answers, out of all
+  ///
+  /// In tr, this message translates to:
+  /// **'{number} / {total}'**
+  String quiz_position(int number, int total);
+
+  /// Above a sentence with a marked word
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu cümlede işaretli kelimenin anlamı ne?'**
+  String get quiz_word_question;
+
+  /// Said to a screen reader for a sentence with a marked word
+  ///
+  /// In tr, this message translates to:
+  /// **'{sentence} İşaretli kelime: {word}'**
+  String quiz_marked_word(String sentence, String word);
+
+  /// Above the button that plays a sentence
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangi cümleyi duydun?'**
+  String get quiz_listening_question;
+
+  /// Said to a screen reader for the right answer
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğru'**
+  String get answer_right;
+
+  /// Said to a screen reader for a wrong answer
+  ///
+  /// In tr, this message translates to:
+  /// **'Yanlış'**
+  String get answer_wrong;
+
+  /// Button to the next question
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam'**
+  String get go_on;
+
+  /// Asked when somebody closes a quiz that is not finished
+  ///
+  /// In tr, this message translates to:
+  /// **'Testten çıkılsın mı?'**
+  String get quiz_leave_title;
+
+  /// Asked when somebody closes a quiz that is not finished
+  ///
+  /// In tr, this message translates to:
+  /// **'Yanıtların kaydedilmez.'**
+  String get quiz_leave_body;
+
+  /// Button that leaves the quiz
+  ///
+  /// In tr, this message translates to:
+  /// **'Çık'**
+  String get quiz_leave;
+
+  /// Button that goes on with the quiz
+  ///
+  /// In tr, this message translates to:
+  /// **'Teste dön'**
+  String get quiz_stay;
+
+  /// The result when nothing was wrong
+  ///
+  /// In tr, this message translates to:
+  /// **'Hepsi doğru.'**
+  String get quiz_result_all;
+
+  /// Under the number of right answers, such as: 4 / 5
+  ///
+  /// In tr, this message translates to:
+  /// **'doğru'**
+  String get quiz_result_right;
+
+  /// Above the questions that were answered wrong
+  ///
+  /// In tr, this message translates to:
+  /// **'Yanlış yaptığın'**
+  String get quiz_result_missed;
+
+  /// Above the words that the story has brought into the review
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar listene eklendi'**
+  String get quiz_result_words;
+
+  /// Button that opens the story after this one
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki hikâye'**
+  String get next_story;
 
   /// Tab and title of the word review
   ///

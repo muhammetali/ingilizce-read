@@ -339,24 +339,13 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     ),
   );
 
-  Widget _topBar(int done, int total) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: Space.screen),
-      child: Row(
-        children: [
-          ReaderCloseButton(label: widget.strings.close, onPressed: widget.onClose),
-          const SizedBox(width: Space.s2),
-          Expanded(
-            child: ProgressLine(
-              value: total == 0 ? 0 : done / total,
-              marker: widget.marker,
-              semanticLabel: widget.strings.progress(done, total),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _topBar(int done, int total) => TaskBar(
+    leaveLabel: widget.strings.close,
+    onLeave: widget.onClose,
+    progress: total == 0 ? 0 : done / total,
+    marker: widget.marker,
+    progressLabel: widget.strings.progress(done, total),
+  );
 
   Widget _hint(AppColors colors) => DecoratedBox(
     decoration: BoxDecoration(color: colors.ink, borderRadius: BorderRadius.circular(Radii.control)),
@@ -501,18 +490,4 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
       ),
     );
   }
-}
-
-/// Leaves the story. It stands in the same place while the story is still on its way.
-class ReaderCloseButton extends StatelessWidget {
-  const ReaderCloseButton({super.key, required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: Space.s2, top: Space.s1, bottom: Space.s1),
-    child: IconButton(onPressed: onPressed, tooltip: label, icon: const Icon(Icons.close_rounded)),
-  );
 }

@@ -10,6 +10,7 @@ import 'package:litline/core/progress/story_round.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/reading_settings.dart';
 import 'package:litline/core/widgets/story_failure_text.dart';
+import 'package:litline/core/widgets/story_not_open.dart';
 import 'package:litline/features/reader/application/reading.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
 import 'package:litline/features/reader/presentation/story_end.dart';
@@ -18,11 +19,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
-  const ReaderScreen({super.key, required this.storyId, this.fromStart = false, required this.onClose});
+  const ReaderScreen({
+    super.key,
+    required this.storyId,
+    this.fromStart = false,
+    required this.onClose,
+    required this.onQuiz,
+  });
 
   final String storyId;
   final bool fromStart;
   final VoidCallback onClose;
+
+  /// Called when the reader goes on to the questions about the story.
+  final VoidCallback onQuiz;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -43,16 +53,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     });
     return switch (ref.watch(readingProvider(_which))) {
       AsyncValue(value: final reading?) => _reader(reading),
-      AsyncError(isLoading: false, :final error) => _BeforeStory(
-        onClose: widget.onClose,
-        child: _NotOpened(error: error, onRetry: () => ref.invalidate(readingProvider(_which))),
-      ),
-      _ => _BeforeStory(
-        onClose: widget.onClose,
-        child: Center(child: CircularProgressIndicator(semanticsLabel: AppLocalizations.of(context).reader_loading)),
-      ),
+      AsyncError(isLoading: false, :final error) => _notOpen(error),
+      _ => _notOpen(null),
     };
   }
+
+  Widget _notOpen(Object? error) =>
+      StoryNotOpen(error: error, onRetry: () => ref.invalidate(readingProvider(_which)), onClose: widget.onClose);
 
   Widget _reader(Reading reading) {
     final texts = AppLocalizations.of(context);
@@ -108,54 +115,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
     if (!mounted) return;
     switch (next) {
+      case AfterStory.quiz:
+        widget.onQuiz();
       case AfterStory.reread:
         await _notifier.reread();
       case AfterStory.library || null:
         widget.onClose();
     }
-  }
-}
-
-/// The page while there is no story on it.
-class _BeforeStory extends StatelessWidget {
-  const _BeforeStory({required this.onClose, required this.child});
-
-  final VoidCallback onClose;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ReaderCloseButton(label: AppLocalizations.of(context).reader_close, onPressed: onClose),
-          Expanded(child: child),
-        ],
-      ),
-    ),
-  );
-}
-
-class _NotOpened extends StatelessWidget {
-  const _NotOpened({required this.error, required this.onRetry});
-
-  final Object error;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppLocalizations.of(context);
-    return switch (error) {
-      final Failure failure => StateMessage(
-        title: texts.reader_failed_title,
-        body: storyFailureText(texts, failure),
-        actionLabel: texts.try_again,
-        onAction: onRetry,
-      ),
-      // The database of the phone cannot be read; asking once more is no help then.
-      _ => StateMessage(title: texts.reader_failed_title, body: texts.catalog_unreadable_body),
-    };
   }
 }
 

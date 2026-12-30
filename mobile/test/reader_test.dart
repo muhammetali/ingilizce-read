@@ -17,6 +17,7 @@ import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/quiz/presentation/quiz_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
 import 'package:litline/l10n/generated/app_localizations_tr.dart';
@@ -344,6 +345,19 @@ void main() {
       }
     });
 
+    testWidgets('leads to the quiz, and from there not back into the story', (tester) async {
+      await openStory(tester);
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Teste geç'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsOneWidget);
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(device.engine.disposed, isTrue);
+      await leave(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
     testWidgets('waits until the settings are closed', (tester) async {
       await openStory(tester);
       await tester.tap(find.byTooltip('Oynat'));
@@ -416,6 +430,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bir dakikadan kısa dinledin, 1 kelimeye baktın.'), findsOneWidget);
       expect(find.text('Çevirisiz tekrar oku'), findsNothing);
+      expect(find.text('Teste geç'), findsOneWidget);
       expect(find.text('Kütüphaneye dön'), findsOneWidget);
       expect(
         [for (final event in await written(container, EventType.storyCompleted)) event['mode']],

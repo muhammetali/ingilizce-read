@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:litline/app/paths.dart';
@@ -9,6 +9,7 @@ import 'package:litline/features/onboarding/presentation/goal_screen.dart';
 import 'package:litline/features/onboarding/presentation/level_screen.dart';
 import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
 import 'package:litline/features/progress/presentation/progress_screen.dart';
+import 'package:litline/features/quiz/presentation/quiz_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
 
@@ -45,7 +46,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ReaderScreen(
           storyId: state.pathParameters[Paths.storyId]!,
           fromStart: state.uri.queryParameters.containsKey(Paths.fromStart),
-          onClose: () => context.canPop() ? context.pop() : context.go(Paths.library),
+          onClose: () => _leave(context),
+          // In its place, so that whoever leaves the quiz is back in the library.
+          onQuiz: () => context.pushReplacement(Paths.toQuiz(state.pathParameters[Paths.storyId]!)),
+        ),
+      ),
+      GoRoute(
+        path: Paths.quiz,
+        builder: (context, state) => QuizScreen(
+          storyId: state.pathParameters[Paths.storyId]!,
+          onClose: () => _leave(context),
+          onStory: (id) => context.pushReplacement(Paths.toReader(id)),
         ),
       ),
       // Every tab keeps its own place while another one is open.
@@ -82,6 +93,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(changes.dispose);
   return router;
 });
+
+/// Leaves a page that fills the screen.
+void _leave(BuildContext context) => context.canPop() ? context.pop() : context.go(Paths.library);
 
 /// Tells the router to look again where the reader belongs.
 class _Changes extends ChangeNotifier {

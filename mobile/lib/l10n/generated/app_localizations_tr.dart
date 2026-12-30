@@ -169,13 +169,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalog_unreadable_body => 'Uygulamayı kapatıp yeniden aç.';
 
   @override
-  String get reader_close => 'Kapat';
+  String get close => 'Kapat';
 
   @override
-  String get reader_loading => 'Hikâye açılıyor';
+  String get story_opening => 'Hikâye açılıyor';
 
   @override
-  String get reader_failed_title => 'Hikâye açılamadı';
+  String get story_not_opened_title => 'Hikâye açılamadı';
 
   @override
   String get reader_hint => 'Dinlemek için oynat, anlamı için kelimeye dokun.';
@@ -223,6 +223,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get story_end_words => 'Baktığın kelimeler';
 
   @override
+  String get story_end_quiz => 'Teste geç';
+
+  @override
   String get story_end_reread => 'Çevirisiz tekrar oku';
 
   @override
@@ -235,7 +238,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_speak_word => 'Kelimeyi dinle';
 
   @override
-  String get reader_listen_sentence => 'Cümleyi dinle';
+  String get listen_sentence => 'Cümleyi dinle';
 
   @override
   String get reader_listen_slowly => 'Yavaş dinle';
@@ -364,6 +367,63 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get reading_marker_blue => 'Mavi';
+
+  @override
+  String quiz_progress(int number, int total) {
+    return '$total sorudan $number.';
+  }
+
+  @override
+  String quiz_position(int number, int total) {
+    return '$number / $total';
+  }
+
+  @override
+  String get quiz_word_question => 'Bu cümlede işaretli kelimenin anlamı ne?';
+
+  @override
+  String quiz_marked_word(String sentence, String word) {
+    return '$sentence İşaretli kelime: $word';
+  }
+
+  @override
+  String get quiz_listening_question => 'Hangi cümleyi duydun?';
+
+  @override
+  String get answer_right => 'Doğru';
+
+  @override
+  String get answer_wrong => 'Yanlış';
+
+  @override
+  String get go_on => 'Devam';
+
+  @override
+  String get quiz_leave_title => 'Testten çıkılsın mı?';
+
+  @override
+  String get quiz_leave_body => 'Yanıtların kaydedilmez.';
+
+  @override
+  String get quiz_leave => 'Çık';
+
+  @override
+  String get quiz_stay => 'Teste dön';
+
+  @override
+  String get quiz_result_all => 'Hepsi doğru.';
+
+  @override
+  String get quiz_result_right => 'doğru';
+
+  @override
+  String get quiz_result_missed => 'Yanlış yaptığın';
+
+  @override
+  String get quiz_result_words => 'Tekrar listene eklendi';
+
+  @override
+  String get next_story => 'Sıradaki hikâye';
 
   @override
   String get review_title => 'Tekrar';

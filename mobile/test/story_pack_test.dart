@@ -42,6 +42,20 @@ void main() {
     refuses('a word without help', 'support', (json) => (sentence(json, 0)['tokens']! as List<Object?>).removeLast());
     refuses('a phrase without help', 'support', (json) => sentence(json, 0)['chunks'] = <Object?>[]);
 
+    refuses('a question without help', 'support', (json) => (json['questions']! as List<Object?>).removeLast());
+    refuses(
+      'an answer from a sentence that is not there',
+      'base',
+      (json) => ((json['questions']! as List<Object?>).last! as Json)['evidence_sentence'] = 2,
+    );
+    for (final (key, value) in [('sentence_index', 2), ('token_index', 5)]) {
+      refuses(
+        'a word to ask for that is not there, by its $key',
+        'support',
+        (json) => ((json['vocab_items']! as List<Object?>).first! as Json)[key] = value,
+      );
+    }
+
     test('refuses a form it does not know', () {
       expect(
         () => StoryPack.read(pack('base', (json) => json['schema'] = 99)),

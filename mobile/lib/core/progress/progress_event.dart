@@ -41,6 +41,13 @@ enum ActiveScreen implements Coded {
   final String code;
 }
 
+/// A word as it stands in its sentence, without the capital that only the beginning of a sentence gives it.
+String wordIn(String sentence, {required int start, required int end, required String lexeme}) {
+  final word = sentence.substring(start, end);
+  final isSmall = lexeme[0] == lexeme[0].toLowerCase();
+  return isSmall ? word[0].toLowerCase() + word.substring(1) : word;
+}
+
 /// A word with the sentence it was met in: enough to show its card when the story is no longer on the phone.
 class MetWord {
   const MetWord({
@@ -77,12 +84,7 @@ class MetWord {
   final int tokenStart;
   final int tokenEnd;
 
-  /// The word as it stands in the sentence, without the capital that only the beginning of a sentence gives it.
-  String get word {
-    final word = sentenceText.substring(tokenStart, tokenEnd);
-    final isSmall = lexeme[0] == lexeme[0].toLowerCase();
-    return isSmall ? word[0].toLowerCase() + word.substring(1) : word;
-  }
+  String get word => wordIn(sentenceText, start: tokenStart, end: tokenEnd, lexeme: lexeme);
 
   /// What it means in this sentence.
   final String contextGloss;

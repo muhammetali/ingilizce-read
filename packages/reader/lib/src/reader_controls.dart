@@ -77,16 +77,10 @@ class ReaderControls extends StatelessWidget {
               ),
               Expanded(
                 child: Center(
-                  child: IconButton.filled(
+                  child: PlayButton(
+                    label: playing ? labels.pause : labels.play,
+                    playing: playing,
                     onPressed: onPlayPause,
-                    tooltip: playing ? labels.pause : labels.play,
-                    iconSize: 32,
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(Space.s9),
-                      backgroundColor: colors.pen,
-                      foregroundColor: colors.onPen,
-                    ),
-                    icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                   ),
                 ),
               ),

@@ -17,72 +17,30 @@ class OnboardingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final canGoBack = GoRouter.of(context).canPop();
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: _Column(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: Space.s9,
-                child: Row(
-                  children: [
-                    if (canGoBack)
-                      IconButton(
-                        onPressed: context.pop,
-                        tooltip: texts.onboarding_back,
-                        color: AppColors.of(context).ink,
-                        icon: const Icon(Icons.arrow_back_rounded),
-                      ),
-                    SizedBox(width: canGoBack ? Space.s2 : Space.screen),
-                    Expanded(
-                      child: StepLine(step: step, steps: steps, semanticLabel: texts.onboarding_step(step)),
-                    ),
-                    const SizedBox(width: Space.screen),
-                  ],
-                ),
+    return TaskPage(
+      bar: SizedBox(
+        height: Space.s9,
+        child: Row(
+          children: [
+            if (canGoBack)
+              IconButton(
+                onPressed: context.pop,
+                tooltip: texts.onboarding_back,
+                color: AppColors.of(context).ink,
+                icon: const Icon(Icons.arrow_back_rounded),
               ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s6),
-                  children: children,
-                ),
-              ),
-            ],
-          ),
+            SizedBox(width: canGoBack ? Space.s2 : Space.screen),
+            Expanded(
+              child: StepLine(step: step, steps: steps, semanticLabel: texts.onboarding_step(step)),
+            ),
+            const SizedBox(width: Space.screen),
+          ],
         ),
       ),
-      // Not in the body: a message at the bottom of the screen would lie on it.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: _Column(
-          heightFactor: 1,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.screen, Space.s3, Space.screen, Space.s4),
-            child: SizedBox(width: double.infinity, child: button),
-          ),
-        ),
-      ),
+      footer: button,
+      children: children,
     );
   }
-}
-
-/// Keeps the lines short on a wide screen.
-class _Column extends StatelessWidget {
-  const _Column(this.child, {this.heightFactor});
-
-  final Widget child;
-  final double? heightFactor;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    heightFactor: heightFactor,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Space.readingColumn),
-      child: child,
-    ),
-  );
 }
 
 /// The question of a step with what helps to answer it.

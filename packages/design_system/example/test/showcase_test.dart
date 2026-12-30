@@ -9,7 +9,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     testWidgets('nothing is cut off at text size 1.6 on a phone $width wide', (tester) async {
       // An overflow fails the test by itself.
-      await show(tester, PaperTheme.white, size: Size(width, 7000), scale: 1.6);
+      await show(tester, PaperTheme.white, width: width, scale: 1.6);
       expect(find.text('Oynat'), findsNothing);
       expect(find.byTooltip('Duraklat'), findsOneWidget, reason: 'the whole page is shown');
       for (final paragraph in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {

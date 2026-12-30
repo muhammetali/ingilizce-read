@@ -38,12 +38,6 @@ class ReaderController extends ChangeNotifier {
       ..add(_engine.interrupted.listen((_) => unawaited(pause())));
   }
 
-  /// A sentence counts as finished this long after its last word.
-  static const _tailMs = 60;
-
-  /// Playback of a sentence starts this long before its first word.
-  static const _preRollMs = 40;
-
   /// "Previous" within this much of a sentence's start goes one further back.
   static const _restartWindowMs = 500;
 
@@ -271,7 +265,7 @@ class ReaderController extends ChangeNotifier {
       }
     }
     _mark(position, within: _current);
-    if (!_announced && position >= sentences[_current].endMs + _tailMs) _finishSentence();
+    if (!_announced && position >= _story!.clipOf(_current).to.inMilliseconds) _finishSentence();
   }
 
   @override
@@ -378,10 +372,7 @@ class ReaderController extends ChangeNotifier {
     activeToken.value = null;
   }
 
-  Duration _startOf(int index) {
-    final ms = _story!.sentences[index].startMs - _preRollMs;
-    return Duration(milliseconds: ms < 0 ? 0 : ms);
-  }
+  Duration _startOf(int index) => _story!.clipOf(index).from;
 
   Future<void> _seekThenPlay(Duration position) async {
     final generation = ++_generation;

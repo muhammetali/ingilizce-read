@@ -10,6 +10,9 @@ class FakeDevice {
   final engines = <FakeAudioEngine>[];
   final clipPlayers = <FakeClipPlayer>[];
 
+  /// Whether the players of short recordings cannot open their files.
+  bool failToLoadClips = false;
+
   /// What the app asked of the screen, one after the other.
   final stayOn = <bool>[];
 
@@ -22,7 +25,7 @@ class FakeDevice {
   }
 
   ClipPlayer makeClipPlayer() {
-    clipPlayers.add(FakeClipPlayer());
+    clipPlayers.add(FakeClipPlayer()..failToLoad = failToLoadClips);
     return words;
   }
 

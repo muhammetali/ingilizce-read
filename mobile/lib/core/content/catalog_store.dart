@@ -21,19 +21,29 @@ class CatalogStore {
       (_database.select(_database.stories)..where((row) => row.id.equals(id))).getSingleOrNull();
 
   /// The story that a course begins with.
-  Future<StoryRow?> firstStory(String course) async {
+  Future<StoryRow?> firstStory(String course) async =>
+      (await _inOrder(_database.stories.course.equals(course), limit: 1)).firstOrNull;
+
+  /// The story after this one, in its unit or in the next one. Null after the last story of a level.
+  Future<StoryRow?> nextStory(StoryRow story) async {
+    final AppDatabase(:stories) = _database;
+    final level = await _inOrder(stories.course.equals(story.course) & stories.levelCode.equals(story.levelCode));
+    return level.skipWhile((row) => row.id != story.id).skip(1).firstOrNull;
+  }
+
+  Future<List<StoryRow>> _inOrder(Expression<bool> which, {int? limit}) async {
     final AppDatabase(:stories, :units, :levels) = _database;
     final query =
         _database.select(stories).join([
             innerJoin(units, units.id.equalsExp(stories.unitId)),
             innerJoin(levels, levels.course.equalsExp(stories.course) & levels.code.equalsExp(stories.levelCode)),
           ])
-          ..where(stories.course.equals(course))
+          ..where(which)
           ..orderBy([
             for (final order in [levels.sortOrder, units.sortOrder, stories.sortOrder]) OrderingTerm(expression: order),
-          ])
-          ..limit(1);
-    return (await query.getSingleOrNull())?.readTable(stories);
+          ]);
+    if (limit != null) query.limit(limit);
+    return [for (final row in await query.get()) row.readTable(stories)];
   }
 
   /// The voice that reads the stories of a course to those who have not chosen one.

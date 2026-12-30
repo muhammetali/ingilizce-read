@@ -2,7 +2,7 @@ import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:reader/reader.dart';
 
 ReaderStrings readerStrings(AppLocalizations texts) => ReaderStrings(
-  close: texts.reader_close,
+  close: texts.close,
   controls: ReaderControlLabels(
     previous: texts.reader_previous,
     play: texts.reader_play,
@@ -16,7 +16,7 @@ ReaderStrings readerStrings(AppLocalizations texts) => ReaderStrings(
   speakWord: texts.reader_speak_word,
   backToReading: texts.reader_back_to_reading,
   openSentence: texts.reader_open_sentence,
-  listenSentence: texts.reader_listen_sentence,
+  listenSentence: texts.listen_sentence,
   listenSlowly: texts.reader_listen_slowly,
   audioErrorTitle: texts.reader_audio_failed_title,
   audioErrorBody: texts.reader_audio_failed_body,

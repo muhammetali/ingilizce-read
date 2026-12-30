@@ -56,18 +56,19 @@ class FakeContent implements HttpClientAdapter {
   }
 
   /// Puts the files of [count] stories up, made for each other as the publisher does it, and gives back the catalog
-  /// that names them. The stories are called story-1, story-2 and so on; what they say is the sample of the contract.
-  Json stories(int count, {String title = 'The Wrong Bus'}) => catalog((json) {
+  /// that names them. The stories are called story-1, story-2 and so on; what they say is the sample of the contract,
+  /// or [layers].
+  Json stories(int count, {String title = 'The Wrong Bus', Map<String, Json>? layers}) => catalog((json) {
     final sample = jsonEncode(storyOf(json));
     final all = [
       for (var number = 1; number <= count; number++)
-        _putStory(jsonDecode(sample) as Json, 'story-$number', title)..['order'] = number,
+        _putStory(jsonDecode(sample) as Json, 'story-$number', title, layers)..['order'] = number,
     ];
     json['stories'] = all;
     ((json['units']! as List<Object?>).single! as Json)['stories'] = [for (final story in all) story['id']];
   });
 
-  Json _putStory(Json story, String id, String title) {
+  Json _putStory(Json story, String id, String title, Map<String, Json>? layers) {
     String put(Object? file, List<int> bytes) {
       final reference = file! as Json;
       final hash = sha256.convert(bytes).toString();
@@ -80,7 +81,7 @@ class FakeContent implements HttpClientAdapter {
     }
 
     String layer(Object? file, String sample, Json change) =>
-        put(file, utf8.encode(jsonEncode({...contractSample(sample), 'story_id': id, ...change})));
+        put(file, utf8.encode(jsonEncode({...layers?[sample] ?? contractSample(sample), 'story_id': id, ...change})));
 
     final parts = story['files']! as Json;
     final base = layer(parts['base'], 'base', {'title': title});

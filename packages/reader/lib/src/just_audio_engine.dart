@@ -127,6 +127,9 @@ class JustAudioClipPlayer implements ClipPlayer {
   }
 
   @override
+  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+
+  @override
   Future<void> play(AudioClip clip) async {
     final wish = ++_wish;
     await _player.pause();

@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:design_system/design_system.dart' show SelectBox, StoryRow;
+import 'package:design_system/design_system.dart' show ChoiceOption, PlayButton, SelectBox, StoryRow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:litline/app/app.dart';
+import 'package:litline/app/paths.dart';
+import 'package:litline/app/router.dart';
 import 'package:litline/app/start.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/catalog_sync.dart';
@@ -13,6 +16,10 @@ import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/device/players.dart';
+import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/quiz/application/quiz.dart';
+import 'package:litline/features/quiz/application/quiz_items.dart';
+import 'package:litline/features/quiz/presentation/question_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
@@ -20,7 +27,7 @@ import '../test/support/device.dart';
 
 /// Runs on a phone or simulator that does not have the app yet, against the local server (`make up`, `make
 /// demo-content`): the app starts with its values, the welcome leads to the stories, the tabs work, its database opens,
-/// the published stories are listed, and one is read aloud by the real player, without a sound.
+/// the published stories are listed, one is read aloud by the real player, without a sound, and its quiz is answered.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
@@ -72,6 +79,11 @@ void main() {
     final finished = await database.select(database.storyProgress).get();
     expect(finished.where((story) => story.lastSentence != null), isNotEmpty);
     await waitFor(tester, find.text('Devam et'));
+
+    unawaited(container.read(routerProvider).push(Paths.toQuiz(stories.first.id)));
+    await _answer(tester, () => words);
+    final answers = await database.select(database.events).get();
+    expect(answers.where((event) => event.type == EventType.quizCompleted), hasLength(1));
   });
 }
 
@@ -139,6 +151,42 @@ Future<void> _read(WidgetTester tester, JustAudioClipPlayer Function() words) as
   await tester.tapAt(const Offset(200, 80));
   await tester.pump(moment);
   await tester.tap(find.byTooltip('Kapat'));
+  await tester.pumpAndSettle();
+}
+
+/// Answers every question of a quiz; the sentence to recognise is played by the real player.
+Future<void> _answer(WidgetTester tester, JustAudioClipPlayer Function() player) async {
+  await waitFor(tester, find.byType(QuestionPage));
+  var heard = false;
+  while (find.byType(QuestionPage).evaluate().isNotEmpty) {
+    final Quiz(:item, :opened) = tester.widget<QuestionPage>(find.byType(QuestionPage)).quiz;
+    if (item is ListeningQuestion) {
+      heard = true;
+      // Once by itself, which may already be under way, and once more on demand.
+      final playing = Stopwatch()..start();
+      Duration? endedAfter;
+      final ending = player().ended.listen((_) => endedAfter ??= playing.elapsed);
+      await tester.tap(find.byType(PlayButton));
+      final length = (item.clip.to - item.clip.from) * (1 / ReadingSpeed.slow.rate);
+      for (var i = 0; i < 100 && endedAfter == null; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await ending.cancel();
+      debugPrint('sentence of ${item.clip.to - item.clip.from} in ${opened.row.levelCode} ended after $endedAfter');
+      expect(endedAfter, isNotNull, reason: 'the sentence did not end by itself');
+      expect(endedAfter, greaterThan((item.clip.to - item.clip.from) * 0.9), reason: 'the sentence was cut short');
+      expect(endedAfter, lessThan(length * 1.5));
+    }
+    await tester.ensureVisible(find.byType(ChoiceOption).at(item.answer));
+    await tester.tap(find.byType(ChoiceOption).at(item.answer));
+    await waitFor(tester, find.text('Devam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devam'));
+    await tester.pumpAndSettle();
+  }
+  expect(heard, isTrue, reason: 'no sentence to recognise');
+  expect(find.text('Hepsi doğru.'), findsOneWidget);
+  await tester.tap(find.text('Kütüphaneye dön'));
   await tester.pumpAndSettle();
 }
 

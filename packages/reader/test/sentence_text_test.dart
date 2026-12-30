@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
@@ -54,5 +55,14 @@ void main() {
   testWidgets('words chosen apart are stroked apart', (tester) async {
     final painted = await pump(tester, {const TokenRef(0, 0), const TokenRef(0, 2)});
     expect(painted, paintsExactlyCountTimes(#drawRRect, 2));
+  });
+
+  testWidgets('a sentence that is only shown offers a screen reader nothing to do', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, const {});
+    final said = tester.getSemantics(find.text(sentence.text, findRichText: true)).getSemanticsData();
+    expect(said.hasAction(SemanticsAction.tap), isFalse);
+    expect(said.hasAction(SemanticsAction.longPress), isFalse);
+    semantics.dispose();
   });
 }

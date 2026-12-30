@@ -100,6 +100,28 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
       ProgressLine(value: 5 / 12, marker: MarkerColor.yellow, semanticLabel: '5 / 12'),
       ProgressLine(value: 1, marker: MarkerColor.blue, semanticLabel: '12 / 12'),
     ]),
+    _Part('TaskBar', [
+      TaskBar(
+        leaveLabel: 'Kapat',
+        onLeave: () {},
+        progress: 1 / 5,
+        marker: MarkerColor.yellow,
+        progressLabel: 'Soru 2',
+        position: '2 / 5',
+      ),
+    ]),
+    _Part('PlayButton', [
+      Center(
+        child: PlayButton(label: 'Dinle', onPressed: () {}),
+      ),
+    ]),
+    const _Part('Disclosure', [
+      Disclosure(
+        title: 'Where does Deniz want to go?',
+        english: true,
+        child: Text('Deniz, sürücüye merkeze gitmek istediğini söyler.'),
+      ),
+    ]),
     const _Part('StepLine', [StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')]),
     const _Part('UnitHeader ve StoryRow', [_Stories()], wide: true),
     _Part('ChoiceOption', [

@@ -1,5 +1,7 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/new_words.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/story_round.dart';
 
@@ -52,6 +54,42 @@ void main() {
     expect(await current(), [0]);
     await log.append(look('one', 'the|DET'));
     expect(await current(), [0, 'the|DET']);
+  });
+
+  test('the words that were looked up in a story, in whichever round', () async {
+    final container = appContainer(FakeContent());
+    final log = container.read(eventLogProvider);
+    WordTapped look(String story, String lexeme) =>
+        WordTapped(story, sentence: 0, token: 0, word: met(lexeme, 'The bus', 4, 7));
+    await log.appendAll([
+      look('one', 'bus|NOUN'),
+      const WordTapped('one', sentence: 0, token: 1, word: null),
+      const StoryCompleted('one', mode: ReadingMode.listen, seconds: 70),
+      look('two', 'cat|NOUN'),
+      look('one', 'get|VERB'),
+      look('one', 'bus|NOUN'),
+    ]);
+    expect(await container.read(storyRoundsProvider).lookedUp('one'), {'bus|NOUN', 'get|VERB'});
+  });
+
+  test('new words are those that the story brought in today', () async {
+    final container = appContainer(FakeContent());
+    final log = container.read(eventLogProvider);
+    Future<void> look(DateTime at, String story, String lexeme, int start, int end) => withClock(
+      Clock.fixed(at),
+      () => log.append(WordTapped(story, sentence: 0, token: 0, word: met(lexeme, 'The bus is late.', start, end))),
+    );
+    final evening = DateTime(2027, 3, 1, 23);
+    await look(evening.subtract(const Duration(days: 1)), 'one', 'be|AUX', 8, 10);
+    await look(evening, 'one', 'late|ADJ', 11, 15);
+    await look(evening, 'two', 'bus|NOUN', 4, 7);
+    // After midnight, but before the day of the reader ends.
+    await look(DateTime(2027, 3, 2, 1), 'one', 'the|DET', 0, 3);
+    await look(DateTime(2027, 3, 2, 1), 'one', 'be|AUX', 8, 10);
+    final words = container.read(newWordsProvider);
+    Future<List<String>> at(DateTime moment) => withClock(Clock.fixed(moment), () => words.todayFrom('one'));
+    expect(await at(DateTime(2027, 3, 2, 2)), ['late', 'the']);
+    expect(await at(DateTime(2027, 3, 2, 5)), isEmpty);
   });
 
   test('a word is shown without the capital that only its place gives it', () {

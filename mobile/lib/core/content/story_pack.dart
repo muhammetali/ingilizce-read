@@ -43,9 +43,15 @@ class StoryPack {
         sameStory &&
         timings.voice == words.voice &&
         lengths == 1 &&
+        base.questions.length == support.questions.length &&
+        base.questions.every((question) => question.evidenceSentence < base.sentences.length) &&
+        support.vocabItems.every(_wordFits) &&
         Iterable<int>.generate(base.sentences.length).every(_sentenceFits);
     if (!fits) throw IntegrityFailure(base.storyId);
   }
+
+  bool _wordFits(SupportVocabItem item) =>
+      item.sentenceIndex < base.sentences.length && item.tokenIndex < base.sentences[item.sentenceIndex].tokens.length;
 
   bool _sentenceFits(int index) {
     final sentence = base.sentences[index];

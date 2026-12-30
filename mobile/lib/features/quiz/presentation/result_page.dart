@@ -1,0 +1,142 @@
+import 'package:design_system/design_system.dart';
+import 'package:litline/features/quiz/application/quiz.dart';
+import 'package:litline/features/quiz/application/quiz_items.dart';
+import 'package:litline/features/quiz/presentation/explanation.dart';
+import 'package:litline/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// How the quiz went, and where to go from here. There is nothing to win.
+class ResultPage extends StatelessWidget {
+  const ResultPage({super.key, required this.quiz, required this.onClose, required this.onStory});
+
+  final Quiz quiz;
+  final VoidCallback onClose;
+  final void Function(String storyId) onStory;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    final missed = quiz.missed;
+    final newWords = quiz.outcome?.newWords ?? const [];
+    return TaskPage(
+      bar: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: LeaveButton(label: texts.close, onPressed: onClose),
+      ),
+      footer: switch (quiz.outcome) {
+        null => null,
+        QuizOutcome(:final nextStoryId) => _Ways(nextStoryId: nextStoryId, onClose: onClose, onStory: onStory),
+      },
+      children: [
+        if (missed.isEmpty)
+          _Title(texts.quiz_result_all, style: AppText.screenTitle)
+        else
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Title(texts.quiz_position(quiz.rightAnswers, quiz.items.length), style: AppText.numeral),
+                Text(texts.quiz_result_right, style: AppText.body.copyWith(color: colors.pencil)),
+              ],
+            ),
+          ),
+        if (missed.isNotEmpty) ...[
+          const SizedBox(height: Space.s7),
+          _Title(texts.quiz_result_missed, style: AppText.sectionTitle),
+          for (final item in missed)
+            Disclosure(title: _titleOf(texts, item), english: item is! ListeningQuestion, child: _Solution(item)),
+        ],
+        if (newWords.isNotEmpty) ...[
+          const SizedBox(height: Space.s7),
+          _Title(texts.quiz_result_words, style: AppText.sectionTitle),
+          const SizedBox(height: Space.s2),
+          Text(newWords.join(', '), style: AppText.bodyEnglish.copyWith(color: colors.ink)),
+        ],
+      ],
+    );
+  }
+
+  static String _titleOf(AppLocalizations texts, QuizItem item) => switch (item) {
+    StoryQuestion(:final prompt) => prompt,
+    WordQuestion(:final word) => word.word,
+    ListeningQuestion() => texts.quiz_listening_question,
+  };
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(text, style: style.copyWith(color: AppColors.of(context).ink)),
+  );
+}
+
+/// The right answer with its explanation.
+class _Solution extends StatelessWidget {
+  const _Solution(this.item);
+
+  final QuizItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // What was heard is the sentence itself.
+        if (item is! ListeningQuestion) ...[
+          MergeSemantics(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: colors.correct,
+                  semanticLabel: AppLocalizations.of(context).answer_right,
+                ),
+                const SizedBox(width: Space.s2),
+                Expanded(
+                  child: Text(
+                    item.options[item.answer],
+                    style: (item is WordQuestion ? AppText.body : AppText.bodyEnglish).copyWith(color: colors.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s3),
+        ],
+        Explanation(item, withSentence: true),
+      ],
+    );
+  }
+}
+
+class _Ways extends StatelessWidget {
+  const _Ways({required this.nextStoryId, required this.onClose, required this.onStory});
+
+  final String? nextStoryId;
+  final VoidCallback onClose;
+  final void Function(String storyId) onStory;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final next = nextStoryId;
+    if (next == null) return AppButton(label: texts.back_to_library, onPressed: onClose);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(label: texts.next_story, onPressed: () => onStory(next)),
+        const SizedBox(height: Space.s2),
+        AppButton(label: texts.back_to_library, kind: AppButtonKind.text, onPressed: onClose),
+      ],
+    );
+  }
+}

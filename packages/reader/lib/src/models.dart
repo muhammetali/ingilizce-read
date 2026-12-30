@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 /// The reader's own small models. The app converts packs into these.
@@ -18,6 +20,18 @@ class ReaderStory {
   final List<List<int>> paragraphs;
   final List<ReaderSentence> sentences;
   final Duration duration;
+
+  /// Where a sentence lies in the narration, with a little of the silence around it.
+  AudioClip clipOf(int sentence) {
+    final ReaderSentence(:startMs, :endMs) = sentences[sentence];
+    return AudioClip(
+      from: Duration(milliseconds: math.max(0, startMs - _silenceBeforeMs)),
+      to: Duration(milliseconds: math.min(duration.inMilliseconds, endMs + _silenceAfterMs)),
+    );
+  }
+
+  static const _silenceBeforeMs = 40;
+  static const _silenceAfterMs = 60;
 }
 
 @immutable

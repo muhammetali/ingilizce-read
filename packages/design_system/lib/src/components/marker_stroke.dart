@@ -9,13 +9,14 @@ import 'package:material_ui/material_ui.dart';
 RRect markerAround(Rect text) =>
     RRect.fromLTRBR(text.left - 3, text.top - 1, text.right + 3, text.bottom + 1, const Radius.circular(Radii.marker));
 
-/// Text with the highlighter behind it, line by line: a finished story.
+/// Text with the highlighter behind it, line by line: a finished story, or a word in its sentence.
 class MarkerStroke extends StatefulWidget {
   const MarkerStroke({
     super.key,
     required this.text,
     required this.style,
     required this.marker,
+    this.range,
     this.progress = 1,
     this.drawIn = false,
   });
@@ -24,7 +25,10 @@ class MarkerStroke extends StatefulWidget {
   final TextStyle style;
   final MarkerColor marker;
 
-  /// How much of the text is marked, from 0 to 1. A change is drawn like a stroke of the pen.
+  /// The part that is marked; null for the whole text.
+  final TextRange? range;
+
+  /// How much of it is marked, from 0 to 1. A change is drawn like a stroke of the pen.
   final double progress;
 
   /// Draw the stroke once the page or the sheet with the text has arrived. Only for the end of a story.
@@ -64,7 +68,8 @@ class _MarkerStrokeState extends State<MarkerStroke> {
       tween: Tween(begin: widget.drawIn ? 0 : widget.progress, end: _isHeldBack ? 0 : widget.progress),
       duration: Motion.of(context, Motion.slow * 2),
       curve: Motion.curve,
-      builder: (context, value, child) => _Marked(color: color, progress: value, child: child! as RichText),
+      builder: (context, value, child) =>
+          _Marked(color: color, range: widget.range, progress: value, child: child! as RichText),
       child: RichText(
         text: TextSpan(text: widget.text, style: widget.style),
         textScaler: MediaQuery.textScalerOf(context),
@@ -74,27 +79,31 @@ class _MarkerStrokeState extends State<MarkerStroke> {
 }
 
 class _Marked extends SingleChildRenderObjectWidget {
-  const _Marked({required this.color, required this.progress, required RichText super.child});
+  const _Marked({required this.color, required this.range, required this.progress, required RichText super.child});
 
   final Color color;
+  final TextRange? range;
   final double progress;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMarked(color, progress);
+  RenderObject createRenderObject(BuildContext context) => _RenderMarked(color, range, progress);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderMarked renderObject) => renderObject.update(color, progress);
+  void updateRenderObject(BuildContext context, _RenderMarked renderObject) =>
+      renderObject.update(color, range, progress);
 }
 
 class _RenderMarked extends RenderProxyBox {
-  _RenderMarked(this._color, this._progress);
+  _RenderMarked(this._color, this._range, this._progress);
 
   Color _color;
+  TextRange? _range;
   double _progress;
 
-  void update(Color color, double progress) {
-    if (color == _color && progress == _progress) return;
+  void update(Color color, TextRange? range, double progress) {
+    if (color == _color && range == _range && progress == _progress) return;
     _color = color;
+    _range = range;
     _progress = progress;
     markNeedsPaint();
   }
@@ -102,8 +111,8 @@ class _RenderMarked extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final paragraph = child! as RenderParagraph;
-    final length = paragraph.text.toPlainText().length;
-    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: length));
+    final marked = _range ?? TextRange(start: 0, end: paragraph.text.toPlainText().length);
+    final boxes = paragraph.getBoxesForSelection(TextSelection(baseOffset: marked.start, extentOffset: marked.end));
     var left = _progress * boxes.fold<double>(0, (sum, box) => sum + box.right - box.left);
     // One path: where two lines touch, a see-through pen must not get darker.
     final path = Path();

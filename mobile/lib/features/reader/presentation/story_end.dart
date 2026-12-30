@@ -5,7 +5,7 @@ import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What the reader wants when a story is finished.
-enum AfterStory { reread, library }
+enum AfterStory { quiz, reread, library }
 
 /// The end of a story. Gives back null when the sheet is only pulled away.
 Future<AfterStory?> showStoryEnd(
@@ -73,6 +73,8 @@ class _Ways extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        AppButton(label: texts.story_end_quiz, onPressed: () => Navigator.pop(context, AfterStory.quiz)),
+        const SizedBox(height: Space.s2),
         if (offersReread) ...[
           AppButton(
             label: texts.story_end_reread,
