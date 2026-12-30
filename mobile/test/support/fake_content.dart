@@ -5,8 +5,9 @@ import 'dart:typed_data';
 import 'package:api_client/api_client.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:litline/core/network/server.dart';
 
-typedef Json = Map<String, Object?>;
+export 'package:litline/core/network/server.dart' show Json;
 
 const course = 'en-tr';
 

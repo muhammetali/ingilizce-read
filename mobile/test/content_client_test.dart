@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/core/network/server.dart';
 
 import 'support/fake_content.dart';
 
@@ -29,7 +30,7 @@ void main() {
     const short = Duration(milliseconds: 200);
     final dio = Dio(BaseOptions(connectTimeout: short, receiveTimeout: short));
     addTearDown(dio.close);
-    client = ContentClient(dio, Uri.parse('http://127.0.0.1:${server.port}/content/'));
+    client = ContentClient(Server(dio, Uri.parse('http://127.0.0.1:${server.port}/content/')));
   });
   tearDown(() => server.close(force: true));
 

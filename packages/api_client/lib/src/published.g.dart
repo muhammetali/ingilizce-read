@@ -5,3 +5,10 @@ const publishedSchema = 1;
 
 /// The file that says which catalog is in use.
 String catalogPointerPath(String course) => 'v1/courses/$course/current.json';
+
+// The addresses of the API, called after their operations.
+
+const configPath = '/v1/config';
+const healthPath = '/v1/health';
+const previewCatalogPath = '/v1/preview/catalog';
+String previewStoryPath(String publicId) => '/v1/preview/stories/$publicId';

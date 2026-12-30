@@ -27,6 +27,21 @@ class Levels extends Table {
   Set<Column<Object>> get primaryKey => {course, code};
 }
 
+/// The voices that read the stories of a course, in the order they are offered.
+@DataClassName('VoiceRow')
+class Voices extends Table {
+  TextColumn get course => text()();
+  TextColumn get code => text()();
+  IntColumn get sortOrder => integer()();
+  TextColumn get name => text()();
+  TextColumn get gender => text()();
+  TextColumn get accent => text()();
+  BoolColumn get isDefault => boolean()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {course, code};
+}
+
 @DataClassName('UnitRow')
 class Units extends Table {
   TextColumn get id => text()();
@@ -152,6 +167,9 @@ enum StoryState implements Coded {
 class StoryProgress extends Table {
   TextColumn get storyId => text()();
   TextColumn get state => text().map(const CodeConverter(StoryState.values))();
+
+  /// When it was opened last: the story to go on with is the latest of these.
+  IntColumn get openedAt => integer().map(const MomentConverter()).nullable()();
   IntColumn get lastSentence => integer().nullable()();
   IntColumn get completedCount => integer().withDefault(const Constant(0))();
   RealColumn get bestQuizRatio => real().nullable()();
@@ -198,6 +216,20 @@ class DailyActivity extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {localDay};
+}
+
+/// What the server said last about the settings that can change without a new version of the app. One row.
+@DataClassName('RemoteConfigRow')
+class RemoteConfigState extends Table {
+  // ignore: recursive_getters, this is how Drift names the column inside its own check
+  IntColumn get id => integer().check(id.equals(1))();
+
+  /// As it came. It is read when it is needed: another version of the app may expect something else of it.
+  TextColumn get body => text()();
+  IntColumn get fetchedAt => integer().map(const MomentConverter())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
 }
 
 // What the reader prefers. Level and daily goal are not here: they follow from the events.

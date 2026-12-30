@@ -1087,6 +1087,397 @@ class LevelsCompanion extends UpdateCompanion<LevelRow> {
   }
 }
 
+class $VoicesTable extends Voices with TableInfo<$VoicesTable, VoiceRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VoicesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _courseMeta = const VerificationMeta('course');
+  @override
+  late final GeneratedColumn<String> course = GeneratedColumn<String>(
+    'course',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta('sortOrder');
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _genderMeta = const VerificationMeta('gender');
+  @override
+  late final GeneratedColumn<String> gender = GeneratedColumn<String>(
+    'gender',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accentMeta = const VerificationMeta('accent');
+  @override
+  late final GeneratedColumn<String> accent = GeneratedColumn<String>(
+    'accent',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta('isDefault');
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_default" IN (0, 1))'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [course, code, sortOrder, name, gender, accent, isDefault];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'voices';
+  @override
+  VerificationContext validateIntegrity(Insertable<VoiceRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('course')) {
+      context.handle(_courseMeta, course.isAcceptableOrUnknown(data['course']!, _courseMeta));
+    } else if (isInserting) {
+      context.missing(_courseMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(_codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(_sortOrderMeta, sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('gender')) {
+      context.handle(_genderMeta, gender.isAcceptableOrUnknown(data['gender']!, _genderMeta));
+    } else if (isInserting) {
+      context.missing(_genderMeta);
+    }
+    if (data.containsKey('accent')) {
+      context.handle(_accentMeta, accent.isAcceptableOrUnknown(data['accent']!, _accentMeta));
+    } else if (isInserting) {
+      context.missing(_accentMeta);
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(_isDefaultMeta, isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta));
+    } else if (isInserting) {
+      context.missing(_isDefaultMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {course, code};
+  @override
+  VoiceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VoiceRow(
+      course: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}course'])!,
+      code: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}code'])!,
+      sortOrder: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      gender: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}gender'])!,
+      accent: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}accent'])!,
+      isDefault: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_default'])!,
+    );
+  }
+
+  @override
+  $VoicesTable createAlias(String alias) {
+    return $VoicesTable(attachedDatabase, alias);
+  }
+}
+
+class VoiceRow extends DataClass implements Insertable<VoiceRow> {
+  final String course;
+  final String code;
+  final int sortOrder;
+  final String name;
+  final String gender;
+  final String accent;
+  final bool isDefault;
+  const VoiceRow({
+    required this.course,
+    required this.code,
+    required this.sortOrder,
+    required this.name,
+    required this.gender,
+    required this.accent,
+    required this.isDefault,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['course'] = Variable<String>(course);
+    map['code'] = Variable<String>(code);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['name'] = Variable<String>(name);
+    map['gender'] = Variable<String>(gender);
+    map['accent'] = Variable<String>(accent);
+    map['is_default'] = Variable<bool>(isDefault);
+    return map;
+  }
+
+  VoicesCompanion toCompanion(bool nullToAbsent) {
+    return VoicesCompanion(
+      course: Value(course),
+      code: Value(code),
+      sortOrder: Value(sortOrder),
+      name: Value(name),
+      gender: Value(gender),
+      accent: Value(accent),
+      isDefault: Value(isDefault),
+    );
+  }
+
+  factory VoiceRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VoiceRow(
+      course: serializer.fromJson<String>(json['course']),
+      code: serializer.fromJson<String>(json['code']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      name: serializer.fromJson<String>(json['name']),
+      gender: serializer.fromJson<String>(json['gender']),
+      accent: serializer.fromJson<String>(json['accent']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'course': serializer.toJson<String>(course),
+      'code': serializer.toJson<String>(code),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'name': serializer.toJson<String>(name),
+      'gender': serializer.toJson<String>(gender),
+      'accent': serializer.toJson<String>(accent),
+      'isDefault': serializer.toJson<bool>(isDefault),
+    };
+  }
+
+  VoiceRow copyWith({
+    String? course,
+    String? code,
+    int? sortOrder,
+    String? name,
+    String? gender,
+    String? accent,
+    bool? isDefault,
+  }) => VoiceRow(
+    course: course ?? this.course,
+    code: code ?? this.code,
+    sortOrder: sortOrder ?? this.sortOrder,
+    name: name ?? this.name,
+    gender: gender ?? this.gender,
+    accent: accent ?? this.accent,
+    isDefault: isDefault ?? this.isDefault,
+  );
+  VoiceRow copyWithCompanion(VoicesCompanion data) {
+    return VoiceRow(
+      course: data.course.present ? data.course.value : this.course,
+      code: data.code.present ? data.code.value : this.code,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      name: data.name.present ? data.name.value : this.name,
+      gender: data.gender.present ? data.gender.value : this.gender,
+      accent: data.accent.present ? data.accent.value : this.accent,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoiceRow(')
+          ..write('course: $course, ')
+          ..write('code: $code, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('name: $name, ')
+          ..write('gender: $gender, ')
+          ..write('accent: $accent, ')
+          ..write('isDefault: $isDefault')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(course, code, sortOrder, name, gender, accent, isDefault);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VoiceRow &&
+          other.course == this.course &&
+          other.code == this.code &&
+          other.sortOrder == this.sortOrder &&
+          other.name == this.name &&
+          other.gender == this.gender &&
+          other.accent == this.accent &&
+          other.isDefault == this.isDefault);
+}
+
+class VoicesCompanion extends UpdateCompanion<VoiceRow> {
+  final Value<String> course;
+  final Value<String> code;
+  final Value<int> sortOrder;
+  final Value<String> name;
+  final Value<String> gender;
+  final Value<String> accent;
+  final Value<bool> isDefault;
+  final Value<int> rowid;
+  const VoicesCompanion({
+    this.course = const Value.absent(),
+    this.code = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.name = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.accent = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VoicesCompanion.insert({
+    required String course,
+    required String code,
+    required int sortOrder,
+    required String name,
+    required String gender,
+    required String accent,
+    required bool isDefault,
+    this.rowid = const Value.absent(),
+  }) : course = Value(course),
+       code = Value(code),
+       sortOrder = Value(sortOrder),
+       name = Value(name),
+       gender = Value(gender),
+       accent = Value(accent),
+       isDefault = Value(isDefault);
+  static Insertable<VoiceRow> custom({
+    Expression<String>? course,
+    Expression<String>? code,
+    Expression<int>? sortOrder,
+    Expression<String>? name,
+    Expression<String>? gender,
+    Expression<String>? accent,
+    Expression<bool>? isDefault,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (course != null) 'course': course,
+      if (code != null) 'code': code,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (name != null) 'name': name,
+      if (gender != null) 'gender': gender,
+      if (accent != null) 'accent': accent,
+      if (isDefault != null) 'is_default': isDefault,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VoicesCompanion copyWith({
+    Value<String>? course,
+    Value<String>? code,
+    Value<int>? sortOrder,
+    Value<String>? name,
+    Value<String>? gender,
+    Value<String>? accent,
+    Value<bool>? isDefault,
+    Value<int>? rowid,
+  }) {
+    return VoicesCompanion(
+      course: course ?? this.course,
+      code: code ?? this.code,
+      sortOrder: sortOrder ?? this.sortOrder,
+      name: name ?? this.name,
+      gender: gender ?? this.gender,
+      accent: accent ?? this.accent,
+      isDefault: isDefault ?? this.isDefault,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (course.present) {
+      map['course'] = Variable<String>(course.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (gender.present) {
+      map['gender'] = Variable<String>(gender.value);
+    }
+    if (accent.present) {
+      map['accent'] = Variable<String>(accent.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VoicesCompanion(')
+          ..write('course: $course, ')
+          ..write('code: $code, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('name: $name, ')
+          ..write('gender: $gender, ')
+          ..write('accent: $accent, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $UnitsTable extends Units with TableInfo<$UnitsTable, UnitRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2534,6 +2925,14 @@ class $StoryProgressTable extends StoryProgress with TableInfo<$StoryProgressTab
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   ).withConverter<StoryState>($StoryProgressTable.$converterstate);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, int> openedAt = GeneratedColumn<int>(
+    'opened_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  ).withConverter<DateTime?>($StoryProgressTable.$converteropenedAtn);
   static const VerificationMeta _lastSentenceMeta = const VerificationMeta('lastSentence');
   @override
   late final GeneratedColumn<int> lastSentence = GeneratedColumn<int>(
@@ -2571,7 +2970,15 @@ class $StoryProgressTable extends StoryProgress with TableInfo<$StoryProgressTab
     requiredDuringInsert: false,
   ).withConverter<DateTime?>($StoryProgressTable.$convertercompletedAtn);
   @override
-  List<GeneratedColumn> get $columns => [storyId, state, lastSentence, completedCount, bestQuizRatio, completedAt];
+  List<GeneratedColumn> get $columns => [
+    storyId,
+    state,
+    openedAt,
+    lastSentence,
+    completedCount,
+    bestQuizRatio,
+    completedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2614,6 +3021,9 @@ class $StoryProgressTable extends StoryProgress with TableInfo<$StoryProgressTab
       state: $StoryProgressTable.$converterstate.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}state'])!,
       ),
+      openedAt: $StoryProgressTable.$converteropenedAtn.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}opened_at']),
+      ),
       lastSentence: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_sentence']),
       completedCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}completed_count'])!,
       bestQuizRatio: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}best_quiz_ratio']),
@@ -2629,6 +3039,8 @@ class $StoryProgressTable extends StoryProgress with TableInfo<$StoryProgressTab
   }
 
   static TypeConverter<StoryState, String> $converterstate = const CodeConverter(StoryState.values);
+  static TypeConverter<DateTime, int> $converteropenedAt = const MomentConverter();
+  static TypeConverter<DateTime?, int?> $converteropenedAtn = NullAwareTypeConverter.wrap($converteropenedAt);
   static TypeConverter<DateTime, int> $convertercompletedAt = const MomentConverter();
   static TypeConverter<DateTime?, int?> $convertercompletedAtn = NullAwareTypeConverter.wrap($convertercompletedAt);
 }
@@ -2636,6 +3048,9 @@ class $StoryProgressTable extends StoryProgress with TableInfo<$StoryProgressTab
 class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow> {
   final String storyId;
   final StoryState state;
+
+  /// When it was opened last: the story to go on with is the latest of these.
+  final DateTime? openedAt;
   final int? lastSentence;
   final int completedCount;
   final double? bestQuizRatio;
@@ -2643,6 +3058,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
   const StoryProgressRow({
     required this.storyId,
     required this.state,
+    this.openedAt,
     this.lastSentence,
     required this.completedCount,
     this.bestQuizRatio,
@@ -2654,6 +3070,9 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     map['story_id'] = Variable<String>(storyId);
     {
       map['state'] = Variable<String>($StoryProgressTable.$converterstate.toSql(state));
+    }
+    if (!nullToAbsent || openedAt != null) {
+      map['opened_at'] = Variable<int>($StoryProgressTable.$converteropenedAtn.toSql(openedAt));
     }
     if (!nullToAbsent || lastSentence != null) {
       map['last_sentence'] = Variable<int>(lastSentence);
@@ -2672,6 +3091,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     return StoryProgressCompanion(
       storyId: Value(storyId),
       state: Value(state),
+      openedAt: openedAt == null && nullToAbsent ? const Value.absent() : Value(openedAt),
       lastSentence: lastSentence == null && nullToAbsent ? const Value.absent() : Value(lastSentence),
       completedCount: Value(completedCount),
       bestQuizRatio: bestQuizRatio == null && nullToAbsent ? const Value.absent() : Value(bestQuizRatio),
@@ -2684,6 +3104,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     return StoryProgressRow(
       storyId: serializer.fromJson<String>(json['storyId']),
       state: serializer.fromJson<StoryState>(json['state']),
+      openedAt: serializer.fromJson<DateTime?>(json['openedAt']),
       lastSentence: serializer.fromJson<int?>(json['lastSentence']),
       completedCount: serializer.fromJson<int>(json['completedCount']),
       bestQuizRatio: serializer.fromJson<double?>(json['bestQuizRatio']),
@@ -2696,6 +3117,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     return <String, dynamic>{
       'storyId': serializer.toJson<String>(storyId),
       'state': serializer.toJson<StoryState>(state),
+      'openedAt': serializer.toJson<DateTime?>(openedAt),
       'lastSentence': serializer.toJson<int?>(lastSentence),
       'completedCount': serializer.toJson<int>(completedCount),
       'bestQuizRatio': serializer.toJson<double?>(bestQuizRatio),
@@ -2706,6 +3128,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
   StoryProgressRow copyWith({
     String? storyId,
     StoryState? state,
+    Value<DateTime?> openedAt = const Value.absent(),
     Value<int?> lastSentence = const Value.absent(),
     int? completedCount,
     Value<double?> bestQuizRatio = const Value.absent(),
@@ -2713,6 +3136,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
   }) => StoryProgressRow(
     storyId: storyId ?? this.storyId,
     state: state ?? this.state,
+    openedAt: openedAt.present ? openedAt.value : this.openedAt,
     lastSentence: lastSentence.present ? lastSentence.value : this.lastSentence,
     completedCount: completedCount ?? this.completedCount,
     bestQuizRatio: bestQuizRatio.present ? bestQuizRatio.value : this.bestQuizRatio,
@@ -2722,6 +3146,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     return StoryProgressRow(
       storyId: data.storyId.present ? data.storyId.value : this.storyId,
       state: data.state.present ? data.state.value : this.state,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
       lastSentence: data.lastSentence.present ? data.lastSentence.value : this.lastSentence,
       completedCount: data.completedCount.present ? data.completedCount.value : this.completedCount,
       bestQuizRatio: data.bestQuizRatio.present ? data.bestQuizRatio.value : this.bestQuizRatio,
@@ -2734,6 +3159,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
     return (StringBuffer('StoryProgressRow(')
           ..write('storyId: $storyId, ')
           ..write('state: $state, ')
+          ..write('openedAt: $openedAt, ')
           ..write('lastSentence: $lastSentence, ')
           ..write('completedCount: $completedCount, ')
           ..write('bestQuizRatio: $bestQuizRatio, ')
@@ -2743,13 +3169,14 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
   }
 
   @override
-  int get hashCode => Object.hash(storyId, state, lastSentence, completedCount, bestQuizRatio, completedAt);
+  int get hashCode => Object.hash(storyId, state, openedAt, lastSentence, completedCount, bestQuizRatio, completedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StoryProgressRow &&
           other.storyId == this.storyId &&
           other.state == this.state &&
+          other.openedAt == this.openedAt &&
           other.lastSentence == this.lastSentence &&
           other.completedCount == this.completedCount &&
           other.bestQuizRatio == this.bestQuizRatio &&
@@ -2759,6 +3186,7 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
 class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
   final Value<String> storyId;
   final Value<StoryState> state;
+  final Value<DateTime?> openedAt;
   final Value<int?> lastSentence;
   final Value<int> completedCount;
   final Value<double?> bestQuizRatio;
@@ -2767,6 +3195,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
   const StoryProgressCompanion({
     this.storyId = const Value.absent(),
     this.state = const Value.absent(),
+    this.openedAt = const Value.absent(),
     this.lastSentence = const Value.absent(),
     this.completedCount = const Value.absent(),
     this.bestQuizRatio = const Value.absent(),
@@ -2776,6 +3205,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
   StoryProgressCompanion.insert({
     required String storyId,
     required StoryState state,
+    this.openedAt = const Value.absent(),
     this.lastSentence = const Value.absent(),
     this.completedCount = const Value.absent(),
     this.bestQuizRatio = const Value.absent(),
@@ -2786,6 +3216,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
   static Insertable<StoryProgressRow> custom({
     Expression<String>? storyId,
     Expression<String>? state,
+    Expression<int>? openedAt,
     Expression<int>? lastSentence,
     Expression<int>? completedCount,
     Expression<double>? bestQuizRatio,
@@ -2795,6 +3226,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
     return RawValuesInsertable({
       if (storyId != null) 'story_id': storyId,
       if (state != null) 'state': state,
+      if (openedAt != null) 'opened_at': openedAt,
       if (lastSentence != null) 'last_sentence': lastSentence,
       if (completedCount != null) 'completed_count': completedCount,
       if (bestQuizRatio != null) 'best_quiz_ratio': bestQuizRatio,
@@ -2806,6 +3238,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
   StoryProgressCompanion copyWith({
     Value<String>? storyId,
     Value<StoryState>? state,
+    Value<DateTime?>? openedAt,
     Value<int?>? lastSentence,
     Value<int>? completedCount,
     Value<double?>? bestQuizRatio,
@@ -2815,6 +3248,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
     return StoryProgressCompanion(
       storyId: storyId ?? this.storyId,
       state: state ?? this.state,
+      openedAt: openedAt ?? this.openedAt,
       lastSentence: lastSentence ?? this.lastSentence,
       completedCount: completedCount ?? this.completedCount,
       bestQuizRatio: bestQuizRatio ?? this.bestQuizRatio,
@@ -2831,6 +3265,9 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
     }
     if (state.present) {
       map['state'] = Variable<String>($StoryProgressTable.$converterstate.toSql(state.value));
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<int>($StoryProgressTable.$converteropenedAtn.toSql(openedAt.value));
     }
     if (lastSentence.present) {
       map['last_sentence'] = Variable<int>(lastSentence.value);
@@ -2855,6 +3292,7 @@ class StoryProgressCompanion extends UpdateCompanion<StoryProgressRow> {
     return (StringBuffer('StoryProgressCompanion(')
           ..write('storyId: $storyId, ')
           ..write('state: $state, ')
+          ..write('openedAt: $openedAt, ')
           ..write('lastSentence: $lastSentence, ')
           ..write('completedCount: $completedCount, ')
           ..write('bestQuizRatio: $bestQuizRatio, ')
@@ -3907,6 +4345,208 @@ class DailyActivityCompanion extends UpdateCompanion<DailyActivityRow> {
   }
 }
 
+class $RemoteConfigStateTable extends RemoteConfigState with TableInfo<$RemoteConfigStateTable, RemoteConfigRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RemoteConfigStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    check: () => id.equals(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> fetchedAt = GeneratedColumn<int>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($RemoteConfigStateTable.$converterfetchedAt);
+  @override
+  List<GeneratedColumn> get $columns => [id, body, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'remote_config_state';
+  @override
+  VerificationContext validateIntegrity(Insertable<RemoteConfigRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('body')) {
+      context.handle(_bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RemoteConfigRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RemoteConfigRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      body: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}body'])!,
+      fetchedAt: $RemoteConfigStateTable.$converterfetchedAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fetched_at'])!,
+      ),
+    );
+  }
+
+  @override
+  $RemoteConfigStateTable createAlias(String alias) {
+    return $RemoteConfigStateTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterfetchedAt = const MomentConverter();
+}
+
+class RemoteConfigRow extends DataClass implements Insertable<RemoteConfigRow> {
+  final int id;
+
+  /// As it came. It is read when it is needed: another version of the app may expect something else of it.
+  final String body;
+  final DateTime fetchedAt;
+  const RemoteConfigRow({required this.id, required this.body, required this.fetchedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['body'] = Variable<String>(body);
+    {
+      map['fetched_at'] = Variable<int>($RemoteConfigStateTable.$converterfetchedAt.toSql(fetchedAt));
+    }
+    return map;
+  }
+
+  RemoteConfigStateCompanion toCompanion(bool nullToAbsent) {
+    return RemoteConfigStateCompanion(id: Value(id), body: Value(body), fetchedAt: Value(fetchedAt));
+  }
+
+  factory RemoteConfigRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RemoteConfigRow(
+      id: serializer.fromJson<int>(json['id']),
+      body: serializer.fromJson<String>(json['body']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'body': serializer.toJson<String>(body),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  RemoteConfigRow copyWith({int? id, String? body, DateTime? fetchedAt}) =>
+      RemoteConfigRow(id: id ?? this.id, body: body ?? this.body, fetchedAt: fetchedAt ?? this.fetchedAt);
+  RemoteConfigRow copyWithCompanion(RemoteConfigStateCompanion data) {
+    return RemoteConfigRow(
+      id: data.id.present ? data.id.value : this.id,
+      body: data.body.present ? data.body.value : this.body,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemoteConfigRow(')
+          ..write('id: $id, ')
+          ..write('body: $body, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, body, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RemoteConfigRow && other.id == this.id && other.body == this.body && other.fetchedAt == this.fetchedAt);
+}
+
+class RemoteConfigStateCompanion extends UpdateCompanion<RemoteConfigRow> {
+  final Value<int> id;
+  final Value<String> body;
+  final Value<DateTime> fetchedAt;
+  const RemoteConfigStateCompanion({
+    this.id = const Value.absent(),
+    this.body = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+  });
+  RemoteConfigStateCompanion.insert({this.id = const Value.absent(), required String body, required DateTime fetchedAt})
+    : body = Value(body),
+      fetchedAt = Value(fetchedAt);
+  static Insertable<RemoteConfigRow> custom({
+    Expression<int>? id,
+    Expression<String>? body,
+    Expression<int>? fetchedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (body != null) 'body': body,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+    });
+  }
+
+  RemoteConfigStateCompanion copyWith({Value<int>? id, Value<String>? body, Value<DateTime>? fetchedAt}) {
+    return RemoteConfigStateCompanion(
+      id: id ?? this.id,
+      body: body ?? this.body,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>($RemoteConfigStateTable.$converterfetchedAt.toSql(fetchedAt.value));
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RemoteConfigStateCompanion(')
+          ..write('id: $id, ')
+          ..write('body: $body, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, SettingRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4085,12 +4725,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $CatalogStateTable catalogState = $CatalogStateTable(this);
   late final $LevelsTable levels = $LevelsTable(this);
+  late final $VoicesTable voices = $VoicesTable(this);
   late final $UnitsTable units = $UnitsTable(this);
   late final $StoriesTable stories = $StoriesTable(this);
   late final $DownloadsTable downloads = $DownloadsTable(this);
   late final $StoryProgressTable storyProgress = $StoryProgressTable(this);
   late final $LexemeStateTable lexemeState = $LexemeStateTable(this);
   late final $DailyActivityTable dailyActivity = $DailyActivityTable(this);
+  late final $RemoteConfigStateTable remoteConfigState = $RemoteConfigStateTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4101,12 +4743,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventsAreNotDeleted,
     catalogState,
     levels,
+    voices,
     units,
     stories,
     downloads,
     storyProgress,
     lexemeState,
     dailyActivity,
+    remoteConfigState,
     settings,
   ];
   @override
@@ -4674,6 +5318,198 @@ typedef $$LevelsTableProcessedTableManager =
       $$LevelsTableUpdateCompanionBuilder,
       (LevelRow, BaseReferences<_$AppDatabase, $LevelsTable, LevelRow>),
       LevelRow,
+      PrefetchHooks Function()
+    >;
+typedef $$VoicesTableCreateCompanionBuilder = VoicesCompanion Function({
+  required String course,
+  required String code,
+  required int sortOrder,
+  required String name,
+  required String gender,
+  required String accent,
+  required bool isDefault,
+  Value<int> rowid,
+});
+typedef $$VoicesTableUpdateCompanionBuilder = VoicesCompanion Function({
+  Value<String> course,
+  Value<String> code,
+  Value<int> sortOrder,
+  Value<String> name,
+  Value<String> gender,
+  Value<String> accent,
+  Value<bool> isDefault,
+  Value<int> rowid,
+});
+
+class $$VoicesTableFilterComposer extends Composer<_$AppDatabase, $VoicesTable> {
+  $$VoicesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get course =>
+      $composableBuilder(column: $table.course, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get code => $composableBuilder(column: $table.code, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get accent =>
+      $composableBuilder(column: $table.accent, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => ColumnFilters(column));
+}
+
+class $$VoicesTableOrderingComposer extends Composer<_$AppDatabase, $VoicesTable> {
+  $$VoicesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get course =>
+      $composableBuilder(column: $table.course, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get accent =>
+      $composableBuilder(column: $table.accent, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => ColumnOrderings(column));
+}
+
+class $$VoicesTableAnnotationComposer extends Composer<_$AppDatabase, $VoicesTable> {
+  $$VoicesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get course => $composableBuilder(column: $table.course, builder: (column) => column);
+
+  GeneratedColumn<String> get code => $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder => $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get gender => $composableBuilder(column: $table.gender, builder: (column) => column);
+
+  GeneratedColumn<String> get accent => $composableBuilder(column: $table.accent, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault => $composableBuilder(column: $table.isDefault, builder: (column) => column);
+}
+
+class $$VoicesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VoicesTable,
+          VoiceRow,
+          $$VoicesTableFilterComposer,
+          $$VoicesTableOrderingComposer,
+          $$VoicesTableAnnotationComposer,
+          $$VoicesTableCreateCompanionBuilder,
+          $$VoicesTableUpdateCompanionBuilder,
+          (VoiceRow, BaseReferences<_$AppDatabase, $VoicesTable, VoiceRow>),
+          VoiceRow,
+          PrefetchHooks Function()
+        > {
+  $$VoicesTableTableManager(_$AppDatabase db, $VoicesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$VoicesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$VoicesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$VoicesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> course = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> gender = const Value.absent(),
+                Value<String> accent = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VoicesCompanion(
+                course: course,
+                code: code,
+                sortOrder: sortOrder,
+                name: name,
+                gender: gender,
+                accent: accent,
+                isDefault: isDefault,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String course,
+                required String code,
+                required int sortOrder,
+                required String name,
+                required String gender,
+                required String accent,
+                required bool isDefault,
+                Value<int> rowid = const Value.absent(),
+              }) => VoicesCompanion.insert(
+                course: course,
+                code: code,
+                sortOrder: sortOrder,
+                name: name,
+                gender: gender,
+                accent: accent,
+                isDefault: isDefault,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VoicesTable, VoiceRow>(table),
+                  BaseReferences<_$AppDatabase, $VoicesTable, VoiceRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VoicesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VoicesTable,
+      VoiceRow,
+      $$VoicesTableFilterComposer,
+      $$VoicesTableOrderingComposer,
+      $$VoicesTableAnnotationComposer,
+      $$VoicesTableCreateCompanionBuilder,
+      $$VoicesTableUpdateCompanionBuilder,
+      (VoiceRow, BaseReferences<_$AppDatabase, $VoicesTable, VoiceRow>),
+      VoiceRow,
       PrefetchHooks Function()
     >;
 typedef $$UnitsTableCreateCompanionBuilder = UnitsCompanion Function({
@@ -5505,6 +6341,7 @@ typedef $$DownloadsTableProcessedTableManager =
 typedef $$StoryProgressTableCreateCompanionBuilder = StoryProgressCompanion Function({
   required String storyId,
   required StoryState state,
+  Value<DateTime?> openedAt,
   Value<int?> lastSentence,
   Value<int> completedCount,
   Value<double?> bestQuizRatio,
@@ -5514,6 +6351,7 @@ typedef $$StoryProgressTableCreateCompanionBuilder = StoryProgressCompanion Func
 typedef $$StoryProgressTableUpdateCompanionBuilder = StoryProgressCompanion Function({
   Value<String> storyId,
   Value<StoryState> state,
+  Value<DateTime?> openedAt,
   Value<int?> lastSentence,
   Value<int> completedCount,
   Value<double?> bestQuizRatio,
@@ -5534,6 +6372,9 @@ class $$StoryProgressTableFilterComposer extends Composer<_$AppDatabase, $StoryP
 
   ColumnWithTypeConverterFilters<StoryState, StoryState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, int> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<int> get lastSentence =>
       $composableBuilder(column: $table.lastSentence, builder: (column) => ColumnFilters(column));
@@ -5562,6 +6403,9 @@ class $$StoryProgressTableOrderingComposer extends Composer<_$AppDatabase, $Stor
   ColumnOrderings<String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<int> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get lastSentence =>
       $composableBuilder(column: $table.lastSentence, builder: (column) => ColumnOrderings(column));
 
@@ -5587,6 +6431,9 @@ class $$StoryProgressTableAnnotationComposer extends Composer<_$AppDatabase, $St
 
   GeneratedColumnWithTypeConverter<StoryState, String> get state =>
       $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, int> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
 
   GeneratedColumn<int> get lastSentence => $composableBuilder(column: $table.lastSentence, builder: (column) => column);
 
@@ -5627,6 +6474,7 @@ class $$StoryProgressTableTableManager
               ({
                 Value<String> storyId = const Value.absent(),
                 Value<StoryState> state = const Value.absent(),
+                Value<DateTime?> openedAt = const Value.absent(),
                 Value<int?> lastSentence = const Value.absent(),
                 Value<int> completedCount = const Value.absent(),
                 Value<double?> bestQuizRatio = const Value.absent(),
@@ -5635,6 +6483,7 @@ class $$StoryProgressTableTableManager
               }) => StoryProgressCompanion(
                 storyId: storyId,
                 state: state,
+                openedAt: openedAt,
                 lastSentence: lastSentence,
                 completedCount: completedCount,
                 bestQuizRatio: bestQuizRatio,
@@ -5645,6 +6494,7 @@ class $$StoryProgressTableTableManager
               ({
                 required String storyId,
                 required StoryState state,
+                Value<DateTime?> openedAt = const Value.absent(),
                 Value<int?> lastSentence = const Value.absent(),
                 Value<int> completedCount = const Value.absent(),
                 Value<double?> bestQuizRatio = const Value.absent(),
@@ -5653,6 +6503,7 @@ class $$StoryProgressTableTableManager
               }) => StoryProgressCompanion.insert(
                 storyId: storyId,
                 state: state,
+                openedAt: openedAt,
                 lastSentence: lastSentence,
                 completedCount: completedCount,
                 bestQuizRatio: bestQuizRatio,
@@ -6164,6 +7015,126 @@ typedef $$DailyActivityTableProcessedTableManager =
       DailyActivityRow,
       PrefetchHooks Function()
     >;
+typedef $$RemoteConfigStateTableCreateCompanionBuilder = RemoteConfigStateCompanion Function({
+  Value<int> id,
+  required String body,
+  required DateTime fetchedAt,
+});
+typedef $$RemoteConfigStateTableUpdateCompanionBuilder = RemoteConfigStateCompanion Function({
+  Value<int> id,
+  Value<String> body,
+  Value<DateTime> fetchedAt,
+});
+
+class $$RemoteConfigStateTableFilterComposer extends Composer<_$AppDatabase, $RemoteConfigStateTable> {
+  $$RemoteConfigStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get body => $composableBuilder(column: $table.body, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+}
+
+class $$RemoteConfigStateTableOrderingComposer extends Composer<_$AppDatabase, $RemoteConfigStateTable> {
+  $$RemoteConfigStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RemoteConfigStateTableAnnotationComposer extends Composer<_$AppDatabase, $RemoteConfigStateTable> {
+  $$RemoteConfigStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get body => $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$RemoteConfigStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RemoteConfigStateTable,
+          RemoteConfigRow,
+          $$RemoteConfigStateTableFilterComposer,
+          $$RemoteConfigStateTableOrderingComposer,
+          $$RemoteConfigStateTableAnnotationComposer,
+          $$RemoteConfigStateTableCreateCompanionBuilder,
+          $$RemoteConfigStateTableUpdateCompanionBuilder,
+          (RemoteConfigRow, BaseReferences<_$AppDatabase, $RemoteConfigStateTable, RemoteConfigRow>),
+          RemoteConfigRow,
+          PrefetchHooks Function()
+        > {
+  $$RemoteConfigStateTableTableManager(_$AppDatabase db, $RemoteConfigStateTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$RemoteConfigStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$RemoteConfigStateTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$RemoteConfigStateTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> body = const Value.absent(),
+            Value<DateTime> fetchedAt = const Value.absent(),
+          }) => RemoteConfigStateCompanion(id: id, body: body, fetchedAt: fetchedAt),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String body,
+            required DateTime fetchedAt,
+          }) => RemoteConfigStateCompanion.insert(id: id, body: body, fetchedAt: fetchedAt),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RemoteConfigStateTable, RemoteConfigRow>(table),
+                  BaseReferences<_$AppDatabase, $RemoteConfigStateTable, RemoteConfigRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RemoteConfigStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RemoteConfigStateTable,
+      RemoteConfigRow,
+      $$RemoteConfigStateTableFilterComposer,
+      $$RemoteConfigStateTableOrderingComposer,
+      $$RemoteConfigStateTableAnnotationComposer,
+      $$RemoteConfigStateTableCreateCompanionBuilder,
+      $$RemoteConfigStateTableUpdateCompanionBuilder,
+      (RemoteConfigRow, BaseReferences<_$AppDatabase, $RemoteConfigStateTable, RemoteConfigRow>),
+      RemoteConfigRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
@@ -6284,11 +7255,14 @@ class $AppDatabaseManager {
   $$EventsTableTableManager get events => $$EventsTableTableManager(_db, _db.events);
   $$CatalogStateTableTableManager get catalogState => $$CatalogStateTableTableManager(_db, _db.catalogState);
   $$LevelsTableTableManager get levels => $$LevelsTableTableManager(_db, _db.levels);
+  $$VoicesTableTableManager get voices => $$VoicesTableTableManager(_db, _db.voices);
   $$UnitsTableTableManager get units => $$UnitsTableTableManager(_db, _db.units);
   $$StoriesTableTableManager get stories => $$StoriesTableTableManager(_db, _db.stories);
   $$DownloadsTableTableManager get downloads => $$DownloadsTableTableManager(_db, _db.downloads);
   $$StoryProgressTableTableManager get storyProgress => $$StoryProgressTableTableManager(_db, _db.storyProgress);
   $$LexemeStateTableTableManager get lexemeState => $$LexemeStateTableTableManager(_db, _db.lexemeState);
   $$DailyActivityTableTableManager get dailyActivity => $$DailyActivityTableTableManager(_db, _db.dailyActivity);
+  $$RemoteConfigStateTableTableManager get remoteConfigState =>
+      $$RemoteConfigStateTableTableManager(_db, _db.remoteConfigState);
   $$SettingsTableTableManager get settings => $$SettingsTableTableManager(_db, _db.settings);
 }

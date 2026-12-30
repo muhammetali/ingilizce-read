@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/content/seed.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/core/network/server.dart';
 
 import '../tool/seed.dart';
 import 'support/fake_content.dart';
@@ -51,7 +52,7 @@ void main() {
 
   setUp(() {
     content = FakeContent();
-    client = ContentClient(Dio()..httpClientAdapter = content, Uri.parse('http://test/content'));
+    client = ContentClient(Server(Dio()..httpClientAdapter = content, Uri.parse('http://test/content')));
     final parent = Directory.systemTemp.createTempSync();
     addTearDown(() => parent.deleteSync(recursive: true));
     folder = Directory('${parent.path}/seed');

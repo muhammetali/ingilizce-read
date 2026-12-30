@@ -25,9 +25,12 @@ class ErrorResponse(Schema):
     error: ErrorDetail
 
 
-# One field per entry of remote_config/defaults.json, so a new setting reaches the app's classes from there.
+# One field per entry of remote_config/defaults.json. The app's class gets the names and the first values from here,
+# so that the app has them before it has reached the server for the first time.
 RemoteConfig = create_model(
-    "RemoteConfig", __base__=Schema, **{key: (type(entry["value"]), ...) for key, entry in defaults().items()}
+    "RemoteConfig",
+    __base__=Schema,
+    **{key: (type(entry["value"]), entry["value"]) for key, entry in defaults().items()},
 )
 
 

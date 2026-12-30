@@ -7,7 +7,8 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 FLUTTER=${FLUTTER:-fvm flutter}
 DART=${DART:-fvm dart}
-outputs="lib/l10n/generated lib/core/database/database.g.dart drift_schemas"
+outputs="lib/l10n/generated lib/core/database/database.g.dart lib/core/database/database.steps.dart drift_schemas \
+  test/drift/app_database/generated"
 
 generate() {
   $FLUTTER gen-l10n >/dev/null

@@ -26,6 +26,8 @@ dependencies:
   go_router: ^18.2.1
   intl: any
   material_ui: ^1.14.0
+  reader:
+    path: ../packages/reader
   riverpod: ^3.5.0
 
 dev_dependencies:

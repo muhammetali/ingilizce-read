@@ -1,6 +1,7 @@
 import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/content/catalog_sync.dart';
@@ -41,6 +42,13 @@ void main() {
     expect(state.fetchedAt, moment);
     final levels = await database.select(database.levels).get();
     expect([for (final level in levels) level.code], [for (final level in expected.levels) level.code]);
+    final voices = await (database.select(
+      database.voices,
+    )..orderBy([(voice) => OrderingTerm(expression: voice.sortOrder)])).get();
+    expect(
+      [for (final voice in voices) (voice.code, voice.gender, voice.isDefault)],
+      [for (final voice in expected.voices) (voice.code, voice.gender, voice.isDefault)],
+    );
     final story = await database.select(database.stories).getSingle();
     final published = expected.stories.single;
     expect((story.id, story.unitId, story.levelCode), (published.id, published.unit, published.level));

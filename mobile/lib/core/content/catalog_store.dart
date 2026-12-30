@@ -23,6 +23,7 @@ class CatalogStore {
       await (_database.delete(_database.stories)..where((row) => row.course.equals(course))).go();
       await (_database.delete(_database.units)..where((row) => row.course.equals(course))).go();
       await (_database.delete(_database.levels)..where((row) => row.course.equals(course))).go();
+      await (_database.delete(_database.voices)..where((row) => row.course.equals(course))).go();
       await _database.batch((batch) {
         batch
           ..insertAll(_database.levels, [
@@ -34,6 +35,18 @@ class CatalogStore {
                 title: level.title,
                 description: level.description,
                 sample: level.sample,
+              ),
+          ])
+          ..insertAll(_database.voices, [
+            for (final (index, voice) in catalog.voices.indexed)
+              VoicesCompanion.insert(
+                course: course,
+                code: voice.code,
+                sortOrder: index,
+                name: voice.name,
+                gender: voice.gender,
+                accent: voice.accent,
+                isDefault: voice.isDefault,
               ),
           ])
           ..insertAll(_database.units, [

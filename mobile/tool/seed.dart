@@ -5,6 +5,7 @@ import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/seed.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/core/network/server.dart';
 
 /// Fetches the stories that travel inside the app, from the address that the app itself will ask.
 /// `make seed` runs this in mobile/ with the file of the environment.
@@ -13,7 +14,7 @@ Future<void> main(List<String> arguments) async {
   final env = Env.from(values.cast());
   final dio = newDio();
   try {
-    final files = await writeSeed(ContentClient(dio, env.contentBase), env.course, Directory(seedFolder));
+    final files = await writeSeed(ContentClient(Server(dio, env.contentBase)), env.course, Directory(seedFolder));
     stdout.writeln('$files files from ${env.contentBase} are in mobile/$seedFolder.');
   } on Failure catch (failure) {
     stderr.writeln('Nothing was changed: $failure (${env.contentBase})');

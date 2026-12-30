@@ -1,0 +1,33 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/config/remote_config.dart';
+import 'package:litline/core/settings/preferences.dart';
+
+/// Reads from the phone what the first picture depends on, so that it is right at once. Nothing here waits for the
+/// network, and nothing that goes wrong here keeps the app closed: the screens say what is missing.
+Future<void> prepare(ProviderContainer container) async {
+  await Future.wait([_ready(container, savedPreferencesProvider), _ready(container, savedRemoteConfigProvider)]);
+}
+
+/// What is asked of the server when the first picture is there.
+void askServer(ProviderContainer container) => unawaited(container.read(remoteConfigSyncProvider.future));
+
+/// Listened to for as long as the app runs: without a listener the value would not be kept up to date.
+Future<void> _ready<T>(ProviderContainer container, StreamProvider<T> provider) {
+  final done = Completer<void>();
+  void complete() {
+    if (!done.isCompleted) done.complete();
+  }
+
+  container.listen(
+    provider,
+    fireImmediately: true,
+    // The observer of the app writes the error down.
+    onError: (_, _) => complete(),
+    (_, value) {
+      if (!value.isLoading) complete();
+    },
+  );
+  return done.future;
+}

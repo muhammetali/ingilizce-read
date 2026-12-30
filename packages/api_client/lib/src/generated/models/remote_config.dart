@@ -2,28 +2,32 @@
 
 class RemoteConfig {
   const RemoteConfig({
-    required this.adsEnabled,
-    required this.highlightLeadMsAndroid,
-    required this.highlightLeadMsIos,
-    required this.interstitialMinIntervalS,
-    required this.interstitialMinStories,
-    required this.minSupportedBuild,
-    required this.nativeAdEveryRows,
-    required this.nativeAdFirstRow,
-    required this.reviewDailyLimit,
+    this.adsEnabled = false,
+    this.highlightLeadMsAndroid = 60,
+    this.highlightLeadMsIos = 60,
+    this.interstitialMinIntervalS = 600,
+    this.interstitialMinStories = 2,
+    this.minSupportedBuild = 1,
+    this.nativeAdEveryRows = 12,
+    this.nativeAdFirstRow = 6,
+    this.reviewDailyLimit = 30,
     this.additionalProperties = const {},
   });
 
   factory RemoteConfig.fromJson(Map<String, Object?> json) => RemoteConfig(
-    adsEnabled: json["ads_enabled"] as bool,
-    highlightLeadMsAndroid: json["highlight_lead_ms_android"] as int,
-    highlightLeadMsIos: json["highlight_lead_ms_ios"] as int,
-    interstitialMinIntervalS: json["interstitial_min_interval_s"] as int,
-    interstitialMinStories: json["interstitial_min_stories"] as int,
-    minSupportedBuild: json["min_supported_build"] as int,
-    nativeAdEveryRows: json["native_ad_every_rows"] as int,
-    nativeAdFirstRow: json["native_ad_first_row"] as int,
-    reviewDailyLimit: json["review_daily_limit"] as int,
+    adsEnabled: json.containsKey("ads_enabled") ? json["ads_enabled"] as bool : false,
+    highlightLeadMsAndroid: json.containsKey("highlight_lead_ms_android")
+        ? json["highlight_lead_ms_android"] as int
+        : 60,
+    highlightLeadMsIos: json.containsKey("highlight_lead_ms_ios") ? json["highlight_lead_ms_ios"] as int : 60,
+    interstitialMinIntervalS: json.containsKey("interstitial_min_interval_s")
+        ? json["interstitial_min_interval_s"] as int
+        : 600,
+    interstitialMinStories: json.containsKey("interstitial_min_stories") ? json["interstitial_min_stories"] as int : 2,
+    minSupportedBuild: json.containsKey("min_supported_build") ? json["min_supported_build"] as int : 1,
+    nativeAdEveryRows: json.containsKey("native_ad_every_rows") ? json["native_ad_every_rows"] as int : 12,
+    nativeAdFirstRow: json.containsKey("native_ad_first_row") ? json["native_ad_first_row"] as int : 6,
+    reviewDailyLimit: json.containsKey("review_daily_limit") ? json["review_daily_limit"] as int : 30,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,

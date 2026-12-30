@@ -39,9 +39,10 @@ def test_the_contract_lets_the_app_ignore_new_fields():
     assert 'additionalProperties": false' not in openapi_document()
 
 
-def test_the_settings_of_the_app_have_their_types():
+def test_the_settings_of_the_app_have_their_types_and_first_values():
     config = json.loads(openapi_document())["components"]["schemas"]["RemoteConfig"]
-    assert set(config["required"]) == set(defaults())
+    first_values = {key: setting["default"] for key, setting in config["properties"].items()}
+    assert first_values == {key: entry["value"] for key, entry in defaults().items()}
     assert config["properties"]["ads_enabled"]["type"] == "boolean"
     assert config["properties"]["review_daily_limit"]["type"] == "integer"
 

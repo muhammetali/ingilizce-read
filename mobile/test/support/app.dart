@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/app.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
-import 'package:litline/core/network/content_client.dart';
+import 'package:litline/core/network/server.dart';
 
 import 'fake_content.dart';
 
-/// The app's providers with [content] as the server and an empty database in memory.
-ProviderContainer appContainer(FakeContent content) {
+/// The app's providers with [content] as the server and an empty database in memory, or one made by [open].
+ProviderContainer appContainer(FakeContent content, {AppDatabase Function()? open}) {
+  // Every test has a database of its own.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final container = ProviderContainer(
     overrides: [
       envProvider.overrideWithValue(
@@ -26,7 +28,8 @@ ProviderContainer appContainer(FakeContent content) {
       dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
       databaseProvider.overrideWith((ref) {
         // Otherwise a closed stream leaves a timer behind, which a widget test takes for a mistake.
-        final database = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+        final database =
+            open?.call() ?? AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
         ref.onDispose(database.close);
         return database;
       }),
