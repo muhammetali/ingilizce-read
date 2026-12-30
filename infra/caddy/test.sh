@@ -1,9 +1,10 @@
 #!/bin/sh
 # Runs inside the Caddy image (`make caddy-test`): checks how long each kind of file may be kept.
 set -eu
-mkdir -p /srv/publish/v1/courses/en-tr /srv/publish/v1/stories /srv/static/admin
+mkdir -p /srv/publish/v1/courses/en-tr /srv/publish/v1/stories /srv/static/admin /srv/status
 echo '{}' | tee /srv/publish/v1/courses.json /srv/publish/v1/courses/en-tr/current.json \
   /srv/publish/v1/stories/base-1.json /srv/static/admin/base.css /srv/static/admin/base.0123456789ab.css >/dev/null
+date >/srv/status/backup
 # Stands for the web server.
 echo '127.0.0.1 web' >>/etc/hosts
 caddy respond --listen :8000 >/dev/null 2>&1 &
@@ -34,6 +35,9 @@ expect content/v1/courses.json 200 "public, max-age=60"
 expect content/v1/courses/en-tr/current.json 200 "public, max-age=60"
 expect content/v1/stories/base-2.json 404 "no-store"
 expect content/v1/courses/other/current.json 404 "no-store"
+# Asked to see whether it is new.
+expect status/backup 200 "no-store"
+expect status/other 404 "no-store"
 # The files of the panel: the name of the first one changes with what is in it.
 expect static/admin/base.0123456789ab.css 200 "public, max-age=31536000, immutable"
 expect static/admin/base.css 200 "public, max-age=60"

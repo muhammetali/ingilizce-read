@@ -14,7 +14,7 @@ ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH
 COPY --from=uv /uv /usr/local/bin/uv
 # New volumes take over the owner of these folders.
-RUN useradd --uid 10001 --create-home app && install -d -o app -g app /data/work /data/publish
+RUN useradd --uid 10001 --create-home app && install -d -o app -g app /data/work /data/publish /data/status
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev

@@ -34,4 +34,4 @@ jobs:
         env:
           API_BASE_URL: ${{ inputs.drill && 'https://drill.invalid' || secrets.API_BASE_URL }}
           CONTENT_BASE_URL: ${{ secrets.CONTENT_BASE_URL }}
-        run: python3 tools/ask_live.py
+        run: python3 tools/ask_live.py site

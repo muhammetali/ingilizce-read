@@ -255,12 +255,16 @@ expect "is back" "$(published) $(status content.test /v1/courses.json)" "1 200"
 expect "and what was there meanwhile is saved" "$(as_deployer 'ls litline/backups | wc -l')" 2
 say "The backup of the night"
 as_deployer 'for day in $(seq 10 29); do mkdir -p "litline/backups/nightly/2020-01-$day-041500"; done'
+expect "nobody says there was one" "$(status api.test /status/backup)" 404
 on_server nightly
+expect "and now everybody can see when" "$(ask api.test /status/backup | cut -c1-10)" "$(date -u +%Y-%m-%d)"
 expect "fourteen stay" "$(as_deployer 'ls litline/backups/nightly | wc -l')" 14
 expect "the oldest are gone" "$(as_deployer 'ls litline/backups/nightly | head -1')" 2020-01-17-041500
 expect "those made by hand stay" "$(as_deployer 'ls -d litline/backups/2* | wc -l')" 2
+for day in $(seq 1 31); do mkdir -p "$work/copies/2020-01-$(printf %02d "$day")-041500"; done
 copy=$(tools/fetch_backup.sh "$work/copies")
 expect "a copy leaves the server" "$(LC_ALL=C ls "$copy" | tr '\n' ' ')" "SHA256SUMS code-version.txt database.dump documents.tar.gz files.tar.gz "
+expect "thirty copies stay" "$(ls "$work/copies" | wc -l | tr -d ' ') $(ls "$work/copies" | head -1)" "30 2020-01-03-041500"
 expect "and is fetched once" "$(tools/fetch_backup.sh "$work/copies")" "$copy"
 as_deployer 'XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify litline/releases/first/litline-backup.service litline/releases/first/litline-backup.timer'
 

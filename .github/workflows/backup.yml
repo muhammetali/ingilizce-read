@@ -1,0 +1,27 @@
+name: Nightly backup
+
+# Asks the live server every morning whether it made a backup last night (04:15 in Istanbul). When it did not, this run
+# fails, and GitHub writes an e-mail, as for watch.yml.
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  made:
+    name: It was made
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Ask
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          CONTENT_BASE_URL: ${{ secrets.CONTENT_BASE_URL }}
+        run: python3 tools/ask_live.py backup

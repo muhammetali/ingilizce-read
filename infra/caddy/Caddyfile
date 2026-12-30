@@ -29,6 +29,12 @@
 		header @missing Cache-Control "no-store"
 		file_server
 	}
+	# Only the live server has these: release.sh says there when the backup of the night was made.
+	handle_path /status/* {
+		root * /srv/status
+		header Cache-Control "no-store"
+		file_server
+	}
 	# The files of the panel. Only the image of the live server has them; the server of the developer sends its own.
 	@panel {
 		path /static/*

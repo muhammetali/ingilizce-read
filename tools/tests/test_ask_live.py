@@ -1,5 +1,6 @@
 import threading
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import ClassVar
 
@@ -11,11 +12,13 @@ import ask_live
 class Site(BaseHTTPRequestHandler):
     answers: ClassVar[dict[str, int]] = {}
     names: ClassVar[set[str]] = set()
+    text = ""
 
     def do_GET(self) -> None:
         self.names.add(self.headers["User-Agent"])
         self.send_response(self.answers.get(self.path, 404))
         self.end_headers()
+        self.wfile.write(self.text.encode())
 
     def log_message(self, *args: object) -> None:
         pass
@@ -29,8 +32,10 @@ def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[HTTPServer]:
     monkeypatch.setenv("API_BASE_URL", address)
     monkeypatch.setenv("CONTENT_BASE_URL", address)
     monkeypatch.setattr(ask_live, "PATIENCE", 0)
+    monkeypatch.setattr("sys.argv", ["ask_live.py", "site"])
     Site.answers = {"/v1/health": 200, "/v1/courses.json": 200}
     Site.names = set()
+    Site.text = ""
     yield server
     server.shutdown()
     server.server_close()
@@ -59,6 +64,26 @@ def test_one_that_does_not_answer_is_named(
 def test_nobody_there_is_a_problem_too(site: HTTPServer) -> None:
     site.shutdown()
     site.server_close()
+    assert ask_live.main() == 1
+
+
+@pytest.mark.parametrize(
+    ("hours", "status", "alarm"),
+    # Asked at half past eight: last night, the night before, and a server that never made one.
+    [(4, 200, 0), (28, 200, 1), (4, 404, 1)],
+)
+def test_the_backup_has_to_be_that_of_last_night(
+    site: HTTPServer, monkeypatch: pytest.MonkeyPatch, hours: int, status: int, alarm: int
+) -> None:
+    monkeypatch.setattr("sys.argv", ["ask_live.py", "backup"])
+    Site.answers = {"/status/backup": status}
+    Site.text = (datetime.now(UTC) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ\n")
+    assert ask_live.main() == alarm
+
+
+def test_a_page_without_a_time_is_no_backup(site: HTTPServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.argv", ["ask_live.py", "backup"])
+    Site.answers = {"/status/backup": 200}
     assert ask_live.main() == 1
 
 

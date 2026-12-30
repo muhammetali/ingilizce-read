@@ -17,6 +17,7 @@ ssh SUNUCU 'docker logs --since 15m litline-web-1'                      # panel 
 | Yayınlanan hikâyede hata var | Panel, Yayınlar: önceki yayını seç, "geçerli yap". Telefonlar bir dakika içinde onu görür |
 | Veri silindi ya da bozuldu | Yedekten dön (aşağıda) |
 | Uygulamanın eski sürümü zararlı | Panel, uzaktan ayarlar: `min_supported_build` değerini yükselt; eski sürüm güncelleme ister |
+| Panel parolayı kabul etmiyor | Yeni parola belirle: `ssh -t SUNUCU 'docker exec -it litline-web-1 python manage.py changepassword admin'`. Bir dakikada altıdan çok deneme bir süre geri çevrilir |
 | Sunucu kapalı | Uygulama inmiş hikâyelerle çalışmayı sürdürür; acele karar gerekmez |
 
 ### Önceki sürüme dönmek
@@ -51,6 +52,7 @@ Kurulum önce veritabanını saklar, yeni sürümü yanda dener, sonra geçer. �
 ```sh
 ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh backup'  # elle yedek, litline/backups altına
 make fetch-backup SERVER=SUNUCU                                         # son gece yedeğinin bu bilgisayara kopyası
+make daily-copy SERVER=SUNUCU                                           # aynısı her gün kendiliğinden (Mac); durdurmak: make daily-copy-off
 make rehearsal                                                          # kurulumun, dönüşün ve yedeğin yerel provası
 ```
 
@@ -60,6 +62,8 @@ Sunucu her gece 04.15'te kendi yedeğini alır ve son on dördünü saklar. Zama
 ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh schedule'
 ssh SUNUCU 'systemctl --user status litline-backup.service'             # son gece yedeği alındı mı
 ```
+
+Bilgisayar her gün 10.00'da, kapalıysa ya da uykudaysa açılınca, son yedeği kopyalar ve son otuzunu saklar. Kopyalayamazsa ekranda bildirim çıkar.
 
 Yedekte panel kullanıcılarının parola özetleri vardır: depoya, karta ya da herkese açık bir yere konmaz.
 
@@ -71,6 +75,8 @@ GitHub siteyi on dakikada bir yoklar (`.github/workflows/watch.yml`): API, verit
 gh workflow run watch.yml -f drill=true  # tatbikat: olmayan bir siteyi yoklar, e-posta gelmeli
 gh workflow enable watch.yml             # depoya altmış gün hiçbir şey gönderilmezse GitHub yoklamayı kapatır
 ```
+
+Her sabah ayrıca o gecenin yedeği alınmış mı diye bakar (`backup.yml`, "Nightly backup"); alınmadıysa o da e-posta atar. Sunucuda bakılacak yer: `journalctl --user -u litline-backup.service`.
 
 Yoklanan adresler deponun gizli ayarlarındadır: `API_BASE_URL` ve `CONTENT_BASE_URL`.
 
