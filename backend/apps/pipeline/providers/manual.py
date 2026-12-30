@@ -22,11 +22,27 @@ def requests_folder() -> Path:
     return Path(settings.WORK_STORAGE_DIR) / "model-requests"
 
 
+def open_request() -> Path | None:
+    """What waits for an answer; the worker asks one thing at a time."""
+    requests = sorted(requests_folder().glob("*.request.json"))
+    return next((request for request in requests if not _answer_to(request).exists()), None)
+
+
+def give(request: Path, answer: str) -> None:
+    # Under another name first, or the worker reads half of it.
+    draft = request.with_suffix(".draft")
+    draft.write_text(answer)
+    draft.rename(_answer_to(request))
+
+
+def _answer_to(request: Path) -> Path:
+    return request.with_name(request.name.replace(".request.", ".answer."))
+
+
 class ManualLlm:
     """`<key>.request.json` holds what is asked for, `<key>.answer.json` takes the answer.
 
-    An answer stays: the same request gets it again. Put it there under another name and rename it, or half of it is
-    read.
+    An answer stays: the same request gets it again. The command `model_request` shows the one and gives the other.
     """
 
     def generate[T: BaseModel](
@@ -38,7 +54,8 @@ class ManualLlm:
             indent=1,
         )
         key = hashlib.sha256(request.encode()).hexdigest()[:16]
-        asked, answered = (requests_folder() / f"{key}.{kind}.json" for kind in ("request", "answer"))
+        asked = requests_folder() / f"{key}.request.json"
+        answered = _answer_to(asked)
         if not answered.exists():
             asked.parent.mkdir(parents=True, exist_ok=True)
             asked.write_text(request)

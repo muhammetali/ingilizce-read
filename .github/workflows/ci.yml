@@ -15,7 +15,16 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend, contract, single sources
+    name: Backend, ${{ matrix.part }}
+    # Two machines, so that the answer comes sooner.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: rules and tests
+            checks: lint source-check contract-check test
+          - part: worker, browser and tools
+            checks: worker-test browser-test tools-test panel-test caddy-test backup-test
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -25,7 +34,7 @@ jobs:
       - name: Build the image
         run: make env && docker compose build --quiet worker browser
       - name: Check
-        run: make -j4 --output-sync lint source-check contract-check test worker-test browser-test tools-test panel-test caddy-test backup-test
+        run: make -j4 --output-sync ${{ matrix.checks }}
 
   app:
     name: App and Dart packages
