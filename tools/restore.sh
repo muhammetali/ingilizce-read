@@ -4,9 +4,10 @@
 # What is there now is saved first, next to the backup. ANSWER=yes skips the question.
 set -eu
 backup=$(cd "$1" && pwd)
-cd "$(dirname "$0")/.."
+tools=$(cd "$(dirname "$0")" && pwd)
+cd "${ENVIRONMENT:-$tools/..}" # as in backup.sh
 compose() { docker compose --progress quiet "$@"; }
-(cd "$backup" && shasum -a 256 --check --quiet SHA256SUMS)
+(cd "$backup" && sha256sum --check --quiet SHA256SUMS)
 
 echo "The database and the files of this environment will be replaced by $backup."
 if [ "${ANSWER:-}" != yes ]; then
@@ -15,7 +16,7 @@ if [ "${ANSWER:-}" != yes ]; then
   [ "$ANSWER" = yes ] || exit 1
 fi
 echo "Saving what is there now:"
-tools/backup.sh "$(dirname "$backup")"
+"$tools/backup.sh" "$(dirname "$backup")"
 trap 'echo "Not finished. What was there before is in the folder named above." >&2' EXIT
 
 running=$(compose ps --status running --services | grep -xE 'web|worker|caddy' | tr '\n' ' ') || true

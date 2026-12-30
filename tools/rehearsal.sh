@@ -226,6 +226,18 @@ lost=$(as_root sh -c 'cat /tmp/ours-failed 2>/dev/null | wc -l')
 [ "$lost" -le 12 ] || fail "$lost questions had no answer during two changes of version"
 echo "   ok  $lost questions had no answer during two changes of version"
 as_root sh -c 'sort /tmp/ours-failed 2>/dev/null | uniq -c'
+say "A backup, and back to it"
+on_server backup
+backup=$(as_deployer 'ls -d litline/backups/*')
+published() { in_live web python manage.py shell -v 0 -c 'from apps.publishing.models import Release; print(Release.objects.count())'; }
+expect "what is there" "$(published)" 1
+in_live web python manage.py shell -v 0 -c 'from apps.publishing.models import Release; Release.objects.all().delete()'
+in_live web sh -c 'rm -r /data/publish/v1'
+expect "and lost" "$(published) $(status content.test /v1/courses.json)" "0 404"
+if echo no | on_server "restore ${backup#litline/}"; then fail "restored without a yes"; fi
+echo yes | on_server "restore ${backup#litline/}"
+expect "is back" "$(published) $(status content.test /v1/courses.json)" "1 200"
+expect "and what was there meanwhile is saved" "$(as_deployer 'ls litline/backups | wc -l')" 2
 snapshot after
 compare before after || fail "somebody else was touched"
 

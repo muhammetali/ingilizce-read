@@ -6,6 +6,8 @@
 #   release.sh prepare   make .env, if there is none; it has to be looked through before the first deploy
 #   release.sh deploy    run this version; when it does not work, the one before goes on
 #   release.sh rollback  back to the version before; the database stays as it is
+#   release.sh backup    save the database and the files in a new folder below backups/
+#   release.sh restore BACKUP   put a backup in the place of what is there now, which is saved first
 #   release.sh status    what runs
 #   release.sh site      print the site for the nginx of the server
 #   release.sh remove    stop and remove the containers; the stories and the database stay
@@ -144,9 +146,18 @@ rollback() {
   echo "Version $new runs again."
 }
 
+# The same scripts as on the computer of the developer, for the environment here.
+with_environment() {
+  APP_VERSION=$(running)
+  [ -n "$APP_VERSION" ] || fail "Nothing runs yet."
+  export APP_VERSION VERSION="$APP_VERSION" ENVIRONMENT="$PWD" COMPOSE_ENV_FILES="$PWD/.env" \
+    COMPOSE_FILE="$PWD/releases/$APP_VERSION/docker-compose.prod.yml"
+  "$@"
+}
+
 trap 'exit 1' INT TERM HUP
 case ${1:-} in
-  deploy | rollback | remove)
+  deploy | rollback | backup | restore | remove)
     exec 9>.lock
     flock -n 9 || fail "Another release is under way."
     ;;
@@ -155,6 +166,8 @@ case ${1:-} in
   prepare) prepare ;;
   deploy) deploy ;;
   rollback) rollback ;;
+  backup) with_environment "$files/backup.sh" backups ;;
+  restore) with_environment "$files/restore.sh" "${2:?which backup}" ;;
   status)
     echo "current: $(running), previous: $(cat previous 2>/dev/null || echo none)"
     compose "$(running)" ps
