@@ -1,7 +1,8 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from apps.assessment.models import Question, QuestionText, VocabItem
+from apps.assessment.models import Question, QuestionText, WrongMeanings
+from apps.content.models import TokenGloss
 from apps.content.tests.factories import make_story
 from apps.curriculum.tests.factories import make_language
 
@@ -55,22 +56,12 @@ def test_the_translation_has_as_many_options_as_the_question(story):
         text.full_clean()
 
 
-@pytest.mark.parametrize(
-    ("values", "field"),
-    [
-        ({}, None),
-        ({"options": ["otobüs", "bilet"]}, "options"),
-        ({"answer": 3}, "answer"),
-        ({"token_index": 5}, "token_index"),
-        ({"sentence_index": 1}, "token_index"),
-    ],
-)
-def test_a_word_question_points_to_a_word_of_the_story(story, values, field):
-    defaults = {"index": 0, "sentence_index": 0, "token_index": 4, "options": ["otobüs", "bilet", "durak"], "answer": 0}
-    item = VocabItem(story=story, language=make_language(), **{**defaults, **values})
-    if field is None:
-        item.full_clean()
-    else:
-        with pytest.raises(ValidationError) as error:
-            item.full_clean()
-        assert field in error.value.message_dict
+@pytest.mark.parametrize("options", [["bilet"], ["bilet", "durak", "yol"], ["bilet", "bilet"], ["bilet", "otobüse"]])
+def test_wrong_meanings_are_two_and_really_wrong(story, options):
+    bus = story.sentences.get().tokens.get(index=4)
+    turkish = make_language()
+    TokenGloss.objects.create(token=bus, language=turkish, gloss="otobüs")
+    WrongMeanings(token=bus, language=turkish, options=["bilet", "durak"]).full_clean()
+    with pytest.raises(ValidationError) as error:
+        WrongMeanings(token=bus, language=turkish, options=options).full_clean()
+    assert "options" in error.value.message_dict

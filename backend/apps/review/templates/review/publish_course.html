@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+  <li><a href="{% url "admin:index" %}">Giriş</a></li>
+  <li><a href="{% url "admin:curriculum_course_changelist" %}">Kurslar</a></li>
+  <li><a href="{% url "admin:curriculum_course_change" course.pk %}">{{ course.title }}</a></li>
+  <li aria-current="page">Yayın</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+{% if problem %}
+<p class="errornote">{{ problem }}</p>
+{% else %}
+{% if changes.is_same %}<p>Okuyanların gördüğüyle arasında fark yok.</p>{% endif %}
+{% if changes.new %}<h2>Yeni</h2><ul>{% for title in changes.new %}<li>{{ title }}</li>{% endfor %}</ul>{% endif %}
+{% if changes.updated %}<h2>Güncellenen</h2><ul>{% for title in changes.updated %}<li>{{ title }}</li>{% endfor %}</ul>{% endif %}
+{% if changes.removed %}<h2>Çıkan</h2><ul>{% for title in changes.removed %}<li>{{ title }}</li>{% endfor %}</ul>{% endif %}
+{% if changes.kept %}<h2>Eski hâliyle kalan</h2><p>Düzeltiliyor ya da yayına hazır değil; okuyanlar eldeki dosyaları görmeye devam eder.</p><ul>{% for title in changes.kept %}<li>{{ title }}</li>{% endfor %}</ul>{% endif %}
+{% if changes.skipped %}<h2>Hazırlanamayan</h2><ul>{% for story, reason in changes.skipped.items %}<li>{{ story }}: {{ reason }}</li>{% endfor %}</ul>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <div class="submit-row">
+    <input type="submit" value="Yayınla" class="default">
+    <a href="{% url "admin:curriculum_course_changelist" %}" class="button cancel-link">Vazgeç</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

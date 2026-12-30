@@ -2,7 +2,7 @@
 
 from django.core.files.base import ContentFile
 
-from apps.assessment.models import QuestionText, VocabItem
+from apps.assessment.models import QuestionText
 from apps.assessment.tests.factories import make_question
 from apps.audio.models import Narration, Voice
 from apps.audio.tests.factories import make_voice
@@ -29,7 +29,9 @@ def make_course(**values) -> Course:
 
 
 def make_release(course: Course, version: int, **values) -> Release:
-    defaults = {"manifest_path": f"v1/{version}.json", "manifest_hash": "0" * 64, "manifest": {"version": version}}
+    """The record of a publication without its files."""
+    manifest = {"version": version, "stories": []}
+    defaults = {"manifest_path": f"v1/{version}.json", "manifest_hash": "0" * 64, "manifest": manifest}
     return Release.objects.create(course=course, version=version, **{**defaults, **values})
 
 
@@ -78,15 +80,6 @@ def make_ready_story(course: Course, unit: Unit, order: int = 1, status: str = S
         prompt="Deniz nerede?",
         options=["Otobüste", "Evde", "Dükkânda"],
         explanation="İlk cümle.",
-    )
-    VocabItem.objects.create(
-        story=story,
-        language=support,
-        index=0,
-        sentence_index=0,
-        token_index=4,
-        options=["otobüs", "bilet", "durak"],
-        answer=0,
     )
     for voice in Voice.objects.filter(language=course.learning_language, is_active=True):
         make_narration(story, voice)

@@ -13,6 +13,7 @@ from django.template.response import TemplateResponse
 from django.urls import URLPattern, path, reverse
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.assessment.word_questions import word_questions
 from apps.content.models import Chunk, Story
 from apps.content.services import OPEN_FOR_CHANGES, change_status
 from apps.core.files import sound_response
@@ -87,6 +88,7 @@ def review(request: HttpRequest, story: Story) -> HttpResponse:
         "text": story.texts.filter(language=language).first(),
         "paragraphs": paragraphs,
         "questions": page.questions_of(story, language),
+        "word_questions": word_questions(story, language),
         "narrations": narrations,
         "sounds": [_player(story, narration) for narration in narrations],
         "job": job,

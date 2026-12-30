@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.content.models import Story
+from apps.curriculum.models import Course
 
 from .models import Job, StepRun
 
@@ -28,13 +29,14 @@ class JobLost(Exception):
 
 
 @transaction.atomic
-def enqueue(kind: Job.Kind, story: Story | None = None, **values: object) -> Job:
+def enqueue(kind: Job.Kind, story: Story | None = None, course: Course | None = None, **values: object) -> Job:
     """`values` are other fields of the job, such as `payload` and `created_by`."""
-    if story:
-        # Two people who press the button together: the second one waits here and then finds the job of the first.
-        Story.objects.select_for_update().get(pk=story.pk)
-        check_free(story)
-    return Job.objects.create(kind=kind, story=story, **values)
+    job = Job(kind=kind, story=story, course=course, **values)
+    if job.subject:
+        _lock(job.subject)
+        check_free(job.subject)
+    job.save()
+    return job
 
 
 @transaction.atomic
@@ -105,13 +107,13 @@ def cancel(job: Job) -> None:
 @transaction.atomic
 def retry(job: Job) -> None:
     """Start a job that has ended badly once more. The steps that it had finished are not done again."""
-    if job.story_id:
-        Story.objects.select_for_update().get(pk=job.story_id)
-    job = Job.objects.select_for_update(of=("self",)).select_related("story").get(pk=job.pk)
+    if job.subject:
+        _lock(job.subject)
+    job = Job.objects.select_for_update(of=("self",)).select_related("story", "course").get(pk=job.pk)
     if job.status not in {Status.FAILED, Status.CANCELLED}:
         raise ValidationError(f"{job}: yalnızca hata vermiş ya da iptal edilmiş iş yeniden denenir.")
-    if job.story:
-        check_free(job.story)
+    if job.subject:
+        check_free(job.subject)
     job.status, job.attempts, job.run_after = Status.QUEUED, 0, timezone.now()
     job.finished_at, job.locked_by, job.locked_at = None, "", None
     job.save()
@@ -126,7 +128,12 @@ def _update_own(job: Job, **values: object) -> None:
         setattr(job, name, value)
 
 
-def check_free(story: Story) -> None:
-    """Raises while a job works on the story or waits to."""
-    if active := story.jobs.filter(status__in=Job.ACTIVE).first():
-        raise ValidationError(f"“{story}” hikâyesinin bitmemiş bir işi var: {active}.")
+def check_free(subject: Story | Course) -> None:
+    """Raises while a job works on it or waits to."""
+    if active := subject.jobs.filter(status__in=Job.ACTIVE).first():
+        raise ValidationError(f"“{subject}” için bitmemiş bir iş var: {active}.")
+
+
+def _lock(subject: Story | Course) -> None:
+    """Two people who press a button together: the second one waits here and then finds the job of the first."""
+    type(subject).objects.select_for_update().get(pk=subject.pk)

@@ -128,6 +128,20 @@
       </ol>
     </section>
 
+    <section id="word-questions" data-live>
+      <h2>Kelime soruları</h2>
+      <p class="note">Kelimelerin anlamlarından kendiliğinden hazırlanır; doğru yanıt, kelimenin o cümledeki anlamıdır.</p>
+      <ol>
+        {% for question in word_questions %}
+        <li>
+          <p><b lang="{{ story.language.code }}">{{ question.token.text }}</b>, <a href="#sentence-{{ question.token.sentence.index }}">{{ question.token.sentence.index|add:1 }}. cümle</a></p>
+          <ul lang="{{ language.code }}">{% for option in question.options %}<li{% if forloop.counter0 == question.answer %} class="answer"{% endif %}>{{ option }}{% if forloop.counter0 == question.answer %} (doğru){% endif %}</li>{% endfor %}</ul>
+          {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_edit" story.pk "word-question" question.token.pk %}">Yanlış seçenekleri değiştir</button>{% endif %}
+        </li>
+        {% empty %}<li>Soru yok.</li>{% endfor %}
+      </ol>
+    </section>
+
     <section>
       <form method="post" action="{% url "admin:review_decide" story.pk %}" class="decision">
         {% csrf_token %}

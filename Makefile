@@ -12,7 +12,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -118,7 +118,7 @@ caddy-test: ## Cache rules of the published files
 
 check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test mobile-check pictures-check ## Run every check and every test
 
-mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
+mobile-check: mobile-format mobile-analyze seed-check $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 
 mobile-get:
 	$(FLUTTER) pub get --enforce-lockfile
@@ -137,6 +137,15 @@ mobile-env:
 
 mobile-run: mobile-get mobile-env ## Start the app on a phone or simulator (DEVICE=<id> to choose one)
 	cd mobile && $(FLUTTER) run --no-pub --dart-define-from-file=env/dev.json $(if $(DEVICE),-d $(DEVICE))
+
+# The published files of this environment; `make seed ENV=prod` before a build for the shops.
+seed: ENV := dev
+seed: mobile-get mobile-env ## Put the first published stories into the app
+	cd mobile && $(DART) run tool/seed.dart env/$(ENV).json
+
+# Its tests run inside Flutter and would not notice a library that `dart run` cannot load.
+seed-check: mobile-get
+	mkdir -p mobile/build && cd mobile && $(DART) compile kernel --verbosity=error -o build/seed.dill tool/seed.dart
 
 showcase: mobile-get ## Open the page with every component in Chrome
 	cd packages/design_system/example && $(FLUTTER) run --no-pub -d chrome

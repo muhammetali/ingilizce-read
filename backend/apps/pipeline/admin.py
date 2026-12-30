@@ -55,9 +55,9 @@ class StepRunInline(ReadOnlyMixin, admin.TabularInline):
 
 @admin.register(models.Job)
 class JobAdmin(ReadOnlyMixin, admin.ModelAdmin):
-    list_display = ("__str__", "story", "status", "attempts", "started_at", "duration")
+    list_display = ("__str__", "subject", "status", "attempts", "started_at", "duration")
     list_filter = ("status", "kind")
-    list_select_related = ("story",)
+    list_select_related = ("story", "course")
     inlines = (StepRunInline,)
     actions = ("retry", "cancel")
 
@@ -71,6 +71,10 @@ class JobAdmin(ReadOnlyMixin, admin.ModelAdmin):
     @admin.action(description="İptal et", permissions=("manage",))
     def cancel(self, request, jobs):
         change_each(request, jobs, queue.cancel, "iptal edildi")
+
+    @admin.display(description="hikâye ya da kurs")
+    def subject(self, job):
+        return job.subject
 
     @admin.display(description="süre")
     def duration(self, job):

@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.content.models import Story
 from apps.core.models import TimeStampedModel
+from apps.curriculum.models import Course
 
 
 class Job(TimeStampedModel):
@@ -31,6 +32,7 @@ class Job(TimeStampedModel):
     kind = models.CharField("tür", max_length=24, choices=Kind)
     # A job outlives its story: its model calls are the record of what the production cost.
     story = models.ForeignKey(Story, models.SET_NULL, related_name="jobs", verbose_name="hikâye", null=True, blank=True)
+    course = models.ForeignKey(Course, models.CASCADE, related_name="jobs", verbose_name="kurs", null=True, blank=True)
     payload = models.JSONField("girdi", default=dict, blank=True)
     status = models.CharField("durum", max_length=10, choices=Status, default=Status.QUEUED)
     attempts = models.PositiveSmallIntegerField("deneme", default=0)
@@ -54,10 +56,18 @@ class Job(TimeStampedModel):
             models.UniqueConstraint(
                 fields=("story",), condition=Q(status__in=("queued", "running")), name="job_one_active_per_story"
             ),
+            models.UniqueConstraint(
+                fields=("course",), condition=Q(status__in=("queued", "running")), name="job_one_active_per_course"
+            ),
         )
 
     def __str__(self):
         return f"{self.get_kind_display()} #{self.pk}"
+
+    @property
+    def subject(self) -> Story | Course | None:
+        """What the job works on, and nothing else may work on at the same time."""
+        return self.story or self.course
 
 
 class StepRun(TimeStampedModel):

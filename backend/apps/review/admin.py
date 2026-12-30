@@ -1,21 +1,30 @@
-"""The stories in the panel: from the note on a story to its approval."""
+"""The screens of the panel that start jobs: a story from its note to its approval, and a course as it is published.
+
+They live here and not with their models, which know nothing about jobs and reports.
+"""
 
 from functools import partial
 
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Max, OuterRef, Subquery
+from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils.html import format_html
 
 from apps.audio.services import delete_unused_files
 from apps.content.models import Story, StoryText
 from apps.content.services import change_status
 from apps.core.admin import ReadOnlyMixin, change_each
+from apps.curriculum.models import Course
 from apps.pipeline.models import Job, ValidationReport
-from apps.pipeline.services import start_production
+from apps.pipeline.services import start_production, start_publishing
+from apps.publishing.models import Release
+from apps.publishing.services import planned_changes
 
 from .views import urls
 
@@ -27,8 +36,6 @@ class StoryTextInline(ReadOnlyMixin, admin.TabularInline):
 
 @admin.register(Story)
 class StoryAdmin(admin.ModelAdmin):
-    """Lives here and not in `content`, which knows nothing about jobs and reports."""
-
     list_display = ("__str__", "unit", "order", "status", "word_count", "check_result", "last_job", "review_link")
     list_filter = ("status", "unit__level", "unit")
     list_select_related = ("unit",)
@@ -129,3 +136,54 @@ class StoryAdmin(admin.ModelAdmin):
     @admin.action(description="Arşivle", permissions=("change",))
     def archive(self, request, stories):
         change_each(request, stories, lambda story: change_status(story, Story.Status.ARCHIVED), "arşivlendi")
+
+
+class ReleaseNotesForm(forms.ModelForm):
+    class Meta:
+        model = Release
+        fields = ("notes",)
+        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}  # noqa: RUF012
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ("code", "title", "learning_language", "support_language", "is_published", "publish_link")
+    list_select_related = ("learning_language", "support_language")
+
+    def get_urls(self):
+        view = self.admin_site.admin_view(self.publish_view)
+        return [path("<int:pk>/publish/", view, name="review_publish"), *super().get_urls()]
+
+    @admin.display(description="yayın")
+    def publish_link(self, course):
+        return format_html('<a href="{}">Yayınla</a>', reverse("admin:review_publish", args=[course.pk]))
+
+    def publish_view(self, request, pk):
+        """First shows what would change for the readers; a job publishes it."""
+        if not request.user.has_perm("publishing.add_release"):
+            raise PermissionDenied
+        course = get_object_or_404(Course.objects.select_related("learning_language", "support_language"), pk=pk)
+        form = ReleaseNotesForm(request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            try:
+                job = start_publishing(course, form.cleaned_data["notes"], request.user)
+            except ValidationError as error:
+                messages.error(request, " ".join(error.messages))
+            else:
+                messages.success(request, "Yayın sıraya alındı; bitince burada görünür.")
+                return redirect("admin:pipeline_job_change", job.pk)
+        changes, problem = None, ""
+        try:
+            changes = planned_changes(course)
+        except ValidationError as error:
+            problem = " ".join(error.messages)
+        context = {
+            **self.admin_site.each_context(request),
+            "title": f"“{course.title}” yayınlansın mı?",
+            "opts": self.opts,
+            "course": course,
+            "changes": changes,
+            "problem": problem,
+            "form": form,
+        }
+        return TemplateResponse(request, "review/publish_course.html", context)

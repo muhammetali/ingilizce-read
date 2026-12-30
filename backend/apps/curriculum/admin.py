@@ -23,12 +23,6 @@ class LanguageAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "direction", "is_active")
 
 
-@admin.register(models.Course)
-class CourseAdmin(admin.ModelAdmin):
-    list_display = ("code", "title", "learning_language", "support_language", "is_published")
-    list_select_related = ("learning_language", "support_language")
-
-
 @admin.register(models.Level)
 class LevelAdmin(admin.ModelAdmin):
     list_display = (

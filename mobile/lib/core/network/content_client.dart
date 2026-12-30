@@ -5,9 +5,9 @@ import 'dart:typed_data';
 import 'package:api_client/api_client.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:riverpod/riverpod.dart';
 
 /// Reads published files. Everything that goes wrong comes out as a [Failure].
 class ContentClient {
@@ -23,9 +23,10 @@ class ContentClient {
   }
 
   Future<CatalogManifest> manifest(FileRef file) async =>
-      _document(file.path, await _checked(file), CatalogManifest.fromJson);
+      _document(file.path, await this.file(file), CatalogManifest.fromJson);
 
-  Future<Uint8List> _checked(FileRef file) async {
+  /// A file that never changes, exactly as it was published.
+  Future<Uint8List> file(FileRef file) async {
     final bytes = await _bytes(file.path);
     if (sha256.convert(bytes).toString() != file.sha256) throw IntegrityFailure(file.path);
     return bytes;
@@ -79,8 +80,10 @@ class ContentClient {
 /// How long the server may stay silent, before the answer and between its parts.
 const patience = Duration(seconds: 5);
 
+Dio newDio() => Dio(BaseOptions(connectTimeout: patience, receiveTimeout: patience));
+
 final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(connectTimeout: patience, receiveTimeout: patience));
+  final dio = newDio();
   ref.onDispose(dio.close);
   return dio;
 });

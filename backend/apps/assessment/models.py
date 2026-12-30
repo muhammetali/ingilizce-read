@@ -5,9 +5,11 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from apps.content.models import Story
+from apps.content.models import Story, Token
 from apps.core.models import ReviewedModel, TimeStampedModel
 from apps.curriculum.models import Language
+
+from .meanings import mean_alike
 
 
 def validate_options(options: Any) -> None:
@@ -78,29 +80,30 @@ class QuestionText(ReviewedModel):
             raise ValidationError({"options": "Seçenek sayısı sorudakiyle aynı olmalı."})
 
 
-class VocabItem(ReviewedModel):
-    """Asks what a word means in its sentence. Publishing produces it from the word meanings."""
+class WrongMeanings(TimeStampedModel):
+    """The wrong answers a person has chosen for the question about a word, in place of the ones the code finds.
 
-    OPTION_COUNT = 3
+    Nothing else of a word question is stored: `word_questions.py` makes it from the meanings of the words.
+    """
 
-    story = models.ForeignKey(Story, models.CASCADE, related_name="vocab_items", verbose_name="hikâye")
+    COUNT = 2
+
+    token = models.ForeignKey(Token, models.CASCADE, related_name="wrong_meanings", verbose_name="kelime")
     language = models.ForeignKey(Language, models.PROTECT, related_name="+", verbose_name="destek dili")
-    index = models.PositiveSmallIntegerField("sıra", help_text="0'dan.")
-    sentence_index = models.PositiveSmallIntegerField("cümle", help_text="Cümlenin sırası, 0'dan.")
-    token_index = models.PositiveSmallIntegerField("kelime", help_text="Kelimenin cümledeki sırası, 0'dan.")
-    options = models.JSONField("anlamlar", validators=[validate_options])
-    answer = models.PositiveSmallIntegerField("doğru seçenek", help_text="0'dan.")
+    options = models.JSONField("yanlış seçenekler", validators=[validate_options])
 
     class Meta:
-        verbose_name = "kelime sorusu"
-        verbose_name_plural = "kelime soruları"
-        ordering = ("story", "language", "index")
-        constraints = (models.UniqueConstraint(fields=("story", "language", "index"), name="vocab_item_index"),)
+        verbose_name = "yanlış seçenek düzeltmesi"
+        verbose_name_plural = "yanlış seçenek düzeltmeleri"
+        constraints = (models.UniqueConstraint(fields=("token", "language"), name="wrong_meanings_language"),)
 
     def __str__(self):
-        return f"{self.sentence_index}:{self.token_index}"
+        return ", ".join(self.options)
 
     def clean(self):
-        check_answer(self.options, self.answer, self.OPTION_COUNT)
-        if not self.story.sentences.filter(index=self.sentence_index, tokens__index=self.token_index).exists():
-            raise ValidationError({"token_index": "Hikâyede böyle bir kelime yok."})
+        if self.options and len(self.options) != self.COUNT:
+            raise ValidationError({"options": f"{self.COUNT} yanlış seçenek olmalı."})
+        right = self.token.glosses.filter(language=self.language).first()
+        for option in self.options or ():
+            if right and mean_alike(option, right.gloss):
+                raise ValidationError({"options": f"“{option}” doğru yanıta (“{right.gloss}”) çok yakın."})

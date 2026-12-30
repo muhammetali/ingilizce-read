@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.content.tests.factories import make_story
 from apps.pipeline import queue
 from apps.pipeline.models import Job, StepRun
+from apps.publishing.tests.factories import make_course
 
 pytestmark = pytest.mark.django_db
 Status = Job.Status
@@ -78,7 +79,7 @@ def test_two_workers_never_take_the_same_job():
 def test_a_story_has_one_unfinished_job_at_a_time():
     story = make_story()
     job = running(story=story)
-    with pytest.raises(ValidationError, match="bitmemiş bir işi var"):
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
         queue.enqueue(KIND, story)
     queue.succeed(job)
     queue.enqueue(KIND, story)
@@ -194,7 +195,7 @@ def test_a_job_is_not_started_again_beside_another_one_of_its_story():
     old = queue.enqueue(KIND, story)
     queue.cancel(old)
     queue.enqueue(KIND, story)
-    with pytest.raises(ValidationError, match="bitmemiş bir işi var"):
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
         queue.retry(old)
 
 
@@ -223,3 +224,15 @@ def test_somebody_who_may_only_look_gets_no_buttons(client, django_user_model):
     job = queue.enqueue(KIND)
     act(client, "cancel", job)
     assert stored(job).status == Status.QUEUED
+
+
+def test_a_course_is_published_by_one_job_at_a_time():
+    course, other = make_course(), make_course()
+    old = queue.enqueue(Job.Kind.PUBLISH_COURSE, course=course)
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+        queue.enqueue(Job.Kind.PUBLISH_COURSE, course=course)
+    queue.enqueue(Job.Kind.PUBLISH_COURSE, course=other)
+    queue.cancel(old)
+    queue.enqueue(Job.Kind.PUBLISH_COURSE, course=course)
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+        queue.retry(old)

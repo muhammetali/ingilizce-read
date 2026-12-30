@@ -3,7 +3,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from apps.assessment.models import Question, QuestionText
+from apps.assessment.models import Question, QuestionText, WrongMeanings
 from apps.content.models import (
     Chunk,
     ChunkGloss,
@@ -195,6 +195,26 @@ class QuestionTextForm(CorrectionForm):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.fields["options"].help_text = "Her satıra bir seçenek, yukarıdaki sırayla."
+
+
+class WrongMeaningsForm(CorrectionForm):
+    """An empty one leaves the choice to the code again."""
+
+    class Meta:
+        model = WrongMeanings
+        fields = ("options",)
+        field_classes = {"options": LinesField}  # noqa: RUF012
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["options"].required = False
+        self.fields["options"].help_text = "Her satıra bir anlam. Boş bırakılırsa hikâyenin kelimelerinden seçilir."
+
+    def store(self) -> None:
+        if self.cleaned_data["options"]:
+            self.save()
+        elif self.instance.pk:
+            self.instance.delete()
 
 
 class SentenceTextForm(forms.Form):

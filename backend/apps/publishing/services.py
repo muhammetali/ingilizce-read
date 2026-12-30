@@ -50,6 +50,20 @@ class PublishResult:
     """Stories that could not be built, and why. If they were published before, their old files stay in use."""
 
 
+@dataclass(frozen=True)
+class Changes:
+    """What publishing now would change for the readers. Stories are named by their titles."""
+
+    new: list[str]
+    updated: list[str]
+    removed: list[str]
+    kept: list[str]
+    """Being corrected, or not possible to build: readers keep the files they have."""
+    skipped: dict[Story, str]
+    is_same: bool
+    """Not even a text of a level or a unit is different."""
+
+
 @transaction.atomic
 def publish_course(
     course: Course, *, user=None, notes: str = "", storage: PublishStorage | None = None
@@ -57,16 +71,8 @@ def publish_course(
     """Publish every approved story of a course and make the new catalog the current one."""
     storage = storage or publish_storage()
     course = _locked(course)
-    stories = _stories(course).filter(unit__is_published=True)
-    ready = stories.filter(status__in=(Story.Status.APPROVED, Story.Status.PUBLISHED))
-    packages, skipped = _build_packages(course, ready)
-    entries = _story_entries(stories, packages, _in_use(course))
-    if not entries:
-        raise ValidationError(_nothing_to_show("Yayınlanacak", skipped))
-
-    version = _next_version(course)
-    manifest = _manifest(course, version, entries)
-    catalog = catalog_file(course.code, version, canonical_json(manifest))
+    manifest, packages, skipped = _next_catalog(course)
+    catalog = catalog_file(course.code, manifest.version, canonical_json(manifest))
     for package in packages.values():
         for file in package.files:
             _write(storage, file)
@@ -75,7 +81,7 @@ def publish_course(
             change_status(package.story, Story.Status.PUBLISHED)
     release = Release.objects.create(
         course=course,
-        version=version,
+        version=manifest.version,
         manifest_path=catalog.path,
         manifest_hash=catalog.ref.sha256,
         manifest=manifest.model_dump(mode="json", by_alias=True),
@@ -83,7 +89,7 @@ def publish_course(
         created_by=user,
     )
     _switch_to(release, storage)
-    logger.info("published %s: %d stories, %d skipped", release, len(entries), len(skipped))
+    logger.info("published %s: %d stories, %d skipped", release, len(manifest.stories), len(skipped))
     return PublishResult(release, skipped)
 
 
@@ -92,8 +98,28 @@ def make_current(release: Release, *, storage: PublishStorage | None = None) -> 
     """Go back (or forward) to a catalog that was published before. No file is deleted."""
     storage = storage or publish_storage()
     _locked(release.course)
+    release.refresh_from_db(fields=("is_current",))
+    if release.is_current:
+        raise ValidationError(f"“{release}” zaten geçerli.")
     _switch_to(release, storage)
     logger.info("switched to %s", release)
+
+
+def planned_changes(course: Course) -> Changes:
+    """Compares what `publish_course` would publish with what readers have. Writes nothing."""
+    manifest, packages, skipped = _next_catalog(course)
+    current = _current_manifest(course)
+    old = {story.id: story for story in current.stories} if current else {}
+    entries = {story.id: story for story in manifest.stories}
+    outside = {"version", "generated_at"}
+    return Changes(
+        new=[entry.title for key, entry in entries.items() if key not in old],
+        updated=[entry.title for key, entry in entries.items() if key in old and entry != old[key]],
+        removed=[entry.title for key, entry in old.items() if key not in entries],
+        kept=[entry.title for key, entry in entries.items() if key not in packages],
+        skipped=skipped,
+        is_same=current is not None and manifest.model_dump(exclude=outside) == current.model_dump(exclude=outside),
+    )
 
 
 def preview_catalog(course: Course) -> schemas.CatalogManifest:
@@ -104,6 +130,19 @@ def preview_catalog(course: Course) -> schemas.CatalogManifest:
     if not entries:
         raise ValidationError(_nothing_to_show("Önizlenecek", skipped))
     return _manifest(course, _next_version(course), entries)
+
+
+def _next_catalog(course: Course) -> tuple[schemas.CatalogManifest, dict[UUID, StoryPackage], dict[Story, str]]:
+    """The catalog that would be published now, the stories built for it, and those that could not be."""
+    stories = _stories(course).filter(unit__is_published=True)
+    ready = stories.filter(status__in=(Story.Status.APPROVED, Story.Status.PUBLISHED))
+    packages, skipped = _build_packages(course, ready)
+    current = _current_manifest(course)
+    in_use = {story.id: story for story in current.stories} if current else {}
+    entries = _story_entries(stories, packages, in_use)
+    if not entries:
+        raise ValidationError(_nothing_to_show("Yayınlanacak", skipped))
+    return _manifest(course, _next_version(course), entries), packages, skipped
 
 
 def _nothing_to_show(what: str, skipped: dict[Story, str]) -> str:
@@ -143,12 +182,10 @@ def _stories(course: Course) -> QuerySet[Story]:
     )
 
 
-def _in_use(course: Course) -> dict[UUID, schemas.CatalogStory]:
-    """The stories readers have now."""
+def _current_manifest(course: Course) -> schemas.CatalogManifest | None:
+    """What readers have now."""
     release = course.releases.filter(is_current=True).first()
-    if release is None:
-        return {}
-    return {story.id: story for story in schemas.CatalogManifest.model_validate(release.manifest).stories}
+    return schemas.CatalogManifest.model_validate(release.manifest) if release else None
 
 
 def _story_entries(

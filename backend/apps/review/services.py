@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Model
 from django.http import Http404
 
-from apps.assessment.models import QuestionText
+from apps.assessment.models import QuestionText, WrongMeanings
 from apps.content.models import (
     Chunk,
     ChunkGloss,
@@ -105,10 +105,16 @@ def _question(story: Story, language: Language, pk: int) -> list[tuple]:
     return [(forms.QuestionForm, question, {}), (forms.QuestionTextForm, text, {})]
 
 
+def _word_question(story: Story, language: Language, pk: int) -> list[tuple]:
+    token = _part(Token.objects.filter(sentence__story=story), pk)
+    return [(forms.WrongMeaningsForm, _text(WrongMeanings, language, token=token), {})]
+
+
 _BOXES: dict[str, Callable[[Story, Language, int], list[tuple]]] = {
     "title": _title,
     "sentence": _sentence,
     "word": _word,
     "chunk": _chunk,
     "question": _question,
+    "word-question": _word_question,
 }

@@ -229,7 +229,7 @@ def test_nothing_changes_while_a_job_works_on_the_story(admin_client, story):
         admin_client.post(address("job", story, "speak")),
     ):
         assert answer.status_code == 409
-        assert "bitmemiş bir işi var" in answer.content.decode()
+        assert "bitmemiş bir iş var" in answer.content.decode()
     assert not SentenceTranslation.objects.filter(is_edited=True).exists()
 
 
@@ -304,3 +304,22 @@ def test_the_page_is_for_those_who_may_change_stories(client, story):
 def test_the_list_leads_to_the_page(admin_client, story):
     page = admin_client.get(reverse("admin:content_story_changelist")).content.decode()
     assert address("story", story) in page
+
+
+def test_the_wrong_answers_of_a_word_question_can_be_chosen(admin_client, story):
+    def question():
+        response = admin_client.get(address("story", story))
+        return response.context["word_questions"][0]
+
+    old = question()
+    url = address("edit", story, "word-question", old.token.pk)
+    assert "Yanlış seçenekleri değiştir" in show(admin_client, story)
+    refused = fill(admin_client, url, **{"part-0-options": f"bilet\n{old.options[old.answer]}"})
+    assert refused.status_code == 422
+    assert "doğru yanıta" in refused.content.decode()
+    assert fill(admin_client, url, **{"part-0-options": "bambaşka\nyepyeni"}).status_code == 204
+    new = question()
+    assert new.token == old.token
+    assert set(new.options) == {old.options[old.answer], "bambaşka", "yepyeni"}
+    assert fill(admin_client, url, **{"part-0-options": ""}).status_code == 204
+    assert question().options == old.options

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod/riverpod.dart';
 
 enum AppEnvironment { dev, prod }
 
@@ -9,8 +9,8 @@ class Env {
   /// Fails when a value is missing or makes no sense: there are no defaults that could reach the shops unnoticed.
   factory Env.from(Map<String, String> values) {
     final missing = [
-      for (final MapEntry(:key, :value) in values.entries)
-        if (value.isEmpty) key,
+      for (final name in const [_environment, _apiBase, _contentBase, _course])
+        if ((values[name] ?? '').isEmpty) name,
     ];
     if (missing.isNotEmpty) {
       throw StateError('${missing.join(', ')} not set. Start the app with `make mobile-run`.');

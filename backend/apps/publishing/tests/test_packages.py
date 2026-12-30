@@ -8,7 +8,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from pydantic import ValidationError
 
-from apps.assessment.models import QuestionText, VocabItem
+from apps.assessment.models import QuestionText
 from apps.audio.models import Voice
 from apps.audio.tests.factories import make_voice
 from apps.content.models import ChunkGloss, Sentence, SentenceTranslation, StoryText, TokenGloss
@@ -16,7 +16,7 @@ from apps.curriculum.models import Lexeme, LexemeGloss
 from apps.curriculum.tests.factories import make_level
 from apps.publishing import schemas
 from apps.publishing.files import canonical_json, sha256
-from apps.publishing.packages import PackageError, build_story
+from apps.publishing.packages import PackageError, build_story, check_layers
 
 from .factories import make_course, make_course_unit, make_ready_story
 
@@ -68,7 +68,10 @@ def test_the_other_layers_name_the_base_layer_and_their_sound(story, course):
     support = json.loads(package.support_file.data)
     assert support["sentences"][0]["chunks"] == [{"index": 0, "gloss": "binmek", "note": None}]
     assert [sentence["note"] for sentence in support["sentences"]] == [None, "Geniş zaman."]
-    assert support["vocab_items"][0]["token_index"] == 4
+    assert [item["index"] for item in support["vocab_items"]] == [0, 1, 2]
+    first = support["vocab_items"][0]
+    word = json.loads(package.base_file.data)["sentences"][first["sentence_index"]]["tokens"][first["token_index"]]
+    assert first["options"][first["answer"]] == f"anlam {word['lemma']}"
 
 
 def test_the_name_of_a_file_is_its_hash(story, course):
@@ -193,9 +196,10 @@ def test_contents_that_break_a_rule_are_refused_with_the_place(story, course):
 
 
 def test_a_question_about_a_word_that_does_not_exist_is_refused(story, course):
-    VocabItem.objects.filter(story=story).update(token_index=5)
+    package = build(story, course)
+    package.support.vocab_items[0].token_index = 5
     with pytest.raises(PackageError, match="kelime sorularının kelimeleri"):
-        build(story, course)
+        check_layers(package.base, package.support, package.narrations[0].timings, package.narrations[0].words)
 
 
 def test_new_words_are_the_taught_ones_and_those_above_the_level(story, course):

@@ -21,7 +21,6 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture(autouse=True)
 def curriculum(settings, tmp_path):
-    settings.PUBLISH_DIR = tmp_path / "publish"
     settings.WORK_STORAGE_DIR = tmp_path / "work"
     seed_curriculum()
     language = Course.objects.get(code="en-tr").learning_language

@@ -7,6 +7,7 @@ from django.db import transaction
 from apps.audio.selectors import required_voices
 from apps.content.models import Sentence, Story
 from apps.content.services import change_status, check_open
+from apps.curriculum.models import Course
 from apps.curriculum.selectors import support_languages
 from apps.publishing.packages import PackageError, build_story
 
@@ -58,6 +59,12 @@ def start_speaking(story: Story, user: User = None) -> Job:
 def start_checking(story: Story, user: User = None) -> Job:
     check_open(story)
     return queue.enqueue(Job.Kind.CHECK_STORY, story, created_by=user)
+
+
+@transaction.atomic
+def start_publishing(course: Course, notes: str = "", user: User = None) -> Job:
+    """Have the worker publish every approved story of the course."""
+    return queue.enqueue(Job.Kind.PUBLISH_COURSE, course=course, payload={"notes": notes}, created_by=user)
 
 
 @transaction.atomic

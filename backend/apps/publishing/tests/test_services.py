@@ -11,7 +11,7 @@ from apps.curriculum.models import UnitText
 from apps.publishing.files import COURSE_INDEX_PATH, pointer_path, sha256
 from apps.publishing.models import AudioPack, Release, StoryPack, SupportPack
 from apps.publishing.schemas import CatalogManifest, CatalogPointer, CourseIndex
-from apps.publishing.services import PublishError, make_current, publish_course
+from apps.publishing.services import PublishError, make_current, planned_changes, publish_course
 from apps.publishing.storage import FilesystemStorage
 
 from .factories import make_course, make_course_unit, make_ready_story
@@ -286,3 +286,19 @@ def test_the_settings_choose_the_folder(settings, tmp_path, course, story):
     publish_course(course)
     pointer = json.loads((tmp_path / "other" / pointer_path(course.code)).read_text())
     assert pointer["version"] == 1
+
+
+def test_the_release_in_use_cannot_be_chosen_again(storage, course, story):
+    release = publish_course(course, storage=storage).release
+    storage.writes.clear()
+    with pytest.raises(ValidationError, match="zaten geçerli"):
+        make_current(release, storage=storage)
+    assert storage.writes == []
+
+
+def test_a_text_of_a_unit_is_a_change_too(course, unit, story):
+    publish_course(course)
+    assert planned_changes(course).is_same
+    UnitText.objects.filter(unit=unit).update(summary="Başka bir özet.")
+    changes = planned_changes(course)
+    assert (changes.is_same, changes.new, changes.updated, changes.removed) == (False, [], [], [])

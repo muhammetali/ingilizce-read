@@ -19,8 +19,10 @@ from apps.pipeline.models import Job, StepRun, ValidationReport
 from apps.pipeline.providers.base import ProviderMisconfigured, ProviderRejected, ProviderUnavailable
 from apps.pipeline.registry import STEPS
 from apps.pipeline.samples import load_samples
+from apps.pipeline.services import start_publishing
 from apps.pipeline.steps.base import Step
 from apps.pipeline.worker import Worker
+from apps.publishing.tests.factories import make_course, make_course_unit, make_ready_story
 
 pytestmark = pytest.mark.django_db
 Status = Job.Status
@@ -230,3 +232,31 @@ def test_the_panel_shows_a_report_in_words(admin_client):
     assert 0 < page.index(error) < page.index(warning)
     assert "Kelime: 3" in page
     assert "Seviye üstü sözcükler: bus|NOUN (A2)" in page
+
+
+def test_the_worker_can_do_every_kind_of_job():
+    assert STEPS.keys() == set(Job.Kind)
+
+
+def test_publishing_says_what_was_published_and_what_was_left_out():
+    course = make_course()
+    unit = make_course_unit(course)
+    make_ready_story(course, unit)
+    make_ready_story(course, unit, order=2).narrations.all().delete()
+    start_publishing(course, "İlk yayın")
+    job = work()
+    assert (job.status, job.error) == (Status.SUCCEEDED, "")
+    release = course.releases.get()
+    assert (release.version, release.notes) == (1, "İlk yayın")
+    log = job.steps.get().log
+    assert f"Yayınlandı: {release}, 1 hikâye" in log
+    assert "Atlandı: The Wrong Bus." in log
+
+
+def test_a_course_with_nothing_to_publish_is_not_tried_again():
+    course = make_course()
+    make_course_unit(course)
+    start_publishing(course)
+    job = work()
+    assert (job.status, job.attempts) == (Status.FAILED, 1)
+    assert "Yayınlanacak hikâye yok" in job.error

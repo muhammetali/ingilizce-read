@@ -1,5 +1,6 @@
 import 'package:api_client/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/content/default_voice.dart';
 import 'package:litline/core/database/database.dart';
 
 /// The catalog on this phone.
@@ -17,7 +18,6 @@ class CatalogStore {
   /// Puts a manifest in the place of what the course had. The reader's progress is not touched.
   Future<void> replace(CatalogManifest catalog, {required String manifestSha256, required DateTime fetchedAt}) {
     final course = catalog.course;
-    final defaultVoice = catalog.voices.firstWhere((voice) => voice.isDefault, orElse: () => catalog.voices.first).code;
     final levelOfUnit = {for (final unit in catalog.units) unit.id: unit.level};
     return _database.transaction(() async {
       await (_database.delete(_database.stories)..where((row) => row.course.equals(course))).go();
@@ -60,7 +60,7 @@ class CatalogStore {
                 titleSupport: story.titleSupport,
                 wordCount: story.wordCount,
                 sentenceCount: story.sentenceCount,
-                durationMs: (story.files.narrations[defaultVoice] ?? story.files.narrations.values.first).durationMs,
+                durationMs: catalog.defaultNarration(story).durationMs,
                 newLexemes: story.newLexemes,
                 files: story.files,
               ),

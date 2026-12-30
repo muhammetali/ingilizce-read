@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from django.db.models import Prefetch, QuerySet
 from pydantic import ValidationError as SchemaError
 
-from apps.assessment.models import Question, QuestionText, VocabItem
+from apps.assessment.models import Question, QuestionText
+from apps.assessment.word_questions import word_questions
 from apps.audio.models import Narration, Voice
 from apps.content.models import (
     Chunk,
@@ -124,7 +125,6 @@ def _with_everything(story: Story, language: Language) -> Story:
             support("texts", StoryText.objects),
             Prefetch("sentences", sentences),
             Prefetch("questions", Question.objects.prefetch_related(support("texts", QuestionText.objects))),
-            Prefetch("vocab_items", VocabItem.objects.filter(language=language), to_attr="support_vocab_items"),
             Prefetch("narrations", Narration.objects.select_related("voice")),
             "target_lexemes",
         )
@@ -230,13 +230,13 @@ def _support(story: Story, language: Language, base_hash: str) -> schemas.Suppor
         ],
         vocab_items=[
             schemas.SupportVocabItem(
-                index=item.index,
-                sentence_index=item.sentence_index,
-                token_index=item.token_index,
-                options=item.options,
-                answer=item.answer,
+                index=index,
+                sentence_index=question.token.sentence.index,
+                token_index=question.token.index,
+                options=question.options,
+                answer=question.answer,
             )
-            for item in story.support_vocab_items
+            for index, question in enumerate(word_questions(story, language))
         ],
         lexemes={lexeme.key: schemas.SupportLexeme(gloss=lexeme.support[0].gloss) for lexeme in _lexemes(story)},
     )

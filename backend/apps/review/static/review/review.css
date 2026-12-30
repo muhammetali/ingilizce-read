@@ -180,7 +180,8 @@
 }
 
 .review #report li,
-.review #questions > ol > li {
+.review #questions > ol > li,
+.review #word-questions > ol > li {
   margin-bottom: 0.75rem;
 }
 
