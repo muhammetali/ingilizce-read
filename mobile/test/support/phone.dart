@@ -2,6 +2,8 @@ import 'package:api_client/api_client.dart';
 
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show BatchedStatements, QueryExecutor, QueryInterceptor;
+import 'package:drift/native.dart' show SqliteException;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,38 @@ class MemoryFiles implements ContentFiles {
 
   @override
   Future<void> delete(Iterable<String> names) async => names.forEach(contents.remove);
+}
+
+/// What the database is written to. The limit that SQLite has for its file leaves room in the pages that are there; here
+/// a full disk takes nothing at all.
+class Disk extends QueryInterceptor {
+  bool full = false;
+
+  Future<T> _write<T>(Future<T> Function() write) =>
+      full ? Future.error(SqliteException(extendedResultCode: 13, message: 'database or disk is full')) : write();
+
+  @override
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) =>
+      _write(() => super.runInsert(executor, statement, args));
+
+  @override
+  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) =>
+      _write(() => super.runUpdate(executor, statement, args));
+
+  @override
+  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) =>
+      _write(() => super.runDelete(executor, statement, args));
+
+  @override
+  Future<void> runBatched(QueryExecutor executor, BatchedStatements statements) =>
+      _write(() => super.runBatched(executor, statements));
+
+  /// Some rows are written by a statement that gives them back.
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) =>
+      statement.startsWith('INSERT')
+      ? _write(() => super.runSelect(executor, statement, args))
+      : super.runSelect(executor, statement, args);
 }
 
 /// The safe place of the phone for the token of the staff.

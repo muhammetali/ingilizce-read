@@ -358,6 +358,12 @@ abstract class AppLocalizations {
   /// **'İnternet bağlantını denetleyip yeniden dene.'**
   String get catalog_failed_body;
 
+  /// There is no catalog on the phone, because it has no room for one
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonda yer açıp yeniden dene.'**
+  String get catalog_failed_full;
+
   /// Button that tries again what has failed
   ///
   /// In tr, this message translates to:

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show ApplyInterceptor, DatabaseConnection, driftRuntimeOptions;
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,11 +24,12 @@ import 'fake_content.dart';
 import 'phone.dart';
 
 /// The app's providers with [content] as the server and an empty database in memory, or one made by [open]. The folder
-/// for the stories is [files], [seed] is what travels inside the app, normally nothing, and [device] plays the sounds.
+/// for the stories is [files], the database lies on [disk], [seed] is what travels inside the app, normally nothing, and [device] plays the sounds.
 ProviderContainer appContainer(
   FakeContent content, {
   AppDatabase Function()? open,
   MemoryFiles? files,
+  Disk? disk,
   SeedBundle? seed,
   FakeDevice? device,
   MemoryFiles? previewFiles,
@@ -62,7 +64,14 @@ ProviderContainer appContainer(
         if (!isPreview) ...[
           contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
           databaseProvider.overrideWith((ref) {
-            final database = open?.call() ?? AppDatabase.inMemory();
+            final database =
+                open?.call() ??
+                AppDatabase(
+                  DatabaseConnection(
+                    NativeDatabase.memory().interceptWith(disk ?? Disk()),
+                    closeStreamsSynchronously: true,
+                  ),
+                );
             ref.onDispose(database.close);
             return database;
           }),
@@ -89,6 +98,7 @@ Future<ProviderContainer> openApp(
   WidgetTester tester,
   FakeContent content, {
   MemoryFiles? files,
+  Disk? disk,
   SeedBundle? seed,
   FakeDevice? device,
   MemoryFiles? previewFiles,
@@ -99,6 +109,7 @@ Future<ProviderContainer> openApp(
   final container = appContainer(
     content,
     files: files,
+    disk: disk,
     seed: seed,
     device: device,
     previewFiles: previewFiles,

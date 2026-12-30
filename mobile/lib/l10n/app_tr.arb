@@ -90,6 +90,8 @@
   "@catalog_failed_title": {"description": "There is no catalog on the phone and none could be fetched"},
   "catalog_failed_body": "İnternet bağlantını denetleyip yeniden dene.",
   "@catalog_failed_body": {"description": "There is no catalog on the phone and none could be fetched"},
+  "catalog_failed_full": "Telefonda yer açıp yeniden dene.",
+  "@catalog_failed_full": {"description": "There is no catalog on the phone, because it has no room for one"},
   "try_again": "Yeniden dene",
   "@try_again": {"description": "Button that tries again what has failed"},
   "catalog_unreadable_body": "Uygulamayı kapatıp yeniden aç.",

@@ -5,7 +5,9 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/converters.dart';
 import 'package:litline/core/database/database.steps.dart';
+import 'package:litline/core/database/full_phone.dart';
 import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/network/failures.dart';
 import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/progress_projector.dart';
 
@@ -29,10 +31,17 @@ part 'database.g.dart';
   include: {'append_only.drift'},
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'litline'));
+  /// Throws a [StorageFailure] for whatever cannot be written because the phone is full.
+  AppDatabase([QueryExecutor? executor]) : super(_guarded(executor ?? driftDatabase(name: 'litline')));
+
+  static QueryExecutor _guarded(QueryExecutor executor) => switch (executor) {
+    // More than what runs the statements: its streams have to stay with it.
+    final DatabaseConnection connection => connection.interceptWith(FullPhone()),
+    _ => executor.interceptWith(FullPhone()),
+  };
 
   /// Keeps nothing. Its streams end at once, without a timer that would outlive them.
-  AppDatabase.inMemory() : super(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+  AppDatabase.inMemory() : this(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 
   @override
   int get schemaVersion => 3;

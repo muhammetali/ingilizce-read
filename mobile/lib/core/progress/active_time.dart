@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/error_log.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 
@@ -111,7 +112,7 @@ class _ActiveTimeScopeState extends ConsumerState<ActiveTimeScope> {
 
   void _onSound() => _meter.sound(on: widget.sound?.value ?? false);
 
-  void _write() => unawaited(_meter.write(_log, screen: widget.screen, storyId: widget.storyId));
+  void _write() => unawaited(attempt(_meter.write(_log, screen: widget.screen, storyId: widget.storyId)));
 
   @override
   Widget build(BuildContext context) => Listener(

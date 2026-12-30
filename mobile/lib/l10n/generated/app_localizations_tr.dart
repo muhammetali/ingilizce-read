@@ -163,6 +163,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalog_failed_body => 'İnternet bağlantını denetleyip yeniden dene.';
 
   @override
+  String get catalog_failed_full => 'Telefonda yer açıp yeniden dene.';
+
+  @override
   String get try_again => 'Yeniden dene';
 
   @override

@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/voices.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/error_log.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +32,7 @@ class _ReadingSettings extends ConsumerWidget {
     final preferences = ref.watch(preferencesProvider);
     final voices = ref.watch(voicesProvider).value ?? const [];
     void choose<T extends Object>(Choice<T> choice, T value) =>
-        unawaited(ref.read(preferencesStoreProvider).choose(choice, value));
+        unawaited(attempt(ref.read(preferencesStoreProvider).choose(choice, value)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

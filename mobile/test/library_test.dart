@@ -300,7 +300,8 @@ void main() {
 
     testWidgets('says why it cannot be fetched, and the story stays where it was', (tester) async {
       final files = MemoryFiles();
-      await openApp(tester, content..publish(content.stories(1)), files: files);
+      final disk = Disk();
+      await openApp(tester, content..publish(content.stories(1)), files: files, disk: disk);
       Future<void> expectReason(String reason) async {
         await tester.tap(rowOf('The Wrong Bus'));
         await tester.pumpAndSettle();
@@ -319,6 +320,9 @@ void main() {
       files.full = true;
       await expectReason('Hikâye indirilemedi. Telefonda yer aç.');
       files.full = false;
+      disk.full = true;
+      await expectReason('Hikâye indirilemedi. Telefonda yer aç.');
+      disk.full = false;
       content.files.removeWhere((path, _) => path.contains('story-1'));
       await expectReason('Hikâye indirilemedi. Yeniden dene.');
     });
@@ -448,6 +452,23 @@ void main() {
       expect(find.text('Hikâyeler yüklenemedi'), findsOneWidget);
       expect(find.text('İnternet bağlantını denetleyip yeniden dene.'), findsOneWidget);
       content.broken = null;
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StoryRow), findsWidgets);
+    });
+
+    testWidgets('and without room on the phone it says what to do', (tester) async {
+      final disk = Disk();
+      content
+        ..publish(catalog())
+        ..broken = DioExceptionType.connectionError;
+      await openApp(tester, content, disk: disk);
+      content.broken = null;
+      disk.full = true;
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('Telefonda yer açıp yeniden dene.'), findsOneWidget);
+      disk.full = false;
       await tester.tap(find.text('Yeniden dene'));
       await tester.pumpAndSettle();
       expect(find.byType(StoryRow), findsWidgets);

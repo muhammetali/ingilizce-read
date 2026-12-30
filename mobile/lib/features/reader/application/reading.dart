@@ -187,7 +187,7 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
   void showTranslation(TranslationMode mode) {
     final reading = state.requireValue;
     if (reading.translation == null) {
-      unawaited(ref.read(preferencesStoreProvider).choose(Choice.translation, mode));
+      unawaited(attempt(ref.read(preferencesStoreProvider).choose(Choice.translation, mode)));
     } else {
       state = AsyncData(reading._having(translation: mode));
     }
@@ -213,15 +213,16 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     final Reading(:mode, :time) = state.requireValue;
     final log = ref.read(eventLogProvider);
     final rounds = ref.read(storyRoundsProvider);
-    await time.write(log, screen: ActiveScreen.reader, storyId: _storyId);
+    // A phone without room keeps nothing of it. The story is over all the same.
+    await attempt(time.write(log, screen: ActiveScreen.reader, storyId: _storyId));
     final round = await rounds.current(_storyId);
-    await log.append(StoryCompleted(_storyId, mode: mode, seconds: round.time.inSeconds));
+    await attempt(log.append(StoryCompleted(_storyId, mode: mode, seconds: round.time.inSeconds)));
     if (ref.mounted) state = AsyncData(state.requireValue._having(finished: round));
   }
 
   void _keepLit() => _light = ref.listen(litScreenProvider, (_, _) {});
 
-  void _write(ProgressEvent event) => unawaited(ref.read(eventLogProvider).append(event));
+  void _write(ProgressEvent event) => unawaited(attempt(ref.read(eventLogProvider).append(event)));
 }
 
 /// Its error is a [Failure], or something worse when the database of the phone cannot be read.

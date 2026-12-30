@@ -36,10 +36,12 @@ void main() {
   late FakeContent content;
   late FakeDevice device;
   late MemoryFiles files;
+  late Disk disk;
   setUp(() {
     content = FakeContent();
     device = FakeDevice();
     files = MemoryFiles();
+    disk = Disk();
   });
 
   /// Opens the app and in it the first story, which has two sentences and lies on the phone unless [fetched] is false.
@@ -50,7 +52,7 @@ void main() {
     bool fetched = true,
   }) async {
     content.publish(content.stories(2));
-    final container = await openApp(tester, content, device: device, files: files);
+    final container = await openApp(tester, content, device: device, files: files, disk: disk);
     for (final event in before) {
       await container.read(eventLogProvider).append(event);
     }
@@ -158,6 +160,20 @@ void main() {
       final progress = await database.select(database.storyProgress).getSingle();
       expect((progress.state, progress.completedCount), (StoryState.completed, 1));
       expect(find.text('Bitti.'), findsOneWidget);
+    });
+
+    testWidgets('can be read to its end on a full phone, which keeps nothing of it', (tester) async {
+      final container = await openStory(tester);
+      disk.full = true;
+      await tester.tapAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      expect(find.byType(WordBubble), findsOneWidget);
+      await tester.tap(find.text('Çeviri açık'));
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Bitti.'), findsOneWidget);
+      disk.full = false;
+      expect(await written(container, EventType.storyCompleted), isEmpty);
     });
 
     testWidgets('tells only a newcomer how it works', (tester) async {

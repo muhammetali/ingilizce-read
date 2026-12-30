@@ -31,9 +31,19 @@ class FolderFiles implements ContentFiles {
   static const folderName = 'content';
 
   final Future<Directory> Function() _open;
-  late final Future<Directory> _folder = _create();
+  Future<Directory>? _made;
 
-  Future<Directory> _create() async => Directory('${(await _open()).path}/$folderName').create(recursive: true);
+  /// Throws a [StorageFailure] when it cannot be made. The next one who needs it tries again.
+  Future<Directory> get _folder async {
+    try {
+      return await (_made ??= _make());
+    } on FileSystemException {
+      _made = null;
+      throw const StorageFailure();
+    }
+  }
+
+  Future<Directory> _make() async => Directory('${(await _open()).path}/$folderName').create(recursive: true);
 
   @override
   Future<String> pathOf(String name) async => '${(await _folder).path}/$name';

@@ -24,7 +24,7 @@ class CatalogMissing extends ConsumerWidget {
     }
     return StateMessage(
       title: texts.catalog_failed_title,
-      body: texts.catalog_failed_body,
+      body: sync.value is StorageFailure ? texts.catalog_failed_full : texts.catalog_failed_body,
       actionLabel: texts.try_again,
       onAction: ref.read(catalogSyncProvider.notifier).again,
     );

@@ -52,6 +52,15 @@ void main() {
     expect(onDisk(), ['base-1.json']);
   });
 
+  test('makes its folder as soon as there is room for it', () async {
+    // A file in its place: the folder cannot be made.
+    final obstacle = File('${home.path}/${FolderFiles.folderName}')..createSync();
+    await expectLater(files.put(reference, bytes), throwsA(isA<StorageFailure>()));
+    obstacle.deleteSync();
+    await files.put(reference, bytes);
+    expect(onDisk(), ['base-1.json']);
+  });
+
   test('a file that is gone is a damaged story', () async {
     await expectLater(files.open(['base-1.json'], (_) => 0), throwsA(isA<IntegrityFailure>()));
   });
