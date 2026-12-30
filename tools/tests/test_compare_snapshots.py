@@ -25,7 +25,8 @@ image\tregistry.example/litline/web:abc sha256:bbb
 image\tpostgres:18-alpine sha256:ccc
 network\tlitline_inside bridge
 volume\tlitline_postgres
-nginx\t/etc/nginx/sites-available/litline.conf 333
+nginx\t/etc/nginx/sites-available/litline.example.com 333
+nginx\t/etc/nginx/sites-enabled/litline.example.com -> /etc/nginx/sites-available/litline.example.com
 port\ttcp 127.0.0.1:8300
 site\thttps://api.example 200
 """
@@ -61,6 +62,7 @@ def test_a_change_to_somebody_else_is_told(old, new):
         "port\ttcp 127.0.0.1:8301",
         "site\thttps://other.example 200",
         "nginx\t/etc/nginx/nginx.conf.bak 111",
+        "nginx\t/etc/nginx/conf.d/litline.conf 111",
         "container\t/someone-1 litline/web:abc running since 2026-12-30T10:00:00Z restarts 0",
         "volume\tdata",
     ],

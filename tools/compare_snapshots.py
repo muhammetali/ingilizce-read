@@ -16,7 +16,7 @@ _OURS = {
     "image": re.compile(r"\S*/litline/|postgres:18-alpine "),
     "network": re.compile(r"litline_"),
     "volume": re.compile(r"litline_"),
-    "nginx": re.compile(r"/etc/nginx/\S*/litline(\.conf)? "),
+    "nginx": re.compile(r"/etc/nginx/sites-(available|enabled)/litline\.\S+ "),
 }
 # These change by themselves all the time.
 _ONLY_FOR_READING = {"now"}

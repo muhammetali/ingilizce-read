@@ -64,8 +64,10 @@ push caddy:2-alpine library/caddy:2-alpine
 ssh-keygen -q -t ed25519 -N '' -f "$work/key"
 docker run -d --privileged --name "$name-server" --hostname server --network "$name" -p 127.0.0.1::22 \
   "$name-server" >/dev/null
-as_root sh -c 'install -m 600 -o deployer -g deployer /dev/stdin ~deployer/.ssh/authorized_keys' <"$work/key.pub"
 address=$(docker port "$name-server" 22)
+# sshd starts after the processes have moved to a cgroup of their own; no command can be run in the container meanwhile.
+until ssh-keyscan -T 2 -p "${address##*:}" "${address%:*}" 2>/dev/null | grep -q ssh-; do sleep 0.2; done
+as_root sh -c 'install -m 600 -o deployer -g deployer /dev/stdin ~deployer/.ssh/authorized_keys' <"$work/key.pub"
 cat >"$work/ssh_config" <<CONFIG
 Host $name
   HostName ${address%:*}
@@ -120,6 +122,14 @@ as_deployer 'cd litline && sed -i \
 tools/deploy.sh first deploy
 
 on_server() { as_deployer "litline/releases/first/release.sh $1"; }
+# What the owner of the live server does by hand, with the password that only they know.
+open_site() {
+  on_server 'site >litline/site.conf'
+  as_root sh -euc 'install -m 644 ~deployer/litline/site.conf /etc/nginx/sites-available/litline.example
+    ln -s /etc/nginx/sites-available/litline.example /etc/nginx/sites-enabled/
+    nginx -t -q
+    nginx -s reload'
+}
 in_live() { # SERVICE COMMAND...
   service=$1
   shift
@@ -127,7 +137,7 @@ in_live() { # SERVICE COMMAND...
 }
 
 say "Behind the nginx of the server"
-on_server site | as_root sh -c 'cat >/etc/nginx/sites-enabled/litline.conf && nginx -t -q && nginx -s reload'
+open_site
 version() { ask api.test /v1/health | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'; }
 until [ "$(version)" = first ]; do sleep 0.2; done
 expect "http leads to https" \
@@ -221,7 +231,7 @@ compare before after || fail "somebody else was touched"
 
 say "Removed without a trace"
 on_server remove
-as_root sh -c 'rm /etc/nginx/sites-enabled/litline.conf && nginx -t -q && nginx -s reload'
+as_root sh -c 'rm /etc/nginx/sites-enabled/litline.example /etc/nginx/sites-available/litline.example && nginx -t -q && nginx -s reload'
 snapshot removed
 compare before removed || fail "somebody else was touched"
 grep -q "litline-\|:8300\|\.test" "$work/removed" && fail "something is left" || true
@@ -230,7 +240,7 @@ expect "and always answered" "$(as_root sh -c 'cat /tmp/neighbour-failed 2>/dev/
 
 say "The stories are still there, also after the machine was off"
 tools/deploy.sh first deploy
-on_server site | as_root sh -c 'cat >/etc/nginx/sites-enabled/litline.conf && nginx -t -q && nginx -s reload'
+open_site
 docker restart "$name-server" >/dev/null
 tries=0
 until [ "$(version)" = first ] && [ "$(status content.test /v1/courses.json)" = 200 ]; do
