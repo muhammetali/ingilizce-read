@@ -7,7 +7,7 @@ from typing import Any
 
 from django.db import models, transaction
 
-from .models import Course, GrammarTopic, GrammarTopicText, Language, Level, LevelText
+from .models import BannedTerm, Course, GrammarTopic, GrammarTopicText, Language, Level, LevelText, Lexeme
 
 SEED_DIR = Path(__file__).parent / "seed"
 
@@ -56,7 +56,32 @@ def seed_curriculum(folder: Path = SEED_DIR) -> Counter[str]:
             topic = add(GrammarTopic, values, language=language, code=entry["code"])
             for support, text in entry["texts"].items():
                 add(GrammarTopicText, text, topic=topic, language=languages[support])
-    return added
+        added["Lexeme"] += sum(
+            _grade(language, levels[entry["level"]], entry["pos"], entry["lemmas"])
+            for entry in _read(language_folder / "words.json")
+        )
+        for term in _read(language_folder / "banned.json"):
+            add(BannedTerm, {}, language=language, term=term)
+    return +added
+
+
+def _grade(language: Language, level: Level, pos: str, lemmas: list[str]) -> int:
+    """Give words their level, unless they have one, and return how many got it."""
+    known = {word.lemma: word for word in language.lexemes.filter(pos=pos, lemma__in=lemmas)}
+    # A story may have brought the word before anyone knew its level.
+    waiting = [word for word in known.values() if word.level_id is None and word.source == Lexeme.FROM_STORY]
+    for word in waiting:
+        word.level, word.source = level, Lexeme.BASIC
+        word.save(update_fields=("level", "source", "updated_at"))
+    new = [
+        Lexeme(language=language, lemma=lemma, pos=pos, level=level, source=Lexeme.BASIC)
+        for lemma in lemmas
+        if lemma not in known
+    ]
+    for word in new:
+        word.clean_fields(exclude=("language", "level"))
+    Lexeme.objects.bulk_create(new)
+    return len(waiting) + len(new)
 
 
 def _read(path: Path) -> list[dict[str, Any]]:

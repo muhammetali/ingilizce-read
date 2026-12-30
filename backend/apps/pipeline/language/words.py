@@ -15,6 +15,8 @@ from .tokenize import TokenSpan
 
 _OWNER_ENDING = "POS"
 """The tag of the 's in "Tom's bus"."""
+_NAMING = {PartOfSpeech.PROPN, PartOfSpeech.NOUN, PartOfSpeech.ADJ}
+"""What a capital word can be: "May" is a month, but not in "May I come in?"."""
 _BEFORE_NOUN = "amod"
 """How "known" hangs on "city" in "a well-known city"."""
 
@@ -49,10 +51,15 @@ def _described(span: TokenSpan, parsed: Sequence[ParsedToken], capitals: frozens
     first, last = pieces[0], pieces[-1]
     if "-" in stem and first is not last:
         return stem, _compound(stem, last, last.start - span.start)
-    lemma = first.lemma.rstrip(".")
-    if first.pos != PartOfSpeech.PROPN and lemma not in capitals:
+    lemma, pos = first.lemma.rstrip("."), first.pos
+    if stem in capitals and pos in _NAMING:
+        lemma = stem
+    if lemma in capitals:
+        # Tagged as a name, but a word to learn.
+        pos = PartOfSpeech.NOUN if pos == PartOfSpeech.PROPN else pos
+    elif pos != PartOfSpeech.PROPN:
         lemma = lemma.lower()
-    return stem, WordForm(lemma, first.pos, is_contraction="'" in stem and first is not last)
+    return stem, WordForm(lemma, pos, is_contraction="'" in stem and first is not last)
 
 
 def _compound(stem: str, last: ParsedToken, last_start: int) -> WordForm:

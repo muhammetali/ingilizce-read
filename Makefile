@@ -46,7 +46,7 @@ database: env
 migrate: database ## Apply the database migrations
 	$(WEB_RUN) python manage.py migrate
 
-seed-curriculum: database ## Add the missing languages, levels and grammar topics
+seed-curriculum: database ## Add the missing languages, levels, grammar topics and basic words
 	$(WEB_RUN) python manage.py seed_curriculum
 
 seed-config: database ## Add the missing settings of the app

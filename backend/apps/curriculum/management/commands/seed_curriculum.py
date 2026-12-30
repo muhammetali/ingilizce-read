@@ -4,7 +4,7 @@ from apps.curriculum.services import seed_curriculum
 
 
 class Command(BaseCommand):
-    help = "Adds the languages, courses, levels and grammar topics that the database lacks."
+    help = "Adds the languages, courses, levels, grammar topics and basic words that the database lacks."
 
     def handle(self, *args, **options):
         added = seed_curriculum()

@@ -1,0 +1,15 @@
+[
+  {"level": "A1", "pos": "NUM", "lemmas": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred", "thousand", "million"]},
+  {"level": "A1", "pos": "ADJ", "lemmas": ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "last", "next", "English", "Turkish"]},
+  {"level": "A1", "pos": "NOUN", "lemmas": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "day", "week", "weekend", "month", "year", "hour", "minute", "morning", "afternoon", "evening", "night", "today", "tomorrow", "yesterday", "o'clock"]},
+  {"level": "A1", "pos": "PRON", "lemmas": ["I", "you", "he", "she", "it", "we", "they", "my", "your", "his", "her", "its", "our", "their", "mine", "this", "that", "these", "those", "who", "what", "myself", "yourself", "himself", "herself", "itself", "ourselves", "themselves", "someone", "something", "everyone", "everything", "nobody", "nothing", "there"]},
+  {"level": "A1", "pos": "DET", "lemmas": ["the", "a", "an", "this", "that", "these", "those", "some", "any", "no", "every", "all", "each", "both", "which", "another"]},
+  {"level": "A1", "pos": "CCONJ", "lemmas": ["and", "or", "but"]},
+  {"level": "A1", "pos": "SCONJ", "lemmas": ["because", "when", "if", "where", "how", "why", "that"]},
+  {"level": "A1", "pos": "ADP", "lemmas": ["in", "on", "at", "to", "from", "of", "for", "with", "without", "by", "about", "under", "over", "near", "behind", "between", "into", "after", "before", "up", "down", "out", "off", "next"]},
+  {"level": "A1", "pos": "AUX", "lemmas": ["be", "have", "do", "can", "will", "must", "should"]},
+  {"level": "A1", "pos": "VERB", "lemmas": ["be", "have", "do"]},
+  {"level": "A1", "pos": "PART", "lemmas": ["not", "to"]},
+  {"level": "A1", "pos": "ADV", "lemmas": ["not", "here", "there", "now", "then", "very", "too", "also", "again", "always", "usually", "often", "sometimes", "never", "when", "where", "why", "how"]},
+  {"level": "A1", "pos": "INTJ", "lemmas": ["yes", "no", "oh", "hello", "hi", "please", "thanks", "okay", "ok", "bye", "goodbye", "sorry"]}
+]

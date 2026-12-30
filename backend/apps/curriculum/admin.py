@@ -55,6 +55,14 @@ class GrammarTopicAdmin(admin.ModelAdmin):
     inlines = (GrammarTopicTextInline,)
 
 
+@admin.register(models.BannedTerm)
+class BannedTermAdmin(admin.ModelAdmin):
+    list_display = ("term", "language", "is_active")
+    list_filter = ("language", "is_active")
+    list_select_related = ("language",)
+    search_fields = ("term",)
+
+
 @admin.register(models.Lexeme)
 class LexemeAdmin(admin.ModelAdmin):
     list_display = ("lemma", "pos", "level", "source")

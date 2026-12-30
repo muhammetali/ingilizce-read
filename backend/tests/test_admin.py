@@ -9,7 +9,7 @@ from apps.api.models import StaffToken
 from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
 from apps.content.tests.factories import make_story
-from apps.curriculum.models import GrammarTopic, Lexeme
+from apps.curriculum.models import BannedTerm, GrammarTopic, Lexeme
 from apps.pipeline.models import Job, LlmCall, StepRun
 from apps.publishing.tests.factories import make_course, make_release
 from apps.remote_config.models import ConfigEntry
@@ -26,6 +26,7 @@ def records(admin_user):
     StaffToken.objects.create(user=admin_user, name="Phone", token_hash="0" * 64)
     story = make_story("The bus stops.")
     Lexeme.objects.create(language=story.language, lemma="bus", pos="NOUN")
+    BannedTerm.objects.create(language=story.language, term="gun")
     GrammarTopic.objects.create(
         language=story.language, code="present", title="Present", intro_level=story.unit.level, order=1
     )

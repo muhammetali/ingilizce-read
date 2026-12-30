@@ -14,6 +14,13 @@ RULES = Rules(
             "yelled",
         }
     ),
-    capital_words=frozenset({"I"}),
+    capital_words=frozenset(
+        {
+            *("I", "English", "Turkish"),
+            *("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"),
+            *("January", "February", "March", "April", "May", "June"),
+            *("July", "August", "September", "October", "November", "December"),
+        }
+    ),
     parser_model="en_core_web_sm",
 )

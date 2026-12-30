@@ -1,0 +1,12 @@
+[
+  "alcohol", "beer", "wine", "vodka", "whiskey", "whisky", "champagne", "drunk", "pub",
+  "cigarette", "cigar", "tobacco", "vape",
+  "casino", "gamble", "gambling", "bet", "lottery",
+  "drug", "cocaine", "heroin", "marijuana",
+  "gun", "pistol", "rifle", "bomb", "weapon", "kill", "killer", "murder", "shoot", "stab", "blood", "corpse",
+  "die", "dead", "death", "suicide", "funeral", "grave", "cancer",
+  "sex", "sexy", "naked", "nude", "porn", "rape", "prostitute",
+  "god", "allah", "jesus", "bible", "quran", "church", "mosque", "synagogue", "priest", "imam", "pray", "prayer", "religion",
+  "president", "election", "vote", "politician", "politics", "parliament", "terrorist", "terrorism", "war",
+  "damn", "hell", "shit", "fuck", "bitch", "bastard", "ass", "crap", "idiot", "stupid", "dumb", "moron", "ugly", "fat"
+]

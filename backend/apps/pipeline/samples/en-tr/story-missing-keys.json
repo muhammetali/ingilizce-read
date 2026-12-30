@@ -3,7 +3,7 @@
   "brief": "Deniz comes back from the shop and cannot find her keys. Her neighbor Tom helps her look for them.",
   "story": {"title": "The Missing Keys", "paragraphs": ["Last Saturday, Deniz woke up early. She wanted to make a big breakfast, so she walked to the shop. She bought bread, eggs and some cheese.", "When she got home, she stopped at the door. Where were her keys? They were not in her coat or in her bag.", "Her neighbor Tom was washing his bike. \"What happened?\" he asked. \"I think I lost my keys at the shop,\" Deniz said. \"I have to go back.\"", "She ran to the shop and asked the man there. He looked under the table and near the door. \"Sorry,\" he said. \"There are no keys here.\"", "Deniz walked home slowly. She was tired and very hungry.", "\"Did you try the door?\" Tom asked. \"No,\" said Deniz. \"It is locked.\" Tom smiled and pushed the door. It opened! The keys were on the kitchen table.", "Deniz laughed for a long time. \"Thank you, Tom,\" she said. \"If you are hungry, I will make breakfast for you.\""], "summary": "Deniz loses her keys on a Saturday morning and her neighbor Tom helps her."},
   "words": [
-    ["Last Saturday, Deniz woke up early.", [["last", "ADJ"], ["Saturday", "PROPN"], ["Deniz", "PROPN"], ["wake", "VERB"], ["up", "ADP"], ["early", "ADV"]]],
+    ["Last Saturday, Deniz woke up early.", [["last", "ADJ"], ["Saturday", "NOUN"], ["Deniz", "PROPN"], ["wake", "VERB"], ["up", "ADP"], ["early", "ADV"]]],
     ["She wanted to make a big breakfast, so she walked to the shop.", [["she", "PRON"], ["want", "VERB"], ["to", "PART"], ["make", "VERB"], ["a", "DET"], ["big", "ADJ"], ["breakfast", "NOUN"], ["so", "ADV"], ["she", "PRON"], ["walk", "VERB"], ["to", "ADP"], ["the", "DET"], ["shop", "NOUN"]]],
     ["She bought bread, eggs and some cheese.", [["she", "PRON"], ["buy", "VERB"], ["bread", "NOUN"], ["egg", "NOUN"], ["and", "CCONJ"], ["some", "DET"], ["cheese", "NOUN"]]],
     ["When she got home, she stopped at the door.", [["when", "SCONJ"], ["she", "PRON"], ["get", "VERB"], ["home", "NOUN"], ["she", "PRON"], ["stop", "VERB"], ["at", "ADP"], ["the", "DET"], ["door", "NOUN"]]],
@@ -63,6 +63,7 @@
     ],
     "lexemes": [
       {"lexeme": "I|PRON", "gloss": "ben"},
+      {"lexeme": "Saturday|NOUN", "gloss": "cumartesi"},
       {"lexeme": "and|CCONJ", "gloss": "ve"},
       {"lexeme": "ask|VERB", "gloss": "sormak"},
       {"lexeme": "at|ADP", "gloss": "-de"},

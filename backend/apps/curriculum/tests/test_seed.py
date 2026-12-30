@@ -6,11 +6,20 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 
-from apps.curriculum.models import Course, GrammarTopic, GrammarTopicText, Language, Level, LevelText
+from apps.curriculum.models import (
+    BannedTerm,
+    Course,
+    GrammarTopic,
+    GrammarTopicText,
+    Language,
+    Level,
+    LevelText,
+    Lexeme,
+)
 from apps.curriculum.services import SEED_DIR, seed_curriculum
 
 pytestmark = pytest.mark.django_db
-MODELS = (Language, Course, Level, LevelText, GrammarTopic, GrammarTopicText)
+MODELS = (Language, Course, Level, LevelText, GrammarTopic, GrammarTopicText, Lexeme, BannedTerm)
 
 
 def counts():
@@ -19,7 +28,7 @@ def counts():
 
 def test_the_first_course_gets_its_levels_and_topics():
     seed_curriculum()
-    assert counts() == [2, 1, 4, 4, 50, 50]
+    assert counts()[:6] == [2, 1, 4, 4, 50, 50]
     assert list(Level.objects.values_list("code", flat=True)) == ["A1", "A2", "B1", "B2"]
 
 
@@ -45,6 +54,35 @@ def test_a_missing_record_comes_back():
     seed_curriculum()
     GrammarTopic.objects.get(code="can").delete()
     assert seed_curriculum() == {"GrammarTopic": 1, "GrammarTopicText": 1}
+
+
+def test_the_basic_words_belong_to_the_first_level():
+    seed_curriculum()
+    words = Lexeme.objects.filter(lemma__in=("Monday", "seven", "she", "because"))
+    assert {(word.key, word.level.code, word.source) for word in words} == {
+        (key, "A1", Lexeme.BASIC) for key in ("Monday|NOUN", "seven|NUM", "she|PRON", "because|SCONJ")
+    }
+
+
+def test_a_word_that_a_story_brought_gets_its_level_and_a_graded_one_keeps_it():
+    seed_curriculum()
+    Lexeme.objects.filter(lemma="seven").update(level=None, source=Lexeme.FROM_STORY)
+    Lexeme.objects.filter(lemma="eight").update(level=Level.objects.get(code="B1"), source="manual")
+    assert seed_curriculum() == {"Lexeme": 1}
+    assert Lexeme.objects.get(lemma="seven").level.code == "A1"
+    assert Lexeme.objects.get(lemma="eight").level.code == "B1"
+
+
+def test_a_banned_term_that_was_switched_off_stays_off():
+    seed_curriculum()
+    BannedTerm.objects.filter(term="fat").update(is_active=False)
+    assert seed_curriculum() == {}
+    assert not BannedTerm.objects.get(term="fat").is_active
+
+
+def test_no_basic_word_is_banned():
+    seed_curriculum()
+    assert not Lexeme.objects.filter(lemma__in=BannedTerm.objects.values("term")).exists()
 
 
 def test_a_wrong_value_stops_the_seed_and_leaves_nothing_behind(tmp_path):

@@ -1,5 +1,9 @@
+import json
+
 import pytest
 
+from apps.curriculum.services import SEED_DIR
+from apps.pipeline.language.rules import rules_of
 from apps.pipeline.language.tokenize import tokenize
 from apps.pipeline.language.words import word_forms
 from apps.pipeline.providers.base import ParsedToken
@@ -28,6 +32,27 @@ def test_base_forms_are_small_except_names_and_the_pronoun_i():
         text, piece(text, "The", "The", "DET"), piece(text, "Tom", "Tom", "PROPN"), piece(text, "I", "I", "PRON")
     )
     assert [form.lemma for form in found] == ["the", "Tom", "I"]
+
+
+@pytest.mark.parametrize(
+    ("text", "lemma", "pos", "expected"),
+    [
+        ("Monday", "Monday", "PROPN", ("Monday", "NOUN")),
+        ("Fridays", "Friday", "PROPN", ("Friday", "NOUN")),
+        ("Turkish", "turkish", "ADJ", ("Turkish", "ADJ")),
+        ("May", "May", "PROPN", ("May", "NOUN")),
+        ("May", "may", "AUX", ("may", "AUX")),
+    ],
+)
+def test_days_months_and_languages_are_words_to_learn(text, lemma, pos, expected):
+    [form] = forms(text, piece(text, text, lemma, pos))
+    assert form[:2] == expected
+
+
+def test_the_capital_words_of_the_basic_list_are_known_as_such():
+    words = json.loads((SEED_DIR / "en" / "words.json").read_text())
+    capital = {lemma for entry in words for lemma in entry["lemmas"] if not lemma.islower()}
+    assert capital == rules_of("en").capital_words
 
 
 def test_the_owner_ending_makes_no_contraction():
@@ -97,6 +122,10 @@ def parse():
         ("She has two T-shirts.", "T-shirts", ("t-shirt", "NOUN", False)),
         ("This is a well-known city.", "well-known", ("well-known", "ADJ", False)),
         ("She is twenty-one today.", "twenty-one", ("twenty-one", "NUM", False)),
+        ("She works on Monday.", "Monday", ("Monday", "NOUN", False)),
+        ("He speaks Turkish.", "Turkish", ("Turkish", "ADJ", False)),
+        ("She learns English.", "English", ("English", "NOUN", False)),
+        ("May I come in?", "May", ("may", "AUX", False)),
     ],
 )
 def test_the_words_that_learners_tap(parse, text, word, form):
@@ -111,6 +140,24 @@ def test_the_samples_say_what_the_real_parser_says(parse, sample):
     texts = [sentence for sentence, _ in sample.words]
     found = word_forms(list(zip([tokenize(text, "en") for text in texts], parse(*texts), strict=True)), "en")
     assert [[[form.lemma, form.pos] for form in sentence] for sentence in found] == [forms for _, forms in sample.words]
+
+
+@pytest.mark.worker
+@pytest.mark.parametrize(
+    "text",
+    [
+        "He and I have three.",
+        "This is mine, and that is hers.",
+        "She sees me, us and them on the first Sunday in May.",
+        "Where are you? I can not do it now.",
+        "Yes, there is something under my hundred and first.",
+    ],
+)
+def test_the_basic_list_has_the_base_forms_that_the_parser_gives(parse, text):
+    words = json.loads((SEED_DIR / "en" / "words.json").read_text())
+    listed = {lemma for entry in words for lemma in entry["lemmas"]} | {"see"}
+    [found] = word_forms(list(zip([tokenize(text, "en")], parse(text), strict=True)), "en")
+    assert [form.lemma for form in found if form.lemma not in listed] == []
 
 
 @pytest.mark.worker

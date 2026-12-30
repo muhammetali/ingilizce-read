@@ -186,6 +186,8 @@ class Lexeme(TimeStampedModel):
 
     FROM_STORY = "story"
     """The source of a word that no list has: it came up in a story, and its level is not known."""
+    BASIC = "basic"
+    """The source of the small list in `seed/`: numbers, days, pronouns and other words of every day."""
 
     language = models.ForeignKey(Language, models.PROTECT, related_name="lexemes", verbose_name="dil")
     lemma = models.CharField("kök", max_length=60)
@@ -213,6 +215,26 @@ class Lexeme(TimeStampedModel):
     def clean(self):
         if self.level_id and self.level.language_id != self.language_id:
             raise ValidationError({"level": "Seviye, sözcüğün diline ait olmalı."})
+
+
+class BannedTerm(TimeStampedModel):
+    """A word that no story may have, in any of its forms."""
+
+    language = models.ForeignKey(Language, models.PROTECT, related_name="banned_terms", verbose_name="dil")
+    term = models.CharField("sözcük", max_length=60, help_text="Küçük harfle, kök biçiminde.")
+    is_active = models.BooleanField("etkin", default=True, help_text="Silmek yerine kapatın; silinen geri eklenir.")
+
+    class Meta:
+        verbose_name = "yasaklı sözcük"
+        verbose_name_plural = "yasaklı sözcükler"
+        ordering = ("language", "term")
+        constraints = (models.UniqueConstraint(fields=("language", "term"), name="banned_term"),)
+
+    def __str__(self):
+        return self.term
+
+    def clean(self):
+        self.term = self.term.strip().lower()
 
 
 class LexemeGloss(TimeStampedModel):
