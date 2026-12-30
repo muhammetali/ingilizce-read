@@ -30,7 +30,8 @@ ThemeData buildAppTheme(AppColors colors) {
     ),
     dividerTheme: DividerThemeData(color: colors.rule, thickness: 0, space: 0),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: colors.paper,
+      // It lies in a BottomBar, which has one.
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: Space.listRow,

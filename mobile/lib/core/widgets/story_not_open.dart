@@ -17,24 +17,26 @@ class StoryNotOpen extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LeaveButton(label: texts.close, onPressed: onClose),
-            Expanded(
-              child: switch (error) {
-                null => Center(child: CircularProgressIndicator(semanticsLabel: texts.story_opening)),
-                final Failure failure => StateMessage(
-                  title: texts.story_not_opened_title,
-                  body: storyFailureText(texts, failure),
-                  actionLabel: texts.try_again,
-                  onAction: onRetry,
-                ),
-                // The database of the phone cannot be read; asking once more is no help then.
-                _ => StateMessage(title: texts.story_not_opened_title, body: texts.catalog_unreadable_body),
-              },
-            ),
-          ],
+        child: ReadingColumn(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LeaveButton(label: texts.close, onPressed: onClose),
+              Expanded(
+                child: switch (error) {
+                  null => Center(child: CircularProgressIndicator(semanticsLabel: texts.story_opening)),
+                  final Failure failure => StateMessage(
+                    title: texts.story_not_opened_title,
+                    body: storyFailureText(texts, failure),
+                    actionLabel: texts.try_again,
+                    onAction: onRetry,
+                  ),
+                  // The database of the phone cannot be read; asking once more is no help then.
+                  _ => StateMessage(title: texts.story_not_opened_title, body: texts.catalog_unreadable_body),
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

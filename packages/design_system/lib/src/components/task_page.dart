@@ -1,3 +1,4 @@
+import 'package:design_system/src/components/reading_column.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,19 +17,22 @@ class TaskPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       bottom: false,
-      child: _Column(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            bar,
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s6),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReadingColumn(child: bar),
+          Expanded(
+            // As wide as the screen, so that it can be scrolled beside the column as well.
+            child: SingleChildScrollView(
+              child: ReadingColumn(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
     // Not in the body: a message at the bottom of the screen would lie on it.
@@ -36,31 +40,13 @@ class TaskPage extends StatelessWidget {
       null => null,
       final footer => SafeArea(
         top: false,
-        child: _Column(
-          heightFactor: 1,
-          Padding(
+        child: ReadingColumn(
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(Space.screen, Space.s3, Space.screen, Space.s4),
-            child: SizedBox(width: double.infinity, child: footer),
+            child: footer,
           ),
         ),
       ),
     },
-  );
-}
-
-/// Keeps the lines short on a wide screen.
-class _Column extends StatelessWidget {
-  const _Column(this.child, {this.heightFactor});
-
-  final Widget child;
-  final double? heightFactor;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    heightFactor: heightFactor,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Space.readingColumn),
-      child: child,
-    ),
   );
 }

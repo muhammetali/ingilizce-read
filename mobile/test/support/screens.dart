@@ -8,12 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A test for the screens of a feature: on an ordinary phone, and on the smallest one with the largest text that the
-/// interface follows.
+/// A test for the screens of a feature: on an ordinary phone, on the smallest one with the largest text that the
+/// interface follows, and on a tablet, which unlike a phone can lie on its side.
 void testOnPhones(String description, Future<void> Function(WidgetTester tester) body) {
   for (final (phone, size, textScale) in [
     ('a phone', const Size(390, 844), 1.0),
     (_smallest, const Size(320, 568), 1.6),
+    (_tablet, const Size(1180, 820), 1.0),
   ]) {
     testWidgets('$description, on $phone', (tester) async {
       tester.view.devicePixelRatio = 2;
@@ -27,6 +28,7 @@ void testOnPhones(String description, Future<void> Function(WidgetTester tester)
 }
 
 const _smallest = 'the smallest phone';
+const _tablet = 'a tablet on its side';
 
 /// A phone as high as a long page, so that a list builds all of it.
 void useLongPhone(WidgetTester tester) {
@@ -36,7 +38,8 @@ void useLongPhone(WidgetTester tester) {
 }
 
 /// Every screen has to pass this: on each paper the text can be read and nothing is too small to hit, and every button
-/// has a name for a screen reader, which also knows what is not in the language of the interface. What does not fit fails a test by itself. `make screens` takes pictures of them.
+/// has a name for a screen reader, which also knows what is not in the language of the interface. On a tablet everything
+/// is in the column in the middle. What does not fit fails a test by itself. `make screens` takes pictures of them.
 Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, String name) async {
   final semantics = tester.ensureSemantics();
   for (final paper in PaperTheme.values) {
@@ -50,7 +53,19 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   }
+  final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+  final column = EdgeInsets.symmetric(horizontal: ReadingColumn.marginIn(screen.width))
+      .deflateRect(Offset.zero & screen);
+  // That page is Flutter's own.
+  final hasColumn = find.byType(LicensePage).evaluate().isEmpty;
+  // An icon is a text as well.
   for (final paragraph in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+    final place = MatrixUtils.transformRect(paragraph.getTransformTo(null), Offset.zero & paragraph.size);
+    expect(
+      !hasColumn || (place.left >= column.left && place.right <= column.right),
+      isTrue,
+      reason: '"${paragraph.text.toPlainText()}" at $place is not in the column',
+    );
     final words = TextPainter(text: paragraph.text, textDirection: TextDirection.ltr, textScaler: paragraph.textScaler)
       ..layout();
     expect(
@@ -75,7 +90,11 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
 }
 
 Future<void> _takePicture(WidgetTester tester, String name) => tester.runAsync(() async {
-  final phone = tester.testDescription.endsWith(_smallest) ? 'small' : 'phone';
+  final phone = switch (tester.testDescription) {
+    final test when test.endsWith(_smallest) => 'small',
+    final test when test.endsWith(_tablet) => 'tablet',
+    _ => 'phone',
+  };
   for (final element in find.byType(Image).evaluate()) {
     await precacheImage((element.widget as Image).image, element);
   }

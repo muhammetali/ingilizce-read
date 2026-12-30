@@ -108,6 +108,50 @@ void main() {
     });
   });
 
+  group('on a wide screen', () {
+    const column = Rect.fromLTRB(270, 0, 910, 820);
+    void useTablet(WidgetTester tester) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1180, 820);
+      addTearDown(tester.view.reset);
+    }
+
+    final lines = [for (var i = 0; i < 40; i++) SizedBox(height: Space.listRow, child: Text('$i'))];
+    for (final (name, child) in [
+      ('a page with a title', TitledPage(title: 'Kütüphane', children: lines)),
+      ('a page with a task', TaskPage(bar: const Text('bar'), footer: const Text('footer'), children: lines)),
+    ]) {
+      testWidgets('$name is a column that can be scrolled beside it as well', (tester) async {
+        useTablet(tester);
+        await tester.pumpWidget(page(child));
+        for (final text in find.byType(Text).evaluate()) {
+          final place = tester.getRect(find.byWidget(text.widget));
+          expect(place.left, greaterThanOrEqualTo(column.left), reason: '$text');
+          expect(place.right, lessThanOrEqualTo(column.right), reason: '$text');
+        }
+        final before = tester.getTopLeft(find.text('3')).dy;
+        await tester.dragFrom(const Offset(40, 400), const Offset(0, -100));
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('3')).dy, lessThan(before));
+      });
+    }
+
+    testWidgets('a toast is as wide as the column', (tester) async {
+      useTablet(tester);
+      await tester.pumpWidget(
+        page(
+          Builder(
+            builder: (context) => AppButton(label: 'say', onPressed: () => showAppToast(context, 'said')),
+          ),
+        ),
+      );
+      await tester.tap(find.text('say'));
+      await tester.pumpAndSettle();
+      final toast = tester.getRect(find.ancestor(of: find.text('said'), matching: find.byType(Material)).first);
+      expect((toast.left, toast.right), (column.left + Space.s4, column.right - Space.s4));
+    });
+  });
+
   group('TitledPage', () {
     Widget titled({RefreshCallback? onRefresh}) =>
         page(TitledPage(title: 'Kütüphane', onRefresh: onRefresh, children: const [Text('one')]));
@@ -137,7 +181,8 @@ void main() {
     testWidgets('has room for an action beside its title', (tester) async {
       await tester.pumpWidget(page(const TitledPage(title: 'Kütüphane', action: Text('A1'), children: [])));
       expect(tester.getCenter(find.text('A1')).dy, tester.getCenter(find.text('Kütüphane')).dy);
-      expect(tester.getTopRight(find.text('A1')).dx, tester.getTopRight(find.byType(ListView)).dx - Space.screen);
+      final width = tester.getSize(find.byType(TitledPage)).width;
+      expect(tester.getTopRight(find.text('A1')).dx, width - ReadingColumn.marginIn(width) - Space.screen);
     });
 
     testWidgets('keeps the way back in its corner while the page scrolls', (tester) async {

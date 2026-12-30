@@ -1,9 +1,10 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/reading_column.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Leads to the page before. Stands at the upper corner.
+/// Leads to the page before. Stands at the upper corner of the column.
 class BackArrow extends StatelessWidget {
   const BackArrow({super.key, required this.label, required this.onPressed});
 
@@ -40,11 +41,12 @@ class TitledPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final page = Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: Space.readingColumn),
-        child: ListView(
-          padding: EdgeInsets.only(top: back == null ? Space.s6 : Space.s2, bottom: Space.s6),
+    // As wide as the screen, so that it can be scrolled beside the column as well.
+    final page = LayoutBuilder(
+      builder: (context, constraints) {
+        final margin = ReadingColumn.marginIn(constraints.maxWidth);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(margin, back == null ? Space.s6 : Space.s2, margin, Space.s6),
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.screen),
@@ -64,8 +66,8 @@ class TitledPage extends StatelessWidget {
             ),
             ...children,
           ],
-        ),
-      ),
+        );
+      },
     );
     final body = onRefresh == null
         ? page
@@ -75,9 +77,10 @@ class TitledPage extends StatelessWidget {
       child: switch (back) {
         null => body,
         final back => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            back,
+            ReadingColumn(
+              child: Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: back),
+            ),
             Expanded(child: body),
           ],
         ),

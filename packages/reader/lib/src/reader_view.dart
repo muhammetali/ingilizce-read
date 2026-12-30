@@ -250,7 +250,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
             child: Selected(
               listenable: _controller,
               select: () => (_controller.finishedSentences, _controller.story?.sentences.length ?? 0),
-              builder: (context, progress) => _topBar(progress.$1, progress.$2),
+              builder: (context, progress) => ReadingColumn(child: _topBar(progress.$1, progress.$2)),
             ),
           ),
           Expanded(
@@ -334,7 +334,17 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
             ),
           )
         else if (widget.hint != null && !_hintDismissed.value)
-          Positioned(left: Space.screen, right: Space.screen, bottom: Space.s3, child: _hint(colors)),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: Space.s3,
+            child: ReadingColumn(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+                child: _hint(colors),
+              ),
+            ),
+          ),
       ],
     ),
   );
@@ -369,10 +379,9 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
         // Short stories (A1, A2) are built whole so any sentence can be found.
         child: SingleChildScrollView(
           controller: _scroll,
-          padding: EdgeInsets.fromLTRB(Space.screen, Space.s4, Space.screen, height / 2),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Space.readingColumn),
+          child: ReadingColumn(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(Space.screen, Space.s4, Space.screen, height / 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -408,17 +417,22 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: colors.rule, width: 0)),
       ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-            Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
-            const SizedBox(height: Space.s3),
-            AppButton(label: widget.strings.audioRetry, kind: AppButtonKind.secondary, onPressed: widget.onRetryAudio),
-          ],
+      child: ReadingColumn(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
+              Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
+              const SizedBox(height: Space.s3),
+              AppButton(
+                label: widget.strings.audioRetry,
+                kind: AppButtonKind.secondary,
+                onPressed: widget.onRetryAudio,
+              ),
+            ],
+          ),
         ),
       ),
     ),

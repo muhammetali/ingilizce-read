@@ -4,7 +4,7 @@ import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Leaves a page that fills the screen. Stands at its upper corner.
+/// Leaves a page that fills the screen. Stands at the upper corner of its column.
 class LeaveButton extends StatelessWidget {
   const LeaveButton({super.key, required this.label, required this.onPressed});
 

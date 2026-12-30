@@ -11,7 +11,9 @@ class UpdateScreen extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
-        child: StateMessage(title: texts.update_title, body: texts.update_body),
+        child: ReadingColumn(
+          child: StateMessage(title: texts.update_title, body: texts.update_body),
+        ),
       ),
     );
   }
