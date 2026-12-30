@@ -21,6 +21,8 @@ CHECKS = (
     text.digits,
     vocabulary.banned_terms,
     text.duplicate_sentence,
+    vocabulary.question_words,
+    text.support_letters,
 )
 
 

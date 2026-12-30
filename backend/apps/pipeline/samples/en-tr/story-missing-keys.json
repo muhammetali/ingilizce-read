@@ -28,6 +28,17 @@
     ["\"Thank you, Tom,\" she said.", [["thank", "VERB"], ["you", "PRON"], ["Tom", "PROPN"], ["she", "PRON"], ["say", "VERB"]]],
     ["\"If you are hungry, I will make breakfast for you.\"", [["if", "SCONJ"], ["you", "PRON"], ["be", "AUX"], ["hungry", "ADJ"], ["I", "PRON"], ["will", "AUX"], ["make", "VERB"], ["breakfast", "NOUN"], ["for", "ADP"], ["you", "PRON"]]]
   ],
+  "question_words": [
+    ["Why did Deniz walk to the shop?", [["why", "SCONJ"], ["do", "AUX"], ["Deniz", "PROPN"], ["walk", "VERB"], ["to", "ADP"], ["the", "DET"], ["shop", "NOUN"]]],
+    ["To buy food for breakfast", [["to", "PART"], ["buy", "VERB"], ["food", "NOUN"], ["for", "ADP"], ["breakfast", "NOUN"]]],
+    ["To wash her bike", [["to", "PART"], ["wash", "VERB"], ["her", "PRON"], ["bike", "NOUN"]]],
+    ["To see her neighbor", [["to", "PART"], ["see", "VERB"], ["her", "PRON"], ["neighbor", "NOUN"]]],
+    ["Who was washing a bike?", [["who", "PRON"], ["be", "AUX"], ["wash", "VERB"], ["a", "DET"], ["bike", "NOUN"]]],
+    ["Tom", [["Tom", "PROPN"]]],
+    ["The man in the shop", [["the", "DET"], ["man", "NOUN"], ["in", "ADP"], ["the", "DET"], ["shop", "NOUN"]]],
+    ["Deniz", [["Deniz", "PROPN"]]],
+    ["The keys were in Deniz's bag.", [["the", "DET"], ["key", "NOUN"], ["be", "AUX"], ["in", "ADP"], ["Deniz", "PROPN"], ["bag", "NOUN"]]]
+  ],
   "annotation": {
     "title": "Kayıp Anahtarlar",
     "sentences": [

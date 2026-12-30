@@ -18,6 +18,12 @@ class Language(TimeStampedModel):
     code = models.CharField("kod", max_length=35, unique=True, help_text="BCP 47 dil kodu.")
     name = models.CharField("ad", max_length=60, help_text="Dilin kendi dilindeki adı.")
     direction = models.CharField("yazı yönü", max_length=3, choices=Direction, default=Direction.LTR)
+    extra_letters = models.CharField(
+        "ek harfler",
+        max_length=60,
+        blank=True,
+        help_text="a-z dışındaki harfleri, küçük. Uzun bir metinde hiçbiri geçmiyorsa denetim uyarır.",
+    )
     is_active = models.BooleanField("etkin", default=True)
 
     class Meta:

@@ -76,3 +76,18 @@ def duplicate_sentence(subject: Subject) -> list[Issue]:
             message = f"{before + 1}. cümlenin aynısı."
             issues.append(Issue("duplicate_sentence", Severity.WARNING, message, sentence.index))
     return issues
+
+
+LONG_TEXT = 100
+
+
+def support_letters(subject: Subject) -> list[Issue]:
+    return [
+        Issue(
+            "support_letters",
+            Severity.WARNING,
+            f"{language.name} çevirilerde {', '.join(language.extra_letters)} harflerinden hiçbiri yok.",
+        )
+        for language, text in subject.translations
+        if len(text) >= LONG_TEXT and language.extra_letters and not set(language.extra_letters) & set(text.lower())
+    ]

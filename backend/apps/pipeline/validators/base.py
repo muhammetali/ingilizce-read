@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from apps.content.models import Token
-from apps.curriculum.models import GrammarTopic, Level, Lexeme
+from apps.curriculum.models import GrammarTopic, Language, Level, Lexeme
 from apps.pipeline.providers.base import ParsedToken
 
 
@@ -44,6 +44,10 @@ class Subject:
     banned_terms: frozenset[str]
     topics: Mapping[str, GrammarTopic]
     """The grammar topics of the language by their code."""
+    question_words: Sequence[tuple[str, Level | None]] = ()
+    """The dictionary words of the questions with their level, once there are questions."""
+    translations: Sequence[tuple[Language, str]] = ()
+    """All translated sentences of a language as one text, once there are any."""
 
     @property
     def words(self) -> list[Token]:

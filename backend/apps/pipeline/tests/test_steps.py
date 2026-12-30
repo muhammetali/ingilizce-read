@@ -5,15 +5,12 @@ import pytest
 from apps.audio.models import WordRecording
 from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
-from apps.curriculum.models import BannedTerm, Lexeme, LexemeGloss
+from apps.curriculum.models import BannedTerm, Lexeme
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
 from apps.pipeline import sound
-from apps.pipeline.answers import StoryAnnotation
-from apps.pipeline.language.words import WordForm
-from apps.pipeline.providers.base import LlmResult, SynthesisResult
+from apps.pipeline.providers.base import SynthesisResult
 from apps.pipeline.providers.fake import FakeLlm, FakeParser, FakeTts
 from apps.pipeline.samples import load_samples
-from apps.pipeline.steps.annotate import AnnotationError, annotate_story
 from apps.pipeline.steps.check import check_story
 from apps.pipeline.steps.speak import (
     LEAD_IN_MS,
@@ -23,7 +20,7 @@ from apps.pipeline.steps.speak import (
     SpeechError,
     speak_story,
 )
-from apps.pipeline.steps.write import _lexeme, write_story
+from apps.pipeline.steps.write import write_story
 from apps.pipeline.tests.factories import make_calls
 
 pytestmark = pytest.mark.django_db
@@ -43,25 +40,8 @@ def written(story):
 
 
 @pytest.fixture
-def turkish():
-    return make_language(code="tr")
-
-
-@pytest.fixture
 def voice(story):
     return make_voice(language=story.language, provider_voice="hum-1")
-
-
-class Answers:
-    """A model that gives the sample's explanation after a change."""
-
-    def __init__(self, change):
-        self.change = change
-
-    def generate(self, *, schema, **_):
-        parsed = StoryAnnotation.model_validate(SAMPLE.annotation)
-        self.change(parsed)
-        return LlmResult(parsed)
 
 
 # Writing
@@ -81,35 +61,6 @@ def test_names_have_no_dictionary_word_and_other_words_share_theirs(written):
     assert (deniz.lemma, deniz.lexeme) == ("Deniz", None)
     assert (verb.text, verb.lexeme.key) == ("is", "be|AUX")
     assert Lexeme.objects.filter(lemma="be", pos="AUX").count() == 1
-
-
-def lexeme_of(lemma, pos, language):
-    form = WordForm(lemma, pos, is_contraction=False)
-    return _lexeme(form, language)
-
-
-def test_a_new_word_becomes_a_dictionary_word_of_unknown_level(story):
-    run = lexeme_of("run", "VERB", story.language)
-    assert (run.key, run.level, run.source) == ("run|VERB", None, Lexeme.FROM_STORY)
-    assert lexeme_of("run", "VERB", story.language) == run
-
-
-def test_a_listed_word_wins_over_what_the_parser_took_it_for(story):
-    listed = Lexeme.objects.create(
-        language=story.language, lemma="cook", pos="VERB", level=story.unit.level, source="list"
-    )
-    assert lexeme_of("cook", "NOUN", story.language) == listed
-
-
-def test_a_word_from_another_story_does_not_stand_for_its_namesake(story):
-    book = lexeme_of("book", "NOUN", story.language)
-    assert lexeme_of("book", "VERB", story.language) != book
-
-
-@pytest.mark.parametrize(("lemma", "pos"), [("Deniz", "PROPN"), ("8:30", "NUM")])
-def test_names_and_numbers_in_digits_are_no_dictionary_words(story, lemma, pos):
-    assert lexeme_of(lemma, pos, story.language) is None
-    assert not Lexeme.objects.exists()
 
 
 # Checking
@@ -139,58 +90,6 @@ def test_only_active_terms_are_banned(written):
     banned = [issue for issue in check_story(written, FakeParser()).issues if issue["code"] == "banned_terms"]
     assert banned
     assert all("bus" in issue["message"].lower() for issue in banned)
-
-
-# Explaining
-
-
-def test_an_explained_story_has_meanings_translations_chunks_and_questions(written, turkish):
-    annotate_story(written, turkish, FakeLlm())
-    assert written.texts.get().title == "Yanlış Otobüs"
-    for sentence in written.sentences.all():
-        assert sentence.translations.count() == 1
-        assert all(token.glosses.count() == 1 for token in sentence.tokens.all())
-    chunk = written.sentences.get(index=5).chunks.get()
-    assert (chunk.start_token, chunk.end_token, chunk.glosses.get().gloss) == (2, 3, "-e bakıyor")
-    assert written.questions.count() == 3
-    assert LexemeGloss.objects.get(lexeme__lemma="and", language=turkish).gloss == "ve"
-
-
-def test_a_dictionary_word_keeps_the_meaning_it_already_has(written, turkish):
-    LexemeGloss.objects.create(lexeme=Lexeme.objects.get(lemma="and"), language=turkish, gloss="ile")
-    annotate_story(written, turkish, FakeLlm())
-    assert LexemeGloss.objects.get(lexeme__lemma="and", language=turkish).gloss == "ile"
-
-
-@pytest.mark.parametrize(
-    ("change", "message"),
-    [
-        (lambda a: a.sentences.pop(), "each must be there once"),
-        (lambda a: a.sentences[2].tokens.pop(), "Sentence 2 has the words"),
-        (lambda a: setattr(a.sentences[5].chunks[0], "end", 99), "chunk 2-99"),
-        (lambda a: setattr(a.sentences[5].chunks[0], "end", 2), "chunk 2-2"),
-        (lambda a: a.sentences[5].chunks.append(a.sentences[5].chunks[0]), "chunk 2-3"),
-        (lambda a: a.questions[0].options.pop(), "Question 0 needs 3 different options"),
-        (lambda a: a.questions[0].options.__setitem__(0, a.questions[0].options[1]), "different options"),
-        (lambda a: a.questions[1].options_support.pop(), "Question 1: every option needs its translation"),
-        (lambda a: setattr(a.questions[0], "answer", 3), "the answer is not one of the options"),
-        (lambda a: setattr(a.questions[0], "evidence_sentence", 50), "there is no sentence 50"),
-        (lambda a: a.lexemes.pop(), "dictionary form"),
-    ],
-)
-def test_an_explanation_that_does_not_fit_is_refused_and_leaves_nothing(written, turkish, change, message):
-    with pytest.raises(AnnotationError, match=message):
-        annotate_story(written, turkish, Answers(change))
-    assert not written.texts.exists()
-    assert not written.questions.exists()
-
-
-def test_explaining_again_takes_the_place_of_the_first_time(written, turkish):
-    annotate_story(written, turkish, FakeLlm())
-    annotate_story(written, turkish, FakeLlm())
-    assert written.texts.count() == 1
-    assert written.questions.count() == 3
-    assert written.sentences.get(index=5).chunks.count() == 1
 
 
 # Speaking

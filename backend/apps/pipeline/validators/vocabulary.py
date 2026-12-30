@@ -118,3 +118,17 @@ def banned_terms(subject: Subject) -> list[Issue]:
         for word in sentence.words
         if {word.text.lower(), word.lemma.lower()} & subject.banned_terms
     ]
+
+
+def question_words(subject: Subject) -> list[Issue]:
+    """A question may use the words of its story. Others should be easy: nobody explains them."""
+    seen = {form.lower() for word in subject.words for form in (word.text, word.lemma)}
+    hard = {
+        lemma: level.code if level else "?"
+        for lemma, level in subject.question_words
+        if lemma.lower() not in seen and (level is None or level.order > subject.level.order)
+    }
+    if not hard:
+        return []
+    words = ", ".join(f"{lemma} ({code})" for lemma, code in sorted(hard.items()))
+    return [Issue("question_words", Severity.WARNING, f"Sorularda hikâyede geçmeyen zor sözcükler: {words}.")]

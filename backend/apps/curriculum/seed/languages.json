@@ -1,4 +1,4 @@
 [
-  {"code": "en", "name": "English", "direction": "ltr"},
-  {"code": "tr", "name": "Türkçe", "direction": "ltr"}
+  {"code": "en", "name": "English", "direction": "ltr", "extra_letters": ""},
+  {"code": "tr", "name": "Türkçe", "direction": "ltr", "extra_letters": "çğıöşü"}
 ]

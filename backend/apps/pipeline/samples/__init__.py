@@ -18,6 +18,8 @@ class Sample:
     """What the model answers when it is asked to write."""
     words: list[tuple[str, list[list[str]]]]
     """Every sentence with the base form and the part of speech of its words."""
+    question_words: list[tuple[str, list[list[str]]]]
+    """The same for every question and its options."""
     annotation: dict[str, Any]
     """What the model answers when it is asked to explain."""
 

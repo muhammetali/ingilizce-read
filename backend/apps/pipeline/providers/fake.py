@@ -33,7 +33,8 @@ class FakeLlm:
     ) -> LlmResult[T]:
         sample = _sample_in(user)
         # It has nothing better than its first answer when it is asked to repair.
-        answer = sample.annotation if purpose == LlmCall.Purpose.ANNOTATION else sample.story
+        source = sample.annotation if purpose == LlmCall.Purpose.ANNOTATION else sample.story
+        answer = {name: source[name] for name in schema.model_fields}
         usage = LlmUsage(model="fake", text=json.dumps(answer, ensure_ascii=False), stop_reason="end_turn")
         return LlmResult(schema.model_validate(answer), usage)
 
@@ -42,7 +43,7 @@ class FakeParser:
     """Knows the base forms and parts of speech of the samples, and nothing about grammar."""
 
     def parse(self, texts: Sequence[str], language_code: str) -> list[list[ParsedToken]]:
-        known = {sentence: forms for sample in load_samples() for sentence, forms in sample.words}
+        known = {text: forms for sample in load_samples() for text, forms in sample.words + sample.question_words}
         if unknown := set(texts) - known.keys():
             raise ProviderRejected(f"The fake parser knows the sentences of the samples only: {min(unknown)!r}")
         return [

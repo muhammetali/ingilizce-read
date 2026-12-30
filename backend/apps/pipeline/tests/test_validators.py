@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from apps.content.models import Token
-from apps.curriculum.models import GrammarTopic, Level, Lexeme
+from apps.curriculum.models import GrammarTopic, Language, Level, Lexeme
 from apps.pipeline.language.tokenize import tokenize
 from apps.pipeline.providers.base import ParsedToken
 from apps.pipeline.validators import CHECKS, CheckedSentence, Severity, Subject, check
@@ -27,6 +27,7 @@ LOW, HIGH = (
 )
 DIGITS = copy(LOW)
 DIGITS.digits_allowed = True
+ACCENTED = Language(name="Accented", extra_letters="öü")
 NAMES = {"Tom", "Mia", "Sam", "Ben", "Amy", "Joe", "Sue", "Mrs"}
 
 
@@ -89,6 +90,9 @@ BAD = [
     ("digits", Severity.WARNING, 0, subject("Bus 3 stops here.")),
     ("banned_terms", Severity.ERROR, 0, subject("A Gun is here.", banned_terms=frozenset({"gun"}))),
     ("duplicate_sentence", Severity.WARNING, 1, subject("A bus stops.", "A bus stops.")),
+    ("question_words", Severity.WARNING, None, subject("A bus stops.", question_words=[("garage", HIGH)])),
+    ("question_words", Severity.WARNING, None, subject("A bus stops.", question_words=[("garage", None)])),
+    ("support_letters", Severity.WARNING, None, subject("A bus stops.", translations=[(ACCENTED, "o " * 50)])),
 ]
 
 
@@ -111,6 +115,10 @@ GOOD = [
     ("digits", subject("Bus 3 stops here.", level=DIGITS)),
     ("banned_terms", subject("A gun is here.")),
     ("duplicate_sentence", subject("A bus stops.", "The bus stops.")),
+    ("question_words", subject("A bus stops.", question_words=[("bus", HIGH), ("car", LOW)])),
+    ("support_letters", subject("A bus stops.", translations=[(ACCENTED, "o " * 50 + "Ö")])),
+    ("support_letters", subject("A bus stops.", translations=[(ACCENTED, "o " * 49)])),  # too short to tell
+    ("support_letters", subject("A bus stops.", translations=[(Language(name="Plain"), "o " * 50)])),
 ]
 
 

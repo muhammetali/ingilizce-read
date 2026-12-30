@@ -27,8 +27,16 @@ def _template(name: str) -> Prompt:
     return Prompt(name, int(head.removeprefix("version:")), system.strip(), user.strip())
 
 
-def version_of(name: str) -> int:
-    return _template(name).version
+def text_of(name: str) -> str:
+    """The prompt without its values, to notice that it changed."""
+    template = _template(name)
+    return f"{template.system}\n{template.user}"
+
+
+def notes(learning_language: str, support_language: str) -> str:
+    """What the model has to know about explaining the one language in the other, if anyone wrote it down."""
+    file = FOLDER / "notes" / f"{learning_language}-{support_language}.md"
+    return file.read_text(encoding="utf-8") if file.exists() else ""
 
 
 def fill(name: str, **values: object) -> Prompt:

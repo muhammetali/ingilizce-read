@@ -1,6 +1,6 @@
 """From the note on a story to its sentences and words."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -8,16 +8,18 @@ from django.db import transaction
 
 from apps.content.models import Story, Token
 from apps.content.services import SentenceDraft, replace_sentences
-from apps.curriculum.models import GrammarTopic, Language, Lexeme, PartOfSpeech
+from apps.curriculum.models import Language
 from apps.curriculum.selectors import support_languages
 from apps.pipeline import prompts
 from apps.pipeline.answers import StoryDraft
 from apps.pipeline.errors import ProductionError
+from apps.pipeline.grammar_lists import allowed_grammar, forbidden_grammar
 from apps.pipeline.language.rules import rules_of
 from apps.pipeline.language.sentences import split_sentences
 from apps.pipeline.language.text import normalize_text
 from apps.pipeline.language.tokenize import TokenSpan, tokenize
 from apps.pipeline.language.words import WordForm, word_forms
+from apps.pipeline.lexemes import lexeme_of
 from apps.pipeline.model_calls import ModelCalls
 from apps.pipeline.models import Job, LlmCall
 from apps.pipeline.providers import llm_provider, parser
@@ -91,7 +93,7 @@ def _writing_prompt(story: Story) -> prompts.Prompt:
         **_level_rules(story),
         support_languages=", ".join(support.name for support in support_languages(language)) or "other languages",
         max_avg_sentence_words=f"{float(level.max_avg_sentence_words):g}",
-        allowed_grammar=_titles(language.grammar_topics.filter(intro_level__order__lte=level.order)),
+        allowed_grammar=allowed_grammar(story),
         min_target_uses=MIN_TARGET_USES,
         max_names=MAX_PROPER_NAMES,
         numbers="Digits are fine for large numbers." if level.digits_allowed else "Write numbers as words.",
@@ -129,13 +131,9 @@ def _level_rules(story: Story) -> dict[str, object]:
         "min_words": level.min_words,
         "max_words": level.max_words,
         "max_sentence_words": level.max_sentence_words,
-        "forbidden_grammar": _titles(language.grammar_topics.filter(intro_level__order__gt=level.order)),
+        "forbidden_grammar": forbidden_grammar(story),
         "target_words": ", ".join(sorted(lexeme.lemma for lexeme in story.target_lexemes.all())) or "none",
     }
-
-
-def _titles(topics: Iterable[GrammarTopic]) -> str:
-    return "; ".join(topic.title for topic in topics) or "none"
 
 
 def _read(story: Story, answer: StoryDraft, parser: Parser) -> _Version:
@@ -171,21 +169,8 @@ def _token(span: TokenSpan, form: WordForm, language: Language) -> Token:
         lemma=form.lemma,
         pos=form.pos,
         is_contraction=form.is_contraction,
-        lexeme=_lexeme(form, language),
+        lexeme=lexeme_of(form, language),
     )
-
-
-def _lexeme(form: WordForm, language: Language) -> Lexeme | None:
-    """The dictionary word. Names and numbers written in digits have none."""
-    if form.pos == PartOfSpeech.PROPN or any(character.isdigit() for character in form.lemma):
-        return None
-    same_lemma = language.lexemes.filter(lemma=form.lemma).select_related("level")
-    if exact := same_lemma.filter(pos=form.pos).first():
-        return exact
-    # The parser may have the part of speech wrong. A word list that knows the word as something else is right.
-    if listed := same_lemma.filter(level__isnull=False).order_by("level__order", "pos").first():
-        return listed
-    return Lexeme.objects.create(language=language, lemma=form.lemma, pos=form.pos, source=Lexeme.FROM_STORY)
 
 
 def _run(context: Context) -> None:
@@ -196,7 +181,7 @@ def _inputs(job: Job) -> object:
     prompt = _writing_prompt(job.story)
     return [
         *(settings.LLM_PROVIDER, settings.LLM_MODEL, settings.LLM_EFFORT, settings.PARSER_PROVIDER),
-        *(prompt.system, prompt.user, prompts.version_of("repair_story")),
+        *(prompt.system, prompt.user, prompts.text_of("repair_story")),
     ]
 
 

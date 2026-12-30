@@ -32,7 +32,7 @@ def seed_curriculum(folder: Path = SEED_DIR) -> Counter[str]:
         return record
 
     for entry in _read(folder / "languages.json"):
-        add(Language, {"name": entry["name"], "direction": entry["direction"]}, code=entry["code"])
+        add(Language, entry, code=entry.pop("code"))
     languages = {language.code: language for language in Language.objects.all()}
 
     for entry in _read(folder / "courses.json"):

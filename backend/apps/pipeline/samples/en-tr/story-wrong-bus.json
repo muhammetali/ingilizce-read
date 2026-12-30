@@ -21,6 +21,17 @@
     ["Bus number three is waiting.", [["bus", "NOUN"], ["number", "NOUN"], ["three", "NUM"], ["be", "AUX"], ["wait", "VERB"]]],
     ["The driver is Mrs. Clark's son!", [["the", "DET"], ["driver", "NOUN"], ["be", "AUX"], ["Mrs", "PROPN"], ["Clark", "PROPN"], ["son", "NOUN"]]]
   ],
+  "question_words": [
+    ["What is today for Deniz?", [["what", "PRON"], ["be", "AUX"], ["today", "NOUN"], ["for", "ADP"], ["Deniz", "PROPN"]]],
+    ["Her first day at work", [["her", "PRON"], ["first", "ADJ"], ["day", "NOUN"], ["at", "ADP"], ["work", "NOUN"]]],
+    ["Her birthday", [["her", "PRON"], ["birthday", "NOUN"]]],
+    ["A holiday", [["a", "DET"], ["holiday", "NOUN"]]],
+    ["What does the driver look at?", [["what", "PRON"], ["do", "AUX"], ["the", "DET"], ["driver", "NOUN"], ["look", "VERB"], ["at", "ADP"]]],
+    ["Her ticket", [["her", "PRON"], ["ticket", "NOUN"]]],
+    ["Her bag", [["her", "PRON"], ["bag", "NOUN"]]],
+    ["Her phone", [["her", "PRON"], ["phone", "NOUN"]]],
+    ["Mrs. Clark's son drives bus number three.", [["Mrs", "PROPN"], ["Clark", "PROPN"], ["son", "NOUN"], ["drive", "VERB"], ["bus", "NOUN"], ["number", "NOUN"], ["three", "NUM"]]]
+  ],
   "annotation": {
     "title": "Yanlış Otobüs",
     "sentences": [

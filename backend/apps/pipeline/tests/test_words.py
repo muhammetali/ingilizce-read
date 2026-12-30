@@ -137,9 +137,10 @@ def test_the_words_that_learners_tap(parse, text, word, form):
 @pytest.mark.worker
 @pytest.mark.parametrize("sample", load_samples(), ids=lambda sample: sample.story["title"])
 def test_the_samples_say_what_the_real_parser_says(parse, sample):
-    texts = [sentence for sentence, _ in sample.words]
-    found = word_forms(list(zip([tokenize(text, "en") for text in texts], parse(*texts), strict=True)), "en")
-    assert [[[form.lemma, form.pos] for form in sentence] for sentence in found] == [forms for _, forms in sample.words]
+    for known in (sample.words, sample.question_words):
+        texts = [text for text, _ in known]
+        found = word_forms(list(zip([tokenize(text, "en") for text in texts], parse(*texts), strict=True)), "en")
+        assert [[[form.lemma, form.pos] for form in sentence] for sentence in found] == [forms for _, forms in known]
 
 
 @pytest.mark.worker

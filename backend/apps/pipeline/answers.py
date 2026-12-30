@@ -60,8 +60,13 @@ class LexemeAnswer(Answer):
     gloss: _text(60)
 
 
-class StoryAnnotation(Answer):
-    title: _text(80)
+class Explanation(Answer):
+    """Of a part of a story: a long one is explained in several."""
+
     sentences: list[SentenceAnswer]
-    questions: list[QuestionAnswer]
     lexemes: list[LexemeAnswer]
+
+
+class Questions(Answer):
+    title: _text(80)
+    questions: list[QuestionAnswer]

@@ -5,7 +5,7 @@ import pytest
 from apps.audio.tests.factories import make_voice
 from apps.curriculum.tests.factories import make_language
 from apps.pipeline import sound
-from apps.pipeline.answers import StoryAnnotation, StoryDraft
+from apps.pipeline.answers import Explanation, Questions, StoryDraft
 from apps.pipeline.language.sentences import split_sentences
 from apps.pipeline.language.tokenize import tokenize
 from apps.pipeline.models import LlmCall
@@ -32,10 +32,14 @@ def test_the_fake_model_writes_the_story_the_note_asks_for(sample):
 
 @sample_stories
 def test_the_fake_model_explains_the_story_it_is_shown(sample):
-    answer = llm_provider().generate(
-        system="", user=sample.words[0][0], schema=StoryAnnotation, purpose=LlmCall.Purpose.ANNOTATION
+    explanation, questions = (
+        llm_provider()
+        .generate(system="", user=sample.words[0][0], schema=schema, purpose=LlmCall.Purpose.ANNOTATION)
+        .parsed
+        for schema in (Explanation, Questions)
     )
-    assert answer.parsed.title == sample.annotation["title"]
+    assert len(explanation.sentences) == len(sample.words)
+    assert questions.title == sample.annotation["title"]
 
 
 @sample_stories

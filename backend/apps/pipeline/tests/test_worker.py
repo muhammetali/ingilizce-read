@@ -171,7 +171,7 @@ def test_produced_from_the_queue_a_story_waits_for_its_review():
     queue.enqueue(KIND, story)
     job = work()
     assert (job.status, job.error) == (Status.SUCCEEDED, "")
-    assert [run.step for run in job.steps.all()] == ["write", "check", "annotate", "speak", "review"]
+    assert [run.step for run in job.steps.all()] == ["write", "annotate", "check", "speak", "review"]
     story.refresh_from_db()
     assert (story.status, story.title) == (Story.Status.IN_REVIEW, sample.story["title"])
     assert story.narrations.count() == story.texts.count() == 1
