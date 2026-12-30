@@ -10,6 +10,7 @@ Uygulama geliştirme aşamasındadır.
 |---|---|
 | `backend` | Yönetim paneli, API ve içerik üretimi (Django) |
 | `contracts` | Sunucu ile uygulama arasındaki sözleşme; `make gen` yazar |
+| `docs` | Canlı sunucuyu işletme ve acil durumda yapılacaklar |
 | `infra` | Docker ve Caddy ayarları |
 | `mobile` | Uygulama (Flutter, iOS ve Android) |
 | `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
