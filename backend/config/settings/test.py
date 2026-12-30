@@ -5,7 +5,8 @@ from pathlib import Path
 
 from .base import *  # noqa: F403
 
-LLM_PROVIDER = "fake"
+LLM_PROVIDER = LLM_MODEL = "fake"
+LLM_EFFORT = ""
 PARSER_PROVIDER = "fake"
 TTS_PROVIDER = "fake"
 

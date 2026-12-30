@@ -10,7 +10,12 @@ def llm_provider() -> LlmProvider:
         from .fake import FakeLlm
 
         return FakeLlm()
-    raise ProviderMisconfigured(f"LLM_PROVIDER={settings.LLM_PROVIDER} is not built yet.")
+    try:
+        from .anthropic_llm import AnthropicLlm
+    except ImportError as error:
+        raise ProviderMisconfigured("Only the image of the worker has the client of the Claude API.") from error
+
+    return AnthropicLlm()
 
 
 def tts_provider() -> TtsProvider:

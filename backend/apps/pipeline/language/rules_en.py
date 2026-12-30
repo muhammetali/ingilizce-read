@@ -22,5 +22,6 @@ RULES = Rules(
             *("July", "August", "September", "October", "November", "December"),
         }
     ),
+    spelling="Use American spelling.",
     parser_model="en_core_web_sm",
 )

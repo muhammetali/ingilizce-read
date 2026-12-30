@@ -43,6 +43,7 @@ def test_production_does_not_start_without_a_required_variable(name):
     [
         ({"PUBLISH_STORAGE": "s3"}, "PUBLISH_S3_ENDPOINT"),
         ({"LLM_PROVIDER": "anthropic"}, "LLM_MODEL"),
+        ({"LLM_PROVIDER": "anthropic", "LLM_MODEL": "m", "LLM_EFFORT": "low"}, "ANTHROPIC_API_KEY"),
         ({"TTS_PROVIDER": "azure"}, "AZURE_SPEECH_KEY"),
     ],
 )

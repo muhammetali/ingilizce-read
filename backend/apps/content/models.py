@@ -20,6 +20,11 @@ class Story(PublicModel):
     order = models.PositiveSmallIntegerField("sıra", validators=[MinValueValidator(1)], help_text="Ünite içinde.")
     title = models.CharField("başlık", max_length=80, help_text="Öğrenilen dilde.")
     brief = models.TextField("konu notu", blank=True, help_text="Hikâyede ne olacağı. Hikâye yazımına girdi olur.")
+    summary = models.TextField(
+        "özet",
+        blank=True,
+        help_text="Öğrenilen dilde bir cümle. Ünitenin sonraki hikâyelerini yazan modele verilir; okuyana görünmez.",
+    )
     target_lexemes = models.ManyToManyField(
         Lexeme,
         related_name="target_stories",

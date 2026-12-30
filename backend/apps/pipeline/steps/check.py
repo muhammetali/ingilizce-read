@@ -1,5 +1,6 @@
 """What the checks say about the written story. A story that does not pass goes on: its reviewer decides."""
 
+from collections.abc import Sequence
 from dataclasses import asdict
 
 from django.conf import settings
@@ -16,7 +17,17 @@ from .base import Context, Step
 
 def check_story(story: Story, parser: Parser) -> ValidationReport:
     """Look at the story as it is stored now and add a report."""
-    findings = check(subject_of(story, parser))
+    sentences = list(story.sentences.prefetch_related("tokens__lexeme__level"))
+    parsed = parser.parse([sentence.text for sentence in sentences], story.language.code)
+    findings = check(
+        subject_of(
+            story,
+            [
+                CheckedSentence(sentence.index, sentence.text, list(sentence.tokens.all()), pieces)
+                for sentence, pieces in zip(sentences, parsed, strict=True)
+            ],
+        )
+    )
     return ValidationReport.objects.create(
         story=story,
         passed=findings.passed,
@@ -25,17 +36,13 @@ def check_story(story: Story, parser: Parser) -> ValidationReport:
     )
 
 
-def subject_of(story: Story, parser: Parser) -> Subject:
+def subject_of(story: Story, sentences: Sequence[CheckedSentence]) -> Subject:
+    """Sentences, stored or not, with the rules that hold for the story."""
     language = story.language
-    sentences = list(story.sentences.prefetch_related("tokens__lexeme__level"))
-    parsed = parser.parse([sentence.text for sentence in sentences], language.code)
     return Subject(
         level=story.unit.level,
         language_code=language.code,
-        sentences=[
-            CheckedSentence(sentence.index, sentence.text, list(sentence.tokens.all()), pieces)
-            for sentence, pieces in zip(sentences, parsed, strict=True)
-        ],
+        sentences=sentences,
         targets=list(story.target_lexemes.all()),
         banned_terms=frozenset(language.banned_terms.filter(is_active=True).values_list("term", flat=True)),
         topics={topic.code: topic for topic in language.grammar_topics.select_related("intro_level")},

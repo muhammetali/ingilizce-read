@@ -1,6 +1,6 @@
 """What the production line asks of a provider, in words of its own."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import NamedTuple, Protocol
@@ -36,17 +36,50 @@ class ProviderMisconfigured(ProviderError):
 
 
 @dataclass(frozen=True)
-class LlmResult[T: BaseModel]:
-    parsed: T
+class LlmUsage:
+    """What a call to a language model said and cost, also when its answer is of no use."""
+
+    model: str = ""
+    """The model that really answered."""
+    text: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
     cache_read_tokens: int = 0
     stop_reason: str = ""
 
 
+@dataclass(frozen=True)
+class LlmResult[T: BaseModel]:
+    parsed: T
+    usage: LlmUsage = LlmUsage()
+
+
+class LlmRefused(ProviderRejected):
+    """The model does not answer this request, or not to its end."""
+
+    def __init__(self, message: str, usage: LlmUsage) -> None:
+        super().__init__(message)
+        self.usage = usage
+
+
+class LlmAnswerInvalid(ProviderError):
+    """The answer does not have the form that was asked for. The next one may."""
+
+    panel_text = "Modelin yanıtı istenen biçimde değil."
+
+    def __init__(self, message: str, usage: LlmUsage) -> None:
+        super().__init__(message)
+        self.usage = usage
+
+
 class LlmProvider(Protocol):
-    def generate[T: BaseModel](self, *, system: str, user: str, schema: type[T], purpose: str) -> LlmResult[T]:
-        """An answer in the form of `schema`. `purpose` is one of `LlmCall.Purpose`."""
+    def generate[T: BaseModel](
+        self, *, system: str, user: str, schema: type[T], purpose: str, beat: Callable[[], None] = lambda: None
+    ) -> LlmResult[T]:
+        """An answer in the form of `schema`. `purpose` is one of `LlmCall.Purpose`.
+
+        `beat` is called again and again while the answer comes in; what it raises ends the call.
+        """
         ...
 
 

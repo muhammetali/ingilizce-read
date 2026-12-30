@@ -24,6 +24,7 @@ from apps.pipeline.steps.speak import (
     speak_story,
 )
 from apps.pipeline.steps.write import _lexeme, write_story
+from apps.pipeline.tests.factories import make_calls
 
 pytestmark = pytest.mark.django_db
 SAMPLE = next(sample for sample in load_samples() if sample.story["title"] == "The Wrong Bus")
@@ -37,7 +38,7 @@ def story():
 
 @pytest.fixture
 def written(story):
-    write_story(story, FakeLlm(), FakeParser())
+    write_story(story, make_calls(FakeLlm()), FakeParser())
     return story
 
 

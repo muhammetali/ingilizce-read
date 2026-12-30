@@ -6,7 +6,7 @@ The stories come from `samples/`, written by hand; the voice hums one tone for e
 import json
 import math
 from array import array
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import cache
 
 from pydantic import BaseModel
@@ -17,7 +17,7 @@ from apps.pipeline.models import LlmCall
 from apps.pipeline.samples import Sample, load_samples
 from apps.pipeline.sound import to_wav
 
-from .base import EngineWord, LlmResult, ParsedToken, ProviderRejected, SynthesisResult
+from .base import EngineWord, LlmResult, LlmUsage, ParsedToken, ProviderRejected, SynthesisResult
 
 SAMPLE_RATE = 24_000
 WORD_MS = 240
@@ -28,12 +28,14 @@ _FADE_MS = 10
 
 
 class FakeLlm:
-    def generate[T: BaseModel](self, *, system: str, user: str, schema: type[T], purpose: str) -> LlmResult[T]:
+    def generate[T: BaseModel](
+        self, *, system: str, user: str, schema: type[T], purpose: str, beat: Callable[[], None] = lambda: None
+    ) -> LlmResult[T]:
         sample = _sample_in(user)
-        answers = {LlmCall.Purpose.STORY: sample.story, LlmCall.Purpose.ANNOTATION: sample.annotation}
-        if purpose not in answers:
-            raise ProviderRejected(f"The fake model has no answer for {purpose!r}.")
-        return LlmResult(schema.model_validate(answers[purpose]), stop_reason="end_turn")
+        # It has nothing better than its first answer when it is asked to repair.
+        answer = sample.annotation if purpose == LlmCall.Purpose.ANNOTATION else sample.story
+        usage = LlmUsage(model="fake", text=json.dumps(answer, ensure_ascii=False), stop_reason="end_turn")
+        return LlmResult(schema.model_validate(answer), usage)
 
 
 class FakeParser:

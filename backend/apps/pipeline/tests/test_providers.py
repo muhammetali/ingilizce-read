@@ -51,8 +51,14 @@ def test_the_fake_model_refuses_what_it_does_not_know():
     ask = llm_provider().generate
     with pytest.raises(ProviderRejected):
         ask(system="", user="A story about a dragon", schema=StoryDraft, purpose=LlmCall.Purpose.STORY)
-    with pytest.raises(ProviderRejected):
-        ask(system="", user=SAMPLES[0].brief, schema=StoryDraft, purpose=LlmCall.Purpose.REPAIR)
+
+
+def test_the_fake_model_has_nothing_better_when_it_is_asked_to_repair():
+    first, repaired = (
+        llm_provider().generate(system="", user=SAMPLES[0].brief, schema=StoryDraft, purpose=purpose).parsed
+        for purpose in (LlmCall.Purpose.STORY, LlmCall.Purpose.REPAIR)
+    )
+    assert first == repaired
 
 
 def test_the_fake_parser_knows_the_sentences_of_the_samples_only():
@@ -90,16 +96,21 @@ def test_a_text_without_words_cannot_be_spoken(voice):
 
 
 def test_a_provider_that_is_not_there_is_an_error(settings):
-    settings.LLM_PROVIDER = "anthropic"
     settings.TTS_PROVIDER = "azure"
-    for provider in (llm_provider, tts_provider):
-        with pytest.raises(ProviderMisconfigured):
-            provider()
+    with pytest.raises(ProviderMisconfigured):
+        tts_provider()
 
 
-def test_the_image_of_the_web_server_has_no_parser(settings, monkeypatch):
-    settings.PARSER_PROVIDER = "spacy"
-    monkeypatch.setitem(sys.modules, "spacy", None)
-    monkeypatch.delitem(sys.modules, "apps.pipeline.providers.spacy_parser", raising=False)
+@pytest.mark.parametrize(
+    ("setting", "name", "library", "module", "ask"),
+    [
+        ("PARSER_PROVIDER", "spacy", "spacy", "spacy_parser", parser),
+        ("LLM_PROVIDER", "anthropic", "anthropic", "anthropic_llm", llm_provider),
+    ],
+)
+def test_the_image_of_the_web_server_has_no_such_library(settings, monkeypatch, setting, name, library, module, ask):
+    setattr(settings, setting, name)
+    monkeypatch.setitem(sys.modules, library, None)
+    monkeypatch.delitem(sys.modules, f"apps.pipeline.providers.{module}", raising=False)
     with pytest.raises(ProviderMisconfigured, match="image of the worker"):
-        parser()
+        ask()

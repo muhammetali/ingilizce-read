@@ -16,6 +16,8 @@ class Rules:
     """What follows a quote that belongs to the same sentence: "Where is it?" Mia asks."""
     capital_words: frozenset[str]
     """Dictionary words that are written with a capital letter although they are no names."""
+    spelling: str
+    """What a writer of the language has to know, as a sentence for the prompt."""
     parser_model: str
     """The model that the parser loads for this language."""
 

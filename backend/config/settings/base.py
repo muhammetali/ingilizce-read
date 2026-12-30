@@ -91,8 +91,10 @@ CONTENT_PUBLIC_BASE_URL = env.required("CONTENT_PUBLIC_BASE_URL").rstrip("/")
 LLM_PROVIDER = env.choice("LLM_PROVIDER", {"anthropic", "fake"})
 if LLM_PROVIDER == "anthropic":
     LLM_MODEL = env.required("LLM_MODEL")
-    LLM_EFFORT = env.required("LLM_EFFORT")
+    LLM_EFFORT = env.choice("LLM_EFFORT", {"low", "medium", "high", "xhigh", "max"})
     ANTHROPIC_API_KEY = env.required("ANTHROPIC_API_KEY")
+else:
+    LLM_MODEL, LLM_EFFORT = LLM_PROVIDER, ""
 
 # Base forms, parts of speech and grammar. "fake" knows the sentences of the example stories only.
 PARSER_PROVIDER = env.choice("PARSER_PROVIDER", {"spacy", "fake"})
