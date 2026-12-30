@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/progress/active_time.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/widgets/story_not_open.dart';
+import 'package:litline/core/widgets/write_down.dart';
+import 'package:litline/features/quiz/application/level_advice.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/presentation/question_page.dart';
 import 'package:litline/features/quiz/presentation/result_page.dart';
@@ -39,7 +41,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         screen: ActiveScreen.quiz,
         storyId: widget.storyId,
         child: quiz.isOver
-            ? ResultPage(quiz: quiz, onClose: widget.onClose, onStory: widget.onStory)
+            ? ResultPage(
+                quiz: quiz,
+                onClose: widget.onClose,
+                onStory: widget.onStory,
+                onAdvice: (advice, {required isTaken}) => unawaited(_answerAdvice(advice, isTaken: isTaken)),
+              )
             : QuestionPage(
                 key: ValueKey(quiz.shown),
                 quiz: quiz,
@@ -56,6 +63,20 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Widget _notOpen(Object? error) =>
       StoryNotOpen(error: error, onRetry: () => ref.invalidate(quizProvider(widget.storyId)), onClose: widget.onClose);
+
+  Future<void> _answerAdvice(LevelAdvice advice, {required bool isTaken}) async {
+    final LevelAdvice(:from, :to) = advice;
+    final isWritten = await writeDown(
+      context,
+      ref,
+      isTaken
+          ? LevelChanged(from: from, to: to, reason: LevelChangeReason.suggested)
+          : LevelKept(level: from, offered: to),
+    );
+    if (!isWritten || !mounted) return;
+    if (isTaken) showAppToast(context, AppLocalizations.of(context).level_taken(to));
+    await _notifier.adviceAnswered(isTaken: isTaken);
+  }
 
   Future<void> _askToLeave() async {
     final texts = AppLocalizations.of(context);

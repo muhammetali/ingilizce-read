@@ -60,6 +60,7 @@ void main() {
       expect(stored.map((row) => row.read<String>('type')), [
         'onboarding_completed',
         'level_changed',
+        'level_kept',
         'daily_goal_changed',
         'story_opened',
         'sentence_finished',

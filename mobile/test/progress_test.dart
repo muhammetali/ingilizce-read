@@ -63,6 +63,7 @@ void main() {
     final events = <ProgressEvent>[
       const OnboardingCompleted(level: 'A1', dailyGoalMinutes: 10),
       const LevelChanged(from: 'A1', to: 'A2', reason: LevelChangeReason.suggested),
+      const LevelKept(level: 'A1', offered: 'A2'),
       const DailyGoalChanged(minutes: 15),
       const StoryOpened('s'),
       const SentenceFinished('s', sentence: 3, mode: ReadingMode.reread),

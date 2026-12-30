@@ -88,6 +88,7 @@ class ProgressProjector {
       // The current level and goal are read from the events themselves; the others are kept for what comes later.
       case OnboardingCompleted() ||
           LevelChanged() ||
+          LevelKept() ||
           DailyGoalChanged() ||
           TranslationRevealed() ||
           WordTapped(word: null) ||

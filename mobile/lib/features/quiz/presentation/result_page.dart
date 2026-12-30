@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:litline/features/quiz/application/level_advice.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
 import 'package:litline/features/quiz/presentation/explanation.dart';
@@ -7,10 +8,19 @@ import 'package:material_ui/material_ui.dart';
 
 /// How the quiz went, and where to go from here. There is nothing to win.
 class ResultPage extends StatelessWidget {
-  const ResultPage({super.key, required this.quiz, required this.onClose, required this.onStory});
+  const ResultPage({
+    super.key,
+    required this.quiz,
+    required this.onClose,
+    required this.onStory,
+    required this.onAdvice,
+  });
 
   final Quiz quiz;
   final VoidCallback onClose;
+
+  /// Called with whether the reader wants the other level.
+  final void Function(LevelAdvice advice, {required bool isTaken}) onAdvice;
   final void Function(String storyId) onStory;
 
   @override
@@ -41,6 +51,11 @@ class ResultPage extends StatelessWidget {
               ],
             ),
           ),
+        // Above what may be long, so that it is seen.
+        if (quiz.outcome?.advice case final advice?) ...[
+          const SizedBox(height: Space.s7),
+          _Advice(advice, onAnswer: ({required isTaken}) => onAdvice(advice, isTaken: isTaken)),
+        ],
         if (missed.isNotEmpty) ...[
           const SizedBox(height: Space.s7),
           _Title(texts.quiz_result_missed, style: AppText.sectionTitle),
@@ -62,6 +77,33 @@ class ResultPage extends StatelessWidget {
     WordQuestion(:final word) => word.word,
     ListeningQuestion() => texts.quiz_listening_question,
   };
+}
+
+/// Another level may suit the reader better. They decide.
+class _Advice extends StatelessWidget {
+  const _Advice(this.advice, {required this.onAnswer});
+
+  final LevelAdvice advice;
+  final void Function({required bool isTaken}) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final LevelAdvice(:to, :isHarder) = advice;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          isHarder ? texts.level_too_easy(to) : texts.level_too_hard(to),
+          style: AppText.body.copyWith(color: AppColors.of(context).ink),
+        ),
+        const SizedBox(height: Space.s3),
+        AppButton(label: texts.level_take(to), kind: AppButtonKind.secondary, onPressed: () => onAnswer(isTaken: true)),
+        const SizedBox(height: Space.s2),
+        AppButton(label: texts.level_keep, kind: AppButtonKind.text, onPressed: () => onAnswer(isTaken: false)),
+      ],
+    );
+  }
 }
 
 class _Title extends StatelessWidget {

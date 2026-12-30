@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/catalog_store.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/device/players.dart';
@@ -15,19 +16,23 @@ import 'package:litline/core/progress/new_words.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/story_round.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/quiz/application/level_advice.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
 import 'package:reader/reader.dart';
 
 /// What follows from a quiz.
 @immutable
 class QuizOutcome {
-  const QuizOutcome({required this.newWords, required this.nextStoryId});
+  const QuizOutcome({required this.newWords, required this.nextStoryId, this.advice});
 
   /// The words that the story has brought into the review.
   final List<String> newWords;
 
   /// Null after the last story of a level.
   final String? nextStoryId;
+
+  /// Null when the level suits the reader, and when they have answered it.
+  final LevelAdvice? advice;
 }
 
 /// A quiz while it is answered, and when it is over.
@@ -139,6 +144,7 @@ class QuizNotifier extends AsyncNotifier<Quiz> {
     final log = ref.read(eventLogProvider);
     final words = ref.read(newWordsProvider);
     final catalog = ref.read(catalogStoreProvider);
+    final adviser = ref.read(levelAdviserProvider);
     var outcome = const QuizOutcome(newWords: [], nextStoryId: null);
     try {
       await log.appendAll([
@@ -149,12 +155,30 @@ class QuizNotifier extends AsyncNotifier<Quiz> {
       outcome = QuizOutcome(
         newWords: await words.todayFrom(_storyId),
         nextStoryId: (await catalog.nextStory(quiz.opened.row))?.id,
+        advice: await adviser.advice(),
       );
     } on Object catch (error, stack) {
       // The reader still wants to know how it went.
       logError(error, stack);
     }
     if (ref.mounted) state = AsyncData(state.requireValue._having(outcome: outcome));
+  }
+
+  /// The answer to the advice has been written down. Whoever takes it goes on in the other level.
+  Future<void> adviceAnswered({required bool isTaken}) async {
+    final QuizOutcome(:advice, :newWords, :nextStoryId) = state.requireValue.outcome!;
+    if (advice == null) return;
+    var next = nextStoryId;
+    if (isTaken) {
+      final story = ref.read(catalogStoreProvider).firstUnread(course: ref.read(envProvider).course, level: advice.to);
+      next = (await story)?.id;
+    }
+    if (!ref.mounted) return;
+    state = AsyncData(
+      state.requireValue._having(
+        outcome: QuizOutcome(newWords: newWords, nextStoryId: next),
+      ),
+    );
   }
 }
 

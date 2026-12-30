@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/story_files.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/tables.dart' show StoryState;
 
 /// The catalog on this phone.
 class CatalogStore {
@@ -29,6 +30,19 @@ class CatalogStore {
     final AppDatabase(:stories) = _database;
     final level = await _inOrder(stories.course.equals(story.course) & stories.levelCode.equals(story.levelCode));
     return level.skipWhile((row) => row.id != story.id).skip(1).firstOrNull;
+  }
+
+  /// The first story of a level that has not been read to its end. Null when there is none left.
+  Future<StoryRow?> firstUnread({required String course, required String level}) async {
+    final AppDatabase(:stories, :storyProgress) = _database;
+    final isRead = existsQuery(
+      _database.select(storyProgress)
+        ..where((row) => row.storyId.equalsExp(stories.id) & row.state.equalsValue(StoryState.completed)),
+    );
+    return (await _inOrder(
+      stories.course.equals(course) & stories.levelCode.equals(level) & isRead.not(),
+      limit: 1,
+    )).firstOrNull;
   }
 
   Future<List<StoryRow>> _inOrder(Expression<bool> which, {int? limit}) async {

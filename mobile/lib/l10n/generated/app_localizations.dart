@@ -808,6 +808,36 @@ abstract class AppLocalizations {
   /// **'Tekrar listene eklendi'**
   String get quiz_result_words;
 
+  /// Advice after a quiz: a harder level
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu seviye sana kolay geliyor olabilir. {code} seviyesini denemek ister misin?'**
+  String level_too_easy(String code);
+
+  /// Advice after a quiz: an easier level
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu seviye biraz zor olabilir. {code} seviyesine dönmek ister misin?'**
+  String level_too_hard(String code);
+
+  /// Button below the advice
+  ///
+  /// In tr, this message translates to:
+  /// **'{code} seviyesine geç'**
+  String level_take(String code);
+
+  /// Button below the advice: no change
+  ///
+  /// In tr, this message translates to:
+  /// **'Burada kal'**
+  String get level_keep;
+
+  /// Short message after the level was changed
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviyen artık {code}.'**
+  String level_taken(String code);
+
   /// Button that opens the story after this one
   ///
   /// In tr, this message translates to:

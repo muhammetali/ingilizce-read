@@ -124,6 +124,7 @@ sealed class ProgressEvent {
           to: payload['to']! as String,
           reason: _coded(LevelChangeReason.values, payload['reason']),
         ),
+        EventType.levelKept => LevelKept(level: payload['level']! as String, offered: payload['offered']! as String),
         EventType.dailyGoalChanged => DailyGoalChanged(minutes: payload['minutes']! as int),
         EventType.storyOpened => StoryOpened(storyId!),
         EventType.sentenceFinished => SentenceFinished(
@@ -196,6 +197,19 @@ class LevelChanged extends ProgressEvent {
   EventType get type => EventType.levelChanged;
   @override
   Map<String, Object?> get payload => {'from': from, 'to': to, 'reason': reason.code};
+}
+
+/// Another level was recommended, and the reader did not want it.
+class LevelKept extends ProgressEvent {
+  const LevelKept({required this.level, required this.offered});
+
+  final String level;
+  final String offered;
+
+  @override
+  EventType get type => EventType.levelKept;
+  @override
+  Map<String, Object?> get payload => {'level': level, 'offered': offered};
 }
 
 class DailyGoalChanged extends ProgressEvent {

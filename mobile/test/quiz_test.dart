@@ -25,6 +25,7 @@ import 'package:reader/reader.dart';
 import 'support/app.dart';
 import 'support/device.dart';
 import 'support/fake_content.dart';
+import 'support/phone.dart';
 import 'support/quiz_story.dart';
 import 'support/screens.dart';
 
@@ -351,6 +352,74 @@ void main() {
       await tester.tap(find.text('Kütüphaneye dön'));
       await tester.pumpAndSettle();
       expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+  });
+
+  group('the advice about the level', () {
+    /// Reads three stories of A1 without looking anything up, and ends the quiz about the third.
+    Future<ProviderContainer> finishThree(WidgetTester tester, {Disk? disk}) async {
+      content.publish(content.levels({'A1': 4, 'A2': 2}));
+      final container = await openApp(tester, content, device: device, disk: disk);
+      for (final story in ['A2-1', 'A1-1', 'A1-2', 'A1-3']) {
+        await container.read(eventLogProvider).append(StoryCompleted(story, mode: ReadingMode.listen, seconds: 60));
+      }
+      final brought = container.read(storyOpenerProvider).bring('A1-3');
+      await tester.pumpAndSettle();
+      await brought;
+      unawaited(container.read(routerProvider).push(Paths.toQuiz('A1-3')));
+      await tester.pumpAndSettle();
+      await answerAll(tester);
+      return container;
+    }
+
+    const question = 'Bu seviye sana kolay geliyor olabilir. A2 seviyesini denemek ister misin?';
+
+    testWidgets('when it is taken, the next story is the first unread one of the other level', (tester) async {
+      final container = await finishThree(tester);
+      expect(find.text(question), findsOneWidget);
+      await tester.tap(find.text('A2 seviyesine geç'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Seviyen artık A2.'), findsOneWidget);
+      await pumpAFewTimes(tester);
+      expect(find.text(question), findsNothing);
+      expect(await written(container, EventType.levelChanged), [
+        {'from': 'A1', 'to': 'A2', 'reason': 'suggested'},
+      ]);
+      await tester.tap(find.text('Sıradaki hikâye'));
+      await tester.pumpAndSettle();
+      expect(content.asked.where((path) => path.contains('stories/A2-2/')), isNotEmpty);
+      expect(content.asked.where((path) => path.contains('stories/A1-4/')), isEmpty);
+    });
+
+    testWidgets('when it is not wanted, nothing changes and it is gone', (tester) async {
+      final container = await finishThree(tester);
+      await tester.tap(find.text('Burada kal'));
+      await tester.pumpAndSettle();
+      expect(find.text(question), findsNothing);
+      expect(await written(container, EventType.levelChanged), isEmpty);
+      expect(await written(container, EventType.levelKept), [
+        {'level': 'A1', 'offered': 'A2'},
+      ]);
+      await tester.tap(find.text('Sıradaki hikâye'));
+      await tester.pumpAndSettle();
+      expect(content.asked.where((path) => path.contains('stories/A1-4/')), isNotEmpty);
+    });
+
+    testWidgets('stays when the answer cannot be written down', (tester) async {
+      final disk = Disk();
+      final container = await finishThree(tester, disk: disk);
+      disk.full = true;
+      await tester.tap(find.text('A2 seviyesine geç'));
+      await pumpAFewTimes(tester);
+      expect(find.text(question), findsOneWidget);
+      expect(find.text('Seviyen artık A2.'), findsNothing);
+      expect(await written(container, EventType.levelChanged), isEmpty);
+    });
+
+    testOnPhones('is a good screen', (tester) async {
+      final container = await finishThree(tester);
+      await expectGoodScreen(tester, container, 'quiz_result_advice');
     });
   });
 

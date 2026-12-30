@@ -115,6 +115,7 @@ class Downloads extends Table {
 enum EventType implements Coded {
   onboardingCompleted('onboarding_completed'),
   levelChanged('level_changed'),
+  levelKept('level_kept'),
   dailyGoalChanged('daily_goal_changed'),
   storyOpened('story_opened'),
   sentenceFinished('sentence_finished'),

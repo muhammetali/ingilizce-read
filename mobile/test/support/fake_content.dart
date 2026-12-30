@@ -72,6 +72,29 @@ class FakeContent implements HttpClientAdapter {
     ((json['units']! as List<Object?>).single! as Json)['stories'] = [for (final story in all) story['id']];
   });
 
+  /// Puts stories up at several levels, from the easiest on, and gives back the catalog that names them: [counts] says
+  /// how many there are at each. They are called A1-1, A1-2 and so on.
+  Json levels(Map<String, int> counts) => catalog((json) {
+    final story = jsonEncode(storyOf(json));
+    final unit = (json['units']! as List<Object?>).single! as Json;
+    final level = (json['levels']! as List<Object?>).first! as Json;
+    List<String> names(String code) => [for (var number = 1; number <= counts[code]!; number++) '$code-$number'];
+    json['levels'] = [
+      for (final (index, code) in counts.keys.indexed) {...level, 'code': code, 'order': index + 1},
+    ];
+    json['units'] = [
+      for (final code in counts.keys)
+        if (names(code) case final stories when stories.isNotEmpty)
+          {...unit, 'id': 'unit-$code', 'level': code, 'order': 1, 'stories': stories},
+    ];
+    json['stories'] = [
+      for (final code in counts.keys)
+        for (final (index, name) in names(code).indexed)
+          _putStory(jsonDecode(story) as Json, name, name, null)
+            ..addAll({'unit': 'unit-$code', 'level': code, 'order': index + 1}),
+    ];
+  });
+
   Json _putStory(Json story, String id, String title, Map<String, Json>? layers) {
     String put(Object? file, List<int> bytes) {
       final reference = file! as Json;

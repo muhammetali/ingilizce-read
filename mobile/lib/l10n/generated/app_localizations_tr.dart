@@ -426,6 +426,29 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quiz_result_words => 'Tekrar listene eklendi';
 
   @override
+  String level_too_easy(String code) {
+    return 'Bu seviye sana kolay geliyor olabilir. $code seviyesini denemek ister misin?';
+  }
+
+  @override
+  String level_too_hard(String code) {
+    return 'Bu seviye biraz zor olabilir. $code seviyesine dönmek ister misin?';
+  }
+
+  @override
+  String level_take(String code) {
+    return '$code seviyesine geç';
+  }
+
+  @override
+  String get level_keep => 'Burada kal';
+
+  @override
+  String level_taken(String code) {
+    return 'Seviyen artık $code.';
+  }
+
+  @override
   String get next_story => 'Sıradaki hikâye';
 
   @override
