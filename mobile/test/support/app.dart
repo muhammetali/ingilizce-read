@@ -11,21 +11,26 @@ import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/device/players.dart';
+import 'package:litline/core/device/screen_light.dart';
 import 'package:litline/core/network/server.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 
+import 'device.dart';
 import 'fake_content.dart';
 import 'phone.dart';
 
 /// The app's providers with [content] as the server and an empty database in memory, or one made by [open]. The folder
-/// for the stories is [files], and [seed] is what travels inside the app: normally nothing.
+/// for the stories is [files], [seed] is what travels inside the app, normally nothing, and [device] plays the sounds.
 ProviderContainer appContainer(
   FakeContent content, {
   AppDatabase Function()? open,
   MemoryFiles? files,
   SeedBundle? seed,
+  FakeDevice? device,
 }) {
+  final phone = device ?? FakeDevice();
   // Every test has a database of its own.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final container = ProviderContainer(
@@ -41,6 +46,9 @@ ProviderContainer appContainer(
       dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
       contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
       seedBundleProvider.overrideWithValue(seed ?? SeedBundle()),
+      audioEngineProvider.overrideWithValue(phone.makeEngine),
+      clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
+      screenLightProvider.overrideWithValue(phone.light),
       appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
       databaseProvider.overrideWith((ref) {
         // Otherwise a closed stream leaves a timer behind, which a widget test takes for a mistake.
@@ -68,9 +76,10 @@ Future<ProviderContainer> openApp(
   FakeContent content, {
   MemoryFiles? files,
   SeedBundle? seed,
+  FakeDevice? device,
   bool newcomer = false,
 }) async {
-  final container = appContainer(content, files: files, seed: seed);
+  final container = appContainer(content, files: files, seed: seed, device: device);
   if (!newcomer) await welcome(container);
   await prepare(container);
   await tester.pumpWidget(appIn(container));

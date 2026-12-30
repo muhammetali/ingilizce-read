@@ -45,7 +45,7 @@ class LibraryStoryRow extends ConsumerWidget {
     if (story.sentencesRead case final read when read > 0) {
       final total = story.story.sentenceCount;
       return StoryStarted(
-        label: texts.library_story_position_label(read, total),
+        label: texts.story_position_label(read, total),
         position: texts.library_story_position(read, total),
       );
     }

@@ -5,6 +5,7 @@ export 'src/components/app_sheet.dart';
 export 'src/components/app_toast.dart';
 export 'src/components/choice_option.dart';
 export 'src/components/level_chip.dart';
+export 'src/components/marker_choice.dart';
 export 'src/components/marker_stroke.dart';
 export 'src/components/progress_line.dart';
 export 'src/components/segmented_choice.dart';

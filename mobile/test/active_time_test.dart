@@ -65,6 +65,16 @@ void main() {
     });
   });
 
+  meter('knows the time since its beginning, whatever was taken', (meter, wait) {
+    meter.sound(on: true);
+    wait(40);
+    meter.take();
+    wait(5);
+    expect(meter.total, const Duration(seconds: 45));
+    expect(meter.take(), 5);
+    expect(meter.total, const Duration(seconds: 45));
+  });
+
   group('a screen', () {
     late ProviderContainer container;
     late AppDatabase database;

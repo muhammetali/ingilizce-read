@@ -20,7 +20,7 @@ docker run --rm -v "$root:/repo:ro" -v litline-flutter:/work -e "UPDATE=${1:-}" 
     mkdir -p repo && cd repo
     rsync -a --delete --exclude .dart_tool --exclude build --exclude ios --exclude android --exclude failures \
       /repo/pubspec.yaml /repo/pubspec.lock /repo/analysis_options.yaml /repo/packages ./
-    for member in mobile spike/reader_app; do mkdir -p "$member"; cp "/repo/$member/pubspec.yaml" "$member/"; done
+    mkdir -p mobile && cp /repo/mobile/pubspec.yaml mobile/
     flutter pub get --enforce-lockfile >&2
     cd "$SHOWCASE"
     status=0

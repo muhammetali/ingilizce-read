@@ -28,15 +28,15 @@ class StoryDownloads extends Notifier<Map<String, double>> {
   }
 
   /// Ends when everything that the story needs to be read with [voice] is on the phone. Throws a [Failure] when that
-  /// is not possible; then nothing has changed.
-  Future<void> fetch(String storyId, StoryFiles files, String voice) async {
+  /// is not possible; then nothing has changed. What is on the phone already is not fetched again, unless [anew].
+  Future<void> fetch(String storyId, StoryFiles files, String voice, {bool anew = false}) async {
     for (var running = _running[storyId]; running != null; running = _running[storyId]) {
-      if (running.voice == voice) return running.done;
+      if (running.voice == voice && !anew) return running.done;
       // One after the other: both bring the text.
       await running.done.then((_) {}, onError: (_) {});
     }
     final cancelled = Completer<void>();
-    final done = _pool.withResource(() => _fetch(storyId, files, voice, cancelled));
+    final done = _pool.withResource(() => _fetch(storyId, files, voice, cancelled, anew: anew));
     _running[storyId] = (voice: voice, done: done, cancelled: cancelled);
     _show(storyId, 0);
     try {
@@ -51,7 +51,13 @@ class StoryDownloads extends Notifier<Map<String, double>> {
     if (_running[storyId] case final download?) _cancel(download.cancelled);
   }
 
-  Future<void> _fetch(String storyId, StoryFiles files, String voice, Completer<void> cancelled) async {
+  Future<void> _fetch(
+    String storyId,
+    StoryFiles files,
+    String voice,
+    Completer<void> cancelled, {
+    required bool anew,
+  }) async {
     if (cancelled.isCompleted) throw const CancelledFailure();
     final client = ref.read(contentClientProvider);
     final folder = ref.read(contentFilesProvider);
@@ -59,7 +65,7 @@ class StoryDownloads extends Notifier<Map<String, double>> {
     final there = await stored.of(storyId);
     final missing = [
       for (final needed in files.neededFor(voice))
-        if (there.ofVoice(needed.kind, needed.voice)?.sha256 != needed.file.sha256) needed,
+        if (anew || there.ofVoice(needed.kind, needed.voice)?.sha256 != needed.file.sha256) needed,
     ];
     final total = missing.fold(0, (sum, needed) => sum + needed.file.bytes);
     final received = List.filled(missing.length, 0);

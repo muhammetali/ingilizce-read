@@ -72,7 +72,7 @@ class CatalogStore {
                 code: voice.code,
                 sortOrder: index,
                 name: voice.name,
-                gender: voice.gender,
+                gender: voice.gender.toJson(),
                 accent: voice.accent,
                 isDefault: voice.isDefault,
               ),

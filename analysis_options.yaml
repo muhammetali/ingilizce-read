@@ -3,6 +3,8 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - packages/api_client/lib/src/generated/**
+    # What a stopped run of a test leaves behind.
+    - '**/build/**'
   language:
     strict-casts: true
     strict-inference: true

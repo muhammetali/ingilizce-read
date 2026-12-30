@@ -16,6 +16,7 @@ export 'models/catalog_pointer.dart';
 export 'models/catalog_story.dart';
 export 'models/catalog_unit.dart';
 export 'models/catalog_voice.dart';
+export 'models/catalog_voice_gender.dart';
 export 'models/course_entry.dart';
 export 'models/course_index.dart';
 export 'models/error_detail.dart';

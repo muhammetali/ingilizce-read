@@ -12,15 +12,28 @@ import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/device/players.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:reader/reader.dart';
+
+import '../test/support/device.dart';
 
 /// Runs on a phone or simulator that does not have the app yet, against the local server (`make up`, `make
-/// demo-content`): the app starts with its values, the welcome leads to the stories, the tabs work, its database opens and the published stories are listed.
+/// demo-content`): the app starts with its values, the welcome leads to the stories, the tabs work, its database opens,
+/// the published stories are listed, and one is read aloud by the real player, without a sound.
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
+      LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('the app starts', (tester) async {
-    final container = ProviderContainer(overrides: [envProvider.overrideWithValue(Env.ofThisBuild())]);
+    late JustAudioClipPlayer words;
+    final container = ProviderContainer(
+      overrides: [
+        envProvider.overrideWithValue(Env.ofThisBuild()),
+        audioEngineProvider.overrideWithValue(() => JustAudioEngine(volume: 0)),
+        clipPlayerProvider.overrideWithValue(() => words = JustAudioClipPlayer(volume: 0)),
+      ],
+    );
     addTearDown(container.dispose);
     final watch = Stopwatch()..start();
     await prepare(container);
@@ -54,5 +67,89 @@ void main() {
       expect(File(opened.audio.path).existsSync() && File(opened.words.path).existsSync(), isTrue);
     }
     expect(await container.read(contentFilesProvider).names(), hasLength(6 * stories.length));
+
+    await _read(tester, () => words);
+    final finished = await database.select(database.storyProgress).get();
+    expect(finished.where((story) => story.lastSentence != null), isNotEmpty);
+    await waitFor(tester, find.text('Devam et'));
   });
+}
+
+Future<void> waitFor(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(finder, findsWidgets);
+}
+
+/// Opens the first story and lets it be read, looks a word up, changes the voice and leaves.
+Future<void> _read(WidgetTester tester, JustAudioClipPlayer Function() words) async {
+  const moment = Duration(milliseconds: 600);
+  await tester.tap(find.byType(StoryRow).first);
+  await waitFor(tester, find.byType(ReaderView));
+  final controller = readerOf(tester);
+  for (var i = 0; i < 100 && controller.phase == ReaderPhase.loading; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(controller.phase, ReaderPhase.paused);
+
+  // The marker moves word by word, stops after the sentence and goes on.
+  await tester.tap(find.byTooltip('Oynat'));
+  final seen = await _follow(tester, const Duration(seconds: 7));
+  final places = [for (final ref in seen) ref.sentence * 100 + ref.token];
+  expect(places, orderedEquals([...places]..sort()), reason: 'the marker went backwards: $seen');
+  expect(seen.where((ref) => ref.sentence == 0).length, greaterThanOrEqualTo(4), reason: '$seen');
+  expect(seen.any((ref) => ref.sentence >= 1), isTrue, reason: '$seen');
+
+  // A word sounds from its own recording, twice in a row, and ends by itself.
+  await tester.tap(find.byTooltip('Duraklat'));
+  await tester.pump(moment);
+  await tester.tapAt(wordAt(tester, 1, 1));
+  await waitFor(tester, find.byType(WordBubble));
+  final clip = controller.story!.sentences[1].tokens[1].clip;
+  for (var time = 1; time <= 2; time++) {
+    final playing = Stopwatch()..start();
+    Duration? endedAfter;
+    final ending = words().ended.listen((_) => endedAfter ??= playing.elapsed);
+    await tester.tap(find.byTooltip('Kelimeyi dinle'));
+    await tester.pump(const Duration(seconds: 3));
+    await ending.cancel();
+    debugPrint('word clip $time of ${clip.to - clip.from} ended after $endedAfter');
+    expect(endedAfter, isNotNull, reason: 'time $time: the clip did not end by itself');
+    expect(endedAfter, greaterThan((clip.to - clip.from) * 0.9), reason: 'time $time: the clip was cut short');
+    expect(controller.phase, ReaderPhase.paused, reason: 'the story stays where it is');
+  }
+
+  // Another voice goes on with the same sentence.
+  await tester.tap(find.byTooltip('Oynat'));
+  await tester.pump(moment);
+  final sentence = controller.currentSentence;
+  final before = controller.story;
+  await tester.tap(find.byTooltip('Okuma ayarları'));
+  await waitFor(tester, find.text('Erkek'));
+  await tester.pump(moment);
+  await tester.tap(find.text('Erkek'));
+  for (var i = 0; i < 100 && identical(controller.story, before); i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(controller.story, isNot(same(before)));
+  expect(controller.currentSentence, greaterThanOrEqualTo(sentence));
+  final more = await _follow(tester, const Duration(seconds: 3));
+  expect(more.length, greaterThan(2), reason: 'the new voice does not move the marker');
+  await tester.tapAt(const Offset(200, 80));
+  await tester.pump(moment);
+  await tester.tap(find.byTooltip('Kapat'));
+  await tester.pumpAndSettle();
+}
+
+/// The words that the marker visits while the story plays for [time].
+Future<List<TokenRef>> _follow(WidgetTester tester, Duration time) async {
+  final seen = <TokenRef>[];
+  final watch = Stopwatch()..start();
+  while (watch.elapsed < time) {
+    await tester.pump(const Duration(milliseconds: 40));
+    final token = readerOf(tester).activeToken.value;
+    if (token != null && (seen.isEmpty || seen.last != token)) seen.add(token);
+  }
+  return seen;
 }

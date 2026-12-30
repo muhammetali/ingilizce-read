@@ -13,6 +13,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from apps.assessment.models import Question
+from apps.audio.models import Voice
 from apps.content.models import Chunk
 from apps.curriculum.models import PartOfSpeech
 
@@ -303,7 +304,7 @@ class CatalogVoice(Part):
     code: Text
     name: Text
     accent: Text
-    gender: Text
+    gender: Literal[*Voice.Gender.values]
     is_default: bool
 
 

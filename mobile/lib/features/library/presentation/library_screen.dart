@@ -7,6 +7,7 @@ import 'package:litline/core/progress/today.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/catalog_missing.dart';
 import 'package:litline/core/widgets/level_sheet.dart';
+import 'package:litline/core/widgets/story_failure_text.dart';
 import 'package:litline/features/library/application/library.dart';
 import 'package:litline/features/library/application/story_choice.dart';
 import 'package:litline/features/library/presentation/library_story_row.dart';
@@ -32,14 +33,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     } on Failure catch (failure) {
       if (!mounted) return;
       final texts = AppLocalizations.of(context);
-      final reason = switch (failure) {
-        CancelledFailure() => null,
-        OfflineFailure() => texts.library_download_offline,
-        StorageFailure() => texts.library_download_full,
-        UnsupportedSchemaFailure() => texts.catalog_update_app,
-        TimeoutFailure() || ServerFailure() || IntegrityFailure() => texts.library_download_failed,
-      };
-      if (reason != null) showAppToast(context, reason);
+      if (failure is! CancelledFailure) showAppToast(context, storyFailureText(texts, failure));
     }
   }
 

@@ -220,11 +220,11 @@ abstract class AppLocalizations {
   /// **'{done} / {total}'**
   String library_story_position(int done, int total);
 
-  /// The same, said to a screen reader
+  /// How much of a story is read, said to a screen reader
   ///
   /// In tr, this message translates to:
   /// **'{total} cümleden {done} tanesi okundu'**
-  String library_story_position_label(int done, int total);
+  String story_position_label(int done, int total);
 
   /// A story on its way to the phone, said to a screen reader
   ///
@@ -254,19 +254,19 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Hikâye indirilemedi. Yeniden dene.'**
-  String get library_download_failed;
+  String get story_failed;
 
   /// Shortly shown when there is no connection to fetch a story
   ///
   /// In tr, this message translates to:
   /// **'Bu hikâyeyi okumak için internete bağlan.'**
-  String get library_download_offline;
+  String get story_failed_offline;
 
   /// Shortly shown when the phone could not keep a story
   ///
   /// In tr, this message translates to:
   /// **'Hikâye indirilemedi. Telefonda yer aç.'**
-  String get library_download_full;
+  String get story_failed_full;
 
   /// In the sheet of a story that was left half way
   ///
@@ -358,17 +358,317 @@ abstract class AppLocalizations {
   /// **'İnternet bağlantını denetleyip yeniden dene.'**
   String get catalog_failed_body;
 
-  /// Button that looks for the catalog again
+  /// Button that tries again what has failed
   ///
   /// In tr, this message translates to:
   /// **'Yeniden dene'**
-  String get catalog_failed_action;
+  String get try_again;
 
   /// The database of the phone could not be read
   ///
   /// In tr, this message translates to:
   /// **'Uygulamayı kapatıp yeniden aç.'**
   String get catalog_unreadable_body;
+
+  /// Button that leaves the story
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get reader_close;
+
+  /// Said to a screen reader while a story is on its way
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâye açılıyor'**
+  String get reader_loading;
+
+  /// The story could not be opened at all
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâye açılamadı'**
+  String get reader_failed_title;
+
+  /// Shown above the play button to somebody who opens a story for the first time
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinlemek için oynat, anlamı için kelimeye dokun.'**
+  String get reader_hint;
+
+  /// Button of the reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki cümle'**
+  String get reader_previous;
+
+  /// Button of the reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Oynat'**
+  String get reader_play;
+
+  /// Button of the reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Duraklat'**
+  String get reader_pause;
+
+  /// Button of the reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonraki cümle'**
+  String get reader_next;
+
+  /// State of the translation button: under every sentence
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri açık'**
+  String get reader_translation_shown;
+
+  /// State of the translation button: under a sentence that is tapped
+  ///
+  /// In tr, this message translates to:
+  /// **'Dokununca'**
+  String get reader_translation_on_tap;
+
+  /// State of the translation button: nowhere
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri kapalı'**
+  String get reader_translation_hidden;
+
+  /// Button that scrolls back to the sentence that is read
+  ///
+  /// In tr, this message translates to:
+  /// **'Okunan yere dön'**
+  String get reader_back_to_reading;
+
+  /// What a long press on a sentence does, said by a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Cümleyi aç'**
+  String get reader_open_sentence;
+
+  /// Button beside the meaning of a word
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeyi dinle'**
+  String get reader_speak_word;
+
+  /// Plays one sentence
+  ///
+  /// In tr, this message translates to:
+  /// **'Cümleyi dinle'**
+  String get reader_listen_sentence;
+
+  /// Plays one sentence slowly
+  ///
+  /// In tr, this message translates to:
+  /// **'Yavaş dinle'**
+  String get reader_listen_slowly;
+
+  /// The story can be read but not heard
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses açılamadı'**
+  String get reader_audio_failed_title;
+
+  /// The story can be read but not heard
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeyi yeniden indirmeyi dene.'**
+  String get reader_audio_failed_body;
+
+  /// Button that fetches the story once more
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden indir'**
+  String get reader_audio_failed_action;
+
+  /// The dictionary form of a word and its kind, such as: get, fiil
+  ///
+  /// In tr, this message translates to:
+  /// **'{lemma}, {pos}'**
+  String word_dictionary_line(String lemma, String pos);
+
+  /// The kind of a word by its code in the published files; empty for one that this app does not know
+  ///
+  /// In tr, this message translates to:
+  /// **'{pos, select, ADJ{sıfat} ADP{edat} ADV{zarf} AUX{yardımcı fiil} CCONJ{bağlaç} DET{belirleyici} INTJ{ünlem} NOUN{isim} NUM{sayı} PART{ek sözcük} PRON{zamir} PROPN{özel ad} SCONJ{bağlaç} VERB{fiil} other{}}'**
+  String word_pos(String pos);
+
+  /// Button that opens the settings of reading, and their title
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuma ayarları'**
+  String get reading_settings;
+
+  /// Setting
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazı boyutu'**
+  String get reading_size;
+
+  /// The letter at both ends of the slider for the text size, drawn small and large
+  ///
+  /// In tr, this message translates to:
+  /// **'A'**
+  String get reading_size_letter;
+
+  /// The chosen size, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'{step} / {steps}'**
+  String reading_size_value(int step, int steps);
+
+  /// Setting
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses'**
+  String get reading_voice;
+
+  /// A voice
+  ///
+  /// In tr, this message translates to:
+  /// **'Kadın'**
+  String get reading_voice_female;
+
+  /// A voice
+  ///
+  /// In tr, this message translates to:
+  /// **'Erkek'**
+  String get reading_voice_male;
+
+  /// Under the voices while the chosen one is on its way
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ses indiriliyor.'**
+  String get reading_voice_loading;
+
+  /// Under the voices when the chosen one could not be fetched without a connection
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ses internet gelince inecek.'**
+  String get reading_voice_offline;
+
+  /// Under the voices when the chosen one could not be fetched for another reason
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ses indirilemedi.'**
+  String get reading_voice_failed;
+
+  /// Setting
+  ///
+  /// In tr, this message translates to:
+  /// **'Hız'**
+  String get reading_speed;
+
+  /// A speed
+  ///
+  /// In tr, this message translates to:
+  /// **'Yavaş'**
+  String get reading_speed_slow;
+
+  /// A speed
+  ///
+  /// In tr, this message translates to:
+  /// **'Sakin'**
+  String get reading_speed_calm;
+
+  /// A speed
+  ///
+  /// In tr, this message translates to:
+  /// **'Normal'**
+  String get reading_speed_normal;
+
+  /// Setting: how long the voice waits after a sentence
+  ///
+  /// In tr, this message translates to:
+  /// **'Cümle arası'**
+  String get reading_pause;
+
+  /// A pause between sentences
+  ///
+  /// In tr, this message translates to:
+  /// **'Yok'**
+  String get reading_pause_none;
+
+  /// A pause between sentences
+  ///
+  /// In tr, this message translates to:
+  /// **'1 sn'**
+  String get reading_pause_one;
+
+  /// A pause between sentences
+  ///
+  /// In tr, this message translates to:
+  /// **'2 sn'**
+  String get reading_pause_two;
+
+  /// A pause between sentences that ends with a touch
+  ///
+  /// In tr, this message translates to:
+  /// **'Dokununca'**
+  String get reading_pause_tap;
+
+  /// Setting: the paper
+  ///
+  /// In tr, this message translates to:
+  /// **'Tema'**
+  String get reading_theme;
+
+  /// A paper
+  ///
+  /// In tr, this message translates to:
+  /// **'Beyaz'**
+  String get reading_theme_white;
+
+  /// A paper
+  ///
+  /// In tr, this message translates to:
+  /// **'Saman'**
+  String get reading_theme_straw;
+
+  /// A paper
+  ///
+  /// In tr, this message translates to:
+  /// **'Gece'**
+  String get reading_theme_night;
+
+  /// Setting: the colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalem'**
+  String get reading_marker;
+
+  /// A colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Sarı'**
+  String get reading_marker_yellow;
+
+  /// A colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeşil'**
+  String get reading_marker_green;
+
+  /// A colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Pembe'**
+  String get reading_marker_pink;
+
+  /// A colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Turuncu'**
+  String get reading_marker_orange;
+
+  /// A colour of the marker
+  ///
+  /// In tr, this message translates to:
+  /// **'Mavi'**
+  String get reading_marker_blue;
 
   /// Tab and title of the word review
   ///

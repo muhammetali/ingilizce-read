@@ -47,7 +47,7 @@ void main() {
     )..orderBy([(voice) => OrderingTerm(expression: voice.sortOrder)])).get();
     expect(
       [for (final voice in voices) (voice.code, voice.gender, voice.isDefault)],
-      [for (final voice in expected.voices) (voice.code, voice.gender, voice.isDefault)],
+      [for (final voice in expected.voices) (voice.code, voice.gender.toJson(), voice.isDefault)],
     );
     final story = await database.select(database.stories).getSingle();
     final published = expected.stories.single;

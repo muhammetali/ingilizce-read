@@ -34,7 +34,7 @@ void main() {
   test('fetches a story that is not there and opens it with the standard voice', () async {
     await publish(content.stories(1));
     final opened = await opener.open('story-1');
-    expect((opened.voice, opened.wantedVoice), ('en-us-1', 'en-us-1'));
+    expect((opened.voice, opened.shortfall), ('en-us-1', null));
     expect(opened.story.title, 'The Wrong Bus');
     expect(utf8.decode(files.contents[opened.audio.path]!), 'en-us-1 reads story-1');
     expect(utf8.decode(files.contents[opened.words.path]!), 'en-us-1 says the words of story-1');
@@ -66,7 +66,8 @@ void main() {
     await opener.open('story-1');
     content.broken = DioExceptionType.connectionError;
     final opened = await opener.open('story-1', wantedVoice: 'en-us-2');
-    expect((opened.voice, opened.wantedVoice), ('en-us-1', 'en-us-2'));
+    expect(opened.voice, 'en-us-1');
+    expect(opened.shortfall, isA<OfflineFailure>());
   });
 
   test('without a network a corrected story opens as it was', () async {
@@ -91,6 +92,34 @@ void main() {
     await opener.open('story-1');
     files.contents.removeWhere((name, _) => name.startsWith('support'));
     expect((await opener.open('story-1')).story.title, 'The Wrong Bus');
+  });
+
+  test('a damaged file costs the phone nothing else when it cannot be fetched again', () async {
+    await publish(content.stories(1));
+    await opener.open('story-1');
+    await opener.open('story-1', wantedVoice: 'en-us-2');
+    files.contents.removeWhere((name, _) => name.startsWith('timings-en-us-1'));
+    content.broken = DioExceptionType.connectionError;
+    await expectLater(opener.open('story-1'), throwsA(isA<OfflineFailure>()));
+    expect((await opener.open('story-1', wantedVoice: 'en-us-2')).voice, 'en-us-2');
+  });
+
+  test('a story can be fetched anew, whatever is there', () async {
+    await publish(content.stories(1));
+    final before = await opener.open('story-1');
+    files.contents[before.audio.path] = utf8.encode('nothing that can be played');
+    content.asked.clear();
+    final opened = await opener.openAnew('story-1');
+    expect(utf8.decode(files.contents[opened.audio.path]!), 'en-us-1 reads story-1');
+    expect(content.asked, hasLength(6));
+  });
+
+  test('without a network a story that was to be fetched anew stays as it is', () async {
+    await publish(content.stories(1));
+    await opener.open('story-1');
+    content.broken = DioExceptionType.connectionError;
+    await expectLater(opener.openAnew('story-1'), throwsA(isA<OfflineFailure>()));
+    expect((await opener.open('story-1')).voice, 'en-us-1');
   });
 
   test('layers that were not made for each other are refused', () async {

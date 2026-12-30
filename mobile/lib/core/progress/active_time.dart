@@ -15,6 +15,7 @@ class ActiveTimeMeter {
   /// Not the time of day, which the reader or the network can put right in between.
   final _running = clock.stopwatch()..start();
   Duration _counted = Duration.zero;
+  Duration _total = Duration.zero;
   Duration _until = Duration.zero;
   Duration _lastSign = Duration.zero;
   bool _sound = false;
@@ -29,6 +30,12 @@ class ActiveTimeMeter {
     if (on == _sound) return;
     touch();
     _sound = on;
+  }
+
+  /// All of it since the beginning, whatever has been taken.
+  Duration get total {
+    _count();
+    return _total;
   }
 
   /// The whole seconds since the last time. What is left over stays for the next one.
@@ -47,16 +54,22 @@ class ActiveTimeMeter {
   void _count() {
     final now = _running.elapsed;
     final end = _sound || now < _lastSign + patience ? now : _lastSign + patience;
-    if (end > _until) _counted += end - _until;
+    if (end > _until) {
+      _counted += end - _until;
+      _total += end - _until;
+    }
     _until = now;
   }
 }
 
 /// Counts the time that [child] is used and writes it down when the screen goes or the app is left.
 class ActiveTimeScope extends ConsumerStatefulWidget {
-  const ActiveTimeScope({super.key, required this.screen, this.sound, required this.child});
+  const ActiveTimeScope({super.key, required this.screen, this.meter, this.sound, required this.child});
 
   final ActiveScreen screen;
+
+  /// For a screen that wants to know the time itself.
+  final ActiveTimeMeter? meter;
 
   /// Whether something is being played.
   final ValueListenable<bool>? sound;
@@ -67,7 +80,7 @@ class ActiveTimeScope extends ConsumerStatefulWidget {
 }
 
 class _ActiveTimeScopeState extends ConsumerState<ActiveTimeScope> {
-  final _meter = ActiveTimeMeter();
+  late final ActiveTimeMeter _meter = widget.meter ?? ActiveTimeMeter();
   late final EventLog _log;
   late final AppLifecycleListener _lifecycle;
 

@@ -10,4 +10,3 @@ workspace:
   - packages/design_system
   - packages/design_system/example
   - packages/reader
-  - spike/reader_app

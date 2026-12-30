@@ -1,3 +1,0 @@
-#include "Generated.xcconfig"
-// Signing team of this machine; the file is not in the repository.
-#include? "Team.xcconfig"

@@ -2,7 +2,7 @@
 # CI installs the version of .fvmrc by itself and sets these two.
 export FLUTTER ?= fvm flutter
 export DART ?= fvm dart
-DART_PACKAGES := mobile packages/api_client packages/design_system packages/design_system/example packages/reader spike/reader_app
+DART_PACKAGES := mobile packages/api_client packages/design_system packages/design_system/example packages/reader
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
 BACKUPS ?= $(HOME)/litline-backups
@@ -119,8 +119,8 @@ worker-test: database ## Tests that need the packages of the worker
 browser-test: database ## Tests of the review page in a real browser
 	$(COMPOSE) run --rm -T --build --quiet-build browser
 
-tools-test: env ## Tests of the scripts in tools/ and spike/
-	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools spike
+tools-test: env ## Tests of the scripts in tools/
+	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider -o pythonpath=tools tools
 
 panel-test: ## Tests of the script of the review page
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo node:26-alpine node --test backend/apps/review/tests/review.test.mjs
@@ -136,7 +136,8 @@ mobile-get:
 	$(FLUTTER) pub get --enforce-lockfile
 
 mobile-format: mobile-get
-	$(DART) format --output=none --set-exit-if-changed mobile packages spike/reader_app
+	find mobile packages \( -name build -o -name .dart_tool \) -prune -o -name '*.dart' -print0 | \
+	  xargs -0 $(DART) format --output=none --set-exit-if-changed
 
 mobile-analyze: mobile-get
 	$(FLUTTER) analyze --no-pub

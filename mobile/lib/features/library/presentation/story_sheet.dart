@@ -111,7 +111,7 @@ class _Words extends ConsumerWidget {
           Text(texts.catalog_failed_body, style: AppText.body.copyWith(color: colors.pencil)),
           const SizedBox(height: Space.s5),
           AppButton(
-            label: texts.catalog_failed_action,
+            label: texts.try_again,
             kind: AppButtonKind.secondary,
             onPressed: () => ref.invalidate(storyWordsProvider(storyId)),
           ),

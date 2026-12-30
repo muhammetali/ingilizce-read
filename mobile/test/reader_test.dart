@@ -1,0 +1,552 @@
+import 'dart:async';
+
+import 'package:api_client/api_client.dart';
+import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/app/paths.dart';
+import 'package:litline/app/router.dart';
+import 'package:litline/core/config/remote_config.dart';
+import 'package:litline/core/content/story_opener.dart';
+import 'package:litline/core/database/database.dart' hide StoryRow;
+import 'package:litline/core/database/tables.dart' show EventType, StoryState;
+import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/reader/presentation/reader_screen.dart';
+import 'package:litline/features/reader/presentation/reader_strings.dart';
+import 'package:litline/l10n/generated/app_localizations_tr.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:reader/reader.dart';
+
+import 'support/app.dart';
+import 'support/device.dart';
+import 'support/fake_content.dart';
+import 'support/phone.dart';
+import 'support/screens.dart';
+
+const hint = 'Dinlemek için oynat, anlamı için kelimeye dokun.';
+
+void main() {
+  late FakeContent content;
+  late FakeDevice device;
+  late MemoryFiles files;
+  setUp(() {
+    content = FakeContent();
+    device = FakeDevice();
+    files = MemoryFiles();
+  });
+
+  /// Opens the app and in it the first story, which has two sentences and lies on the phone unless [fetched] is false.
+  Future<ProviderContainer> openStory(
+    WidgetTester tester, {
+    List<ProgressEvent> before = const [],
+    bool fromStart = false,
+    bool fetched = true,
+  }) async {
+    content.publish(content.stories(2));
+    final container = await openApp(tester, content, device: device, files: files);
+    for (final event in before) {
+      await container.read(eventLogProvider).append(event);
+    }
+    if (fetched) {
+      final brought = container.read(storyOpenerProvider).bring('story-1');
+      await tester.pumpAndSettle();
+      await brought;
+    }
+    unawaited(container.read(routerProvider).push(Paths.toReader('story-1', fromStart: fromStart)));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Future<void> leave(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Kapat'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Everything of [type] that was written down.
+  Future<List<Json>> written(ProviderContainer container, EventType type) async {
+    final database = container.read(databaseProvider);
+    return [
+      for (final event in await database.select(database.events).get())
+        if (event.type == type) event.payload,
+    ];
+  }
+
+  /// Lets the sound reach [milliseconds].
+  Future<void> hear(WidgetTester tester, int milliseconds) async {
+    device.engine.at = Duration(milliseconds: milliseconds);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// Hears the whole story, without its pauses.
+  Future<void> hearAll(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Oynat'));
+    await tester.pump();
+    await hear(tester, 2100);
+    await tester.pump(const Duration(seconds: 1));
+    await hear(tester, 5200);
+  }
+
+  group('a story', () {
+    testWidgets('is there to be read, and its sound waits for the reader', (tester) async {
+      final container = await openStory(tester);
+      expect(find.text('The Wrong Bus'), findsOneWidget);
+      expect(find.text('Deniz otobüse biner.'), findsOneWidget);
+      expect(device.engine.playing, isFalse);
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-1'));
+      expect(device.words.loaded!.path, allOf(startsWith('words-en-us-1'), endsWith('.m4a')));
+      expect(await written(container, EventType.storyOpened), hasLength(1));
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(device.engine.playing, isTrue);
+      await leave(tester);
+    });
+
+    testWidgets('opens at the sentence where it was left', (tester) async {
+      await openStory(tester, before: const [SentenceFinished('story-1', sentence: 0, mode: ReadingMode.listen)]);
+      expect(readerOf(tester).currentSentence, 1);
+      expect(readerOf(tester).finishedSentences, 1);
+    });
+
+    testWidgets('begins anew when the reader wants it to', (tester) async {
+      await openStory(
+        tester,
+        before: const [SentenceFinished('story-1', sentence: 0, mode: ReadingMode.listen)],
+        fromStart: true,
+      );
+      expect((readerOf(tester).currentSentence, readerOf(tester).finishedSentences), (0, 0));
+    });
+
+    testWidgets('keeps the place after every sentence', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, 2100);
+      await leave(tester);
+      expect(await written(container, EventType.sentenceFinished), [
+        {'sentence': 0, 'mode': 'listen'},
+      ]);
+      await tester.tap(find.text('Devam et'));
+      await tester.tap(find.byType(StoryRow).first);
+      await tester.pumpAndSettle();
+      expect(readerOf(tester).currentSentence, 1);
+    });
+
+    testWidgets('is finished once with its last sentence, however often that is heard', (tester) async {
+      final container = await openStory(tester);
+      await hearAll(tester);
+      expect(readerOf(tester).phase, ReaderPhase.finished);
+      await tester.tap(find.byTooltip('Önceki cümle'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, 5200);
+      expect(readerOf(tester).phase, ReaderPhase.finished);
+      await tester.pumpAndSettle();
+      expect(await written(container, EventType.sentenceFinished), hasLength(3));
+      expect(await written(container, EventType.storyCompleted), [
+        {'mode': 'listen', 'seconds': 1},
+      ]);
+      final database = container.read(databaseProvider);
+      final progress = await database.select(database.storyProgress).getSingle();
+      expect((progress.state, progress.completedCount), (StoryState.completed, 1));
+    });
+
+    testWidgets('tells only a newcomer how it works', (tester) async {
+      final container = await openStory(tester);
+      expect(find.text(hint), findsOneWidget);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(find.text(hint), findsNothing);
+      await leave(tester);
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderView), findsOneWidget);
+      expect(find.text(hint), findsNothing);
+    });
+  });
+
+  group('while a story is open', () {
+    testWidgets('the screen stays lit, also from one story to the next', (tester) async {
+      final container = await openStory(tester);
+      expect(device.stayOn, [true]);
+      unawaited(container.read(routerProvider).pushReplacement(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect(readerOf(tester).story, isNotNull);
+      expect(device.engines, hasLength(2));
+      expect(device.stayOn, [true]);
+      await leave(tester);
+      expect(device.stayOn, [true, false]);
+    });
+
+    testWidgets('its time counts for the day', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump(const Duration(seconds: 50));
+      await leave(tester);
+      final [time] = await written(container, EventType.activeTime);
+      expect(time['screen'], 'reader');
+      expect(time['seconds'], inInclusiveRange(50, 53));
+    });
+
+    testWidgets('leaving it stops the sound and lets the players go', (tester) async {
+      await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await leave(tester);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect((device.engine.disposed, device.words.disposed), (true, true));
+    });
+
+    testWidgets('another app that wants to be heard stops the sound for good', (tester) async {
+      await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      device.engine.interrupt();
+      await tester.pump(const Duration(seconds: 5));
+      expect(device.engine.playing, isFalse);
+      expect(find.byTooltip('Oynat'), findsOneWidget);
+    });
+  });
+
+  group('a touch', () {
+    testWidgets('on a word stops the sound, shows what it means and puts it into the review', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await tester.tapAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      expect(device.engine.playing, isFalse);
+      expect(find.text('biner'), findsOneWidget);
+      expect(find.text('gets on: (taşıta) binmek'), findsOneWidget);
+      expect(find.text('get, fiil'), findsOneWidget);
+      expect(await written(container, EventType.wordTapped), [
+        {
+          'sentence': 0,
+          'token': 1,
+          'lexeme': 'get|VERB',
+          'context': {
+            'sentence_text': 'Deniz gets on the bus.',
+            'token_start': 6,
+            'token_end': 10,
+            'context_gloss': 'biner',
+            'lexeme_gloss': 'almak; ulaşmak',
+          },
+        },
+      ]);
+      final database = container.read(databaseProvider);
+      expect((await database.select(database.lexemeState).getSingle()).lexeme, 'get|VERB');
+      await tester.tap(find.byTooltip('Kelimeyi dinle'));
+      await tester.pump();
+      expect(device.words.sounding, isNotNull);
+    });
+
+    testWidgets('on a name shows it, but nobody has to learn it', (tester) async {
+      final container = await openStory(tester);
+      await tester.tapAt(wordAt(tester, 0, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Deniz, özel ad'), findsOneWidget);
+      expect(await written(container, EventType.wordTapped), [
+        {'sentence': 0, 'token': 0, 'lexeme': null},
+      ]);
+      final database = container.read(databaseProvider);
+      expect(await database.select(database.lexemeState).get(), isEmpty);
+    });
+
+    testWidgets('that lasts opens the sentence, whose words can be touched as well', (tester) async {
+      final container = await openStory(tester);
+      await tester.longPressAt(wordAt(tester, 1, 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Geniş zamanda he, she ve it ile fiil -s alır: says.'), findsOneWidget);
+      await tester.tap(find.text('Yavaş dinle'));
+      await tester.pump();
+      expect((device.engine.playing, device.engine.speed), (true, 0.75));
+      await tester.tapAt(wordAt(tester, 1, 4, last: true));
+      await tester.pumpAndSettle();
+      expect((await written(container, EventType.wordTapped)).single['lexeme'], 'bus|NOUN');
+    });
+
+    testWidgets('beside the words shows the translation when that waits for it', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.bySemanticsLabel('Çeviri açık'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deniz otobüse biner.'), findsNothing);
+      final besideTheWords = tester.getTopRight(find.byType(SentenceText).first) + const Offset(-4, 12);
+      for (final isShown in [true, false, true]) {
+        await tester.tapAt(besideTheWords);
+        await tester.pumpAndSettle();
+        expect(find.text('Deniz otobüse biner.'), isShown ? findsOneWidget : findsNothing);
+      }
+      expect(await written(container, EventType.translationRevealed), [
+        {'sentence': 0},
+      ]);
+    });
+  });
+
+  group('the settings', () {
+    Future<void> openSettings(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Okuma ayarları'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> choose(WidgetTester tester, String option) async {
+      await tester.ensureVisible(find.text(option));
+      await tester.tap(find.text(option));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('hold at once, and in the next story', (tester) async {
+      final container = await openStory(tester);
+      expect(device.engine.speed, ReadingSpeed.calm.rate, reason: 'the story is for beginners');
+      await openSettings(tester);
+      await choose(tester, 'Yavaş');
+      expect(device.engine.speed, ReadingSpeed.slow.rate);
+      await choose(tester, 'Yok');
+      expect(readerOf(tester).pauseMode, PauseMode.none);
+      await tester.tap(find.bySemanticsLabel('Pembe'));
+      await tester.pumpAndSettle();
+      ReaderView page() => tester.widget(find.byType(ReaderView));
+      expect(page().marker, MarkerColor.pink);
+      await tester.drag(find.byType(Slider), const Offset(300, 0));
+      await tester.pumpAndSettle();
+      expect(page().readingStep, AppText.readingSteps.length - 1);
+      await choose(tester, 'Gece');
+      expect(AppColors.of(tester.element(find.byType(ReaderView))), AppColors.night);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await leave(tester);
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect((device.engine.speed, readerOf(tester).pauseMode), (ReadingSpeed.slow.rate, PauseMode.none));
+      expect((page().marker, page().readingStep), (MarkerColor.pink, AppText.readingSteps.length - 1));
+    });
+
+    testWidgets('keep how the translation is shown', (tester) async {
+      final container = await openStory(tester);
+      for (final next in ['Çeviri açık', 'Dokununca']) {
+        await tester.tap(find.bySemanticsLabel(next));
+        await tester.pumpAndSettle();
+      }
+      expect(find.bySemanticsLabel('Çeviri kapalı'), findsOneWidget);
+      expect(container.read(preferencesProvider).translationFor('A1'), TranslationMode.hidden);
+    });
+
+    testWidgets('another voice goes on with the same sentence', (tester) async {
+      await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Sonraki cümle'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Okuma ayarları'));
+      await pumpAFewTimes(tester);
+      await tester.tap(find.text('Erkek'));
+      await pumpAFewTimes(tester);
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-2'));
+      expect(device.words.loaded!.path, allOf(startsWith('words-en-us-2'), endsWith('.m4a')));
+      expect((readerOf(tester).currentSentence, device.engine.playing), (1, true));
+      expect(find.text('Bu ses internet gelince inecek.'), findsNothing);
+    });
+
+    testWidgets('the story goes on with the old voice until the new one is there', (tester) async {
+      await openStory(tester);
+      await openSettings(tester);
+      final answer = Completer<void>();
+      content.hold = answer.future;
+      await tester.tap(find.text('Erkek'));
+      await pumpAFewTimes(tester);
+      expect(find.text('Bu ses indiriliyor.'), findsOneWidget);
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-1'));
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Bu ses indiriliyor.'), findsNothing);
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-2'));
+    });
+
+    testWidgets('of two quick wishes for a voice the last one counts', (tester) async {
+      await openStory(tester);
+      await openSettings(tester);
+      final answer = Completer<void>();
+      content.hold = answer.future;
+      await tester.tap(find.text('Erkek'));
+      await pumpAFewTimes(tester);
+      await tester.tap(find.text('Kadın'));
+      await pumpAFewTimes(tester);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-1'));
+    });
+
+    testWidgets('a voice that cannot be fetched is kept in mind, and the story stays with its own', (tester) async {
+      final container = await openStory(tester);
+      await openSettings(tester);
+      content.broken = DioExceptionType.connectionError;
+      await choose(tester, 'Erkek');
+      expect(find.text('Bu ses internet gelince inecek.'), findsOneWidget);
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-1'));
+      expect(container.read(preferencesProvider).voice, 'en-us-2');
+      content.broken = null;
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await leave(tester);
+      await tester.tap(find.byType(StoryRow).first);
+      await tester.pumpAndSettle();
+      expect(device.engine.loaded!.path, startsWith('audio-en-us-2'));
+    });
+  });
+
+  group('sound that cannot be opened', () {
+    Future<void> openSilentStory(WidgetTester tester) async {
+      await openStory(tester);
+      device.engine.failToLoad = true;
+      // The other voice is broken as well.
+      await tester.tap(find.byTooltip('Okuma ayarları'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erkek'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Ses açılamadı'), findsOneWidget);
+      expect(find.text('Deniz otobüse biner.'), findsOneWidget, reason: 'the text can still be read');
+      content.asked.clear();
+    }
+
+    testWidgets('is fetched once more, whatever lies on the phone', (tester) async {
+      await openSilentStory(tester);
+      device.engine.failToLoad = false;
+      await tester.tap(find.text('Yeniden indir'));
+      await tester.pumpAndSettle();
+      expect(content.asked, hasLength(6));
+      expect(find.text('Ses açılamadı'), findsNothing);
+      expect(readerOf(tester).phase, ReaderPhase.paused);
+    });
+
+    testWidgets('says why when that is not possible, and keeps the text', (tester) async {
+      await openSilentStory(tester);
+      content.broken = DioExceptionType.connectionError;
+      await tester.tap(find.text('Yeniden indir'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Bu hikâyeyi okumak için internete bağlan.'), findsOneWidget);
+      expect(find.text('Deniz otobüse biner.'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('a story that cannot be opened', () {
+    testWidgets('says why, and opens when the reader tries again', (tester) async {
+      content.broken = null;
+      final container = await openStory(tester, fetched: true);
+      await leave(tester);
+      content.broken = DioExceptionType.connectionError;
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Hikâye açılamadı'), findsOneWidget);
+      expect(find.text('Bu hikâyeyi okumak için internete bağlan.'), findsOneWidget);
+      content.broken = null;
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderView), findsOneWidget);
+      expect(await written(container, EventType.storyOpened), hasLength(2));
+    });
+
+    testWidgets('shows that it is on its way, and can be left meanwhile', (tester) async {
+      final answer = Completer<void>();
+      final container = await openStory(tester);
+      await leave(tester);
+      content.hold = answer.future;
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await pumpAFewTimes(tester);
+      expect(find.bySemanticsLabel('Hikâye açılıyor'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kapat'));
+      // The page needs a moment to slide away.
+      await pumpAFewTimes(tester);
+      await pumpAFewTimes(tester);
+      expect(find.byType(ReaderScreen), findsNothing);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(device.engines, hasLength(1), reason: 'nobody waits for the second story any more');
+    });
+
+    testWidgets('because the phone cannot read its database offers nothing that would not help', (tester) async {
+      final container = await openStory(tester);
+      await leave(tester);
+      final database = container.read(databaseProvider);
+      await database.customStatement('DROP TABLE story_progress');
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Uygulamayı kapatıp yeniden aç.'), findsWidgets);
+      expect(find.text('Yeniden dene'), findsNothing);
+    });
+  });
+
+  test('the marker runs ahead of the sound as the server says for this kind of phone', () {
+    const config = RemoteConfig(highlightLeadMsIos: 40, highlightLeadMsAndroid: 90);
+    for (final (platform, lead) in [(TargetPlatform.iOS, 40), (TargetPlatform.android, 90)]) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(config.highlightLead, Duration(milliseconds: lead));
+    }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  test('every kind of word has a name, and one that comes later does no harm', () {
+    final strings = readerStrings(AppLocalizationsTr());
+    for (final kind in BaseTokenPosValue.values) {
+      expect(strings.dictionaryLine('get', kind.value), matches(r'^get, \S'), reason: kind.value);
+    }
+    expect(strings.dictionaryLine('get', 'NEW'), 'get');
+  });
+
+  group('is a good screen', () {
+    testOnPhones('at the start and with a word', (tester) async {
+      final container = await openStory(tester);
+      await expectGoodScreen(tester, container, 'reader');
+      await tester.tapAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_word');
+    });
+
+    testOnPhones('while it is read, without translations', (tester) async {
+      final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.hidden);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, 1300);
+      await expectGoodScreen(tester, container, 'reader_playing');
+    });
+
+    testOnPhones('with its sheets', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.byTooltip('Okuma ayarları'));
+      await tester.pumpAndSettle();
+      content.broken = DioExceptionType.connectionError;
+      await tester.tap(find.text('Erkek'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_settings');
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await tester.longPressAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_sentence');
+    });
+
+    testOnPhones('when something is missing', (tester) async {
+      final container = await openStory(tester);
+      device.engine.failToLoad = true;
+      await container.read(preferencesStoreProvider).choose(Choice.voice, 'en-us-2');
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_silent');
+      await leave(tester);
+      content.broken = DioExceptionType.connectionError;
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_failed');
+    });
+  });
+}

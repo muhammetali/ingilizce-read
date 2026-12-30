@@ -88,7 +88,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String library_story_position_label(int done, int total) {
+  String story_position_label(int done, int total) {
     return '$total cümleden $done tanesi okundu';
   }
 
@@ -105,13 +105,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get library_story_options => 'Seçenekler';
 
   @override
-  String get library_download_failed => 'Hikâye indirilemedi. Yeniden dene.';
+  String get story_failed => 'Hikâye indirilemedi. Yeniden dene.';
 
   @override
-  String get library_download_offline => 'Bu hikâyeyi okumak için internete bağlan.';
+  String get story_failed_offline => 'Bu hikâyeyi okumak için internete bağlan.';
 
   @override
-  String get library_download_full => 'Hikâye indirilemedi. Telefonda yer aç.';
+  String get story_failed_full => 'Hikâye indirilemedi. Telefonda yer aç.';
 
   @override
   String get library_story_restart => 'Baştan başla';
@@ -163,10 +163,183 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalog_failed_body => 'İnternet bağlantını denetleyip yeniden dene.';
 
   @override
-  String get catalog_failed_action => 'Yeniden dene';
+  String get try_again => 'Yeniden dene';
 
   @override
   String get catalog_unreadable_body => 'Uygulamayı kapatıp yeniden aç.';
+
+  @override
+  String get reader_close => 'Kapat';
+
+  @override
+  String get reader_loading => 'Hikâye açılıyor';
+
+  @override
+  String get reader_failed_title => 'Hikâye açılamadı';
+
+  @override
+  String get reader_hint => 'Dinlemek için oynat, anlamı için kelimeye dokun.';
+
+  @override
+  String get reader_previous => 'Önceki cümle';
+
+  @override
+  String get reader_play => 'Oynat';
+
+  @override
+  String get reader_pause => 'Duraklat';
+
+  @override
+  String get reader_next => 'Sonraki cümle';
+
+  @override
+  String get reader_translation_shown => 'Çeviri açık';
+
+  @override
+  String get reader_translation_on_tap => 'Dokununca';
+
+  @override
+  String get reader_translation_hidden => 'Çeviri kapalı';
+
+  @override
+  String get reader_back_to_reading => 'Okunan yere dön';
+
+  @override
+  String get reader_open_sentence => 'Cümleyi aç';
+
+  @override
+  String get reader_speak_word => 'Kelimeyi dinle';
+
+  @override
+  String get reader_listen_sentence => 'Cümleyi dinle';
+
+  @override
+  String get reader_listen_slowly => 'Yavaş dinle';
+
+  @override
+  String get reader_audio_failed_title => 'Ses açılamadı';
+
+  @override
+  String get reader_audio_failed_body => 'Hikâyeyi yeniden indirmeyi dene.';
+
+  @override
+  String get reader_audio_failed_action => 'Yeniden indir';
+
+  @override
+  String word_dictionary_line(String lemma, String pos) {
+    return '$lemma, $pos';
+  }
+
+  @override
+  String word_pos(String pos) {
+    String _temp0 = intl.Intl.selectLogic(pos, {
+      'ADJ': 'sıfat',
+      'ADP': 'edat',
+      'ADV': 'zarf',
+      'AUX': 'yardımcı fiil',
+      'CCONJ': 'bağlaç',
+      'DET': 'belirleyici',
+      'INTJ': 'ünlem',
+      'NOUN': 'isim',
+      'NUM': 'sayı',
+      'PART': 'ek sözcük',
+      'PRON': 'zamir',
+      'PROPN': 'özel ad',
+      'SCONJ': 'bağlaç',
+      'VERB': 'fiil',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reading_settings => 'Okuma ayarları';
+
+  @override
+  String get reading_size => 'Yazı boyutu';
+
+  @override
+  String get reading_size_letter => 'A';
+
+  @override
+  String reading_size_value(int step, int steps) {
+    return '$step / $steps';
+  }
+
+  @override
+  String get reading_voice => 'Ses';
+
+  @override
+  String get reading_voice_female => 'Kadın';
+
+  @override
+  String get reading_voice_male => 'Erkek';
+
+  @override
+  String get reading_voice_loading => 'Bu ses indiriliyor.';
+
+  @override
+  String get reading_voice_offline => 'Bu ses internet gelince inecek.';
+
+  @override
+  String get reading_voice_failed => 'Bu ses indirilemedi.';
+
+  @override
+  String get reading_speed => 'Hız';
+
+  @override
+  String get reading_speed_slow => 'Yavaş';
+
+  @override
+  String get reading_speed_calm => 'Sakin';
+
+  @override
+  String get reading_speed_normal => 'Normal';
+
+  @override
+  String get reading_pause => 'Cümle arası';
+
+  @override
+  String get reading_pause_none => 'Yok';
+
+  @override
+  String get reading_pause_one => '1 sn';
+
+  @override
+  String get reading_pause_two => '2 sn';
+
+  @override
+  String get reading_pause_tap => 'Dokununca';
+
+  @override
+  String get reading_theme => 'Tema';
+
+  @override
+  String get reading_theme_white => 'Beyaz';
+
+  @override
+  String get reading_theme_straw => 'Saman';
+
+  @override
+  String get reading_theme_night => 'Gece';
+
+  @override
+  String get reading_marker => 'Kalem';
+
+  @override
+  String get reading_marker_yellow => 'Sarı';
+
+  @override
+  String get reading_marker_green => 'Yeşil';
+
+  @override
+  String get reading_marker_pink => 'Pembe';
+
+  @override
+  String get reading_marker_orange => 'Turuncu';
+
+  @override
+  String get reading_marker_blue => 'Mavi';
 
   @override
   String get review_title => 'Tekrar';

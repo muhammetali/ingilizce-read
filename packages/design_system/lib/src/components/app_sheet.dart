@@ -5,8 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// The bottom sheet used everywhere: raised paper, a grip, and a dimmed page. It lies over the tabs as well.
 Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
+  final screen = MediaQuery.sizeOf(Navigator.of(context, rootNavigator: true).context);
   return showModalBottomSheet<T>(
     context: context,
+    // A long sheet, too, can be left by touching the page behind it.
+    constraints: BoxConstraints(
+      maxWidth: Space.readingColumn,
+      maxHeight: screen.height - MediaQuery.paddingOf(context).top - Space.tapTarget,
+    ),
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,

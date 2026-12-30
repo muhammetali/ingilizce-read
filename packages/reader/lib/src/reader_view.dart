@@ -45,6 +45,8 @@ class ReaderView extends StatefulWidget {
   final VoidCallback onSettings;
   final VoidCallback onRetryAudio;
   final ValueChanged<TokenRef>? onWordTapped;
+
+  /// The first time that the reader opens the translation of a sentence.
   final ValueChanged<int>? onTranslationRevealed;
 
   /// A one-time line above the play button for a first-time reader.
@@ -64,6 +66,9 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   final _sentenceKeys = <int, GlobalKey>{};
   final _words = GlobalKey<WordLayerState>();
   final _revealed = <int>{};
+
+  /// The sentences whose translation the app has heard about.
+  final _reported = <int>{};
   ReaderStory? _story;
   final _followsReading = ValueNotifier(true);
   final _hintDismissed = ValueNotifier(false);
@@ -114,15 +119,20 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
 
   void _onController() {
     final playing = _controller.phase == ReaderPhase.playing;
+    // Once it plays the hint has done its work; without sound it would be wrong.
+    if (playing || _controller.phase == ReaderPhase.error) _hintDismissed.value = true;
     if (playing && !_ticker.isActive) {
       unawaited(_ticker.start());
-      _hintDismissed.value = true;
     } else if (!playing && _ticker.isActive) {
       _ticker.stop();
     }
     if (!identical(_story, _controller.story)) {
+      // Another voice reads the same text.
+      if (_story?.title != _controller.story?.title) {
+        _revealed.clear();
+        _reported.clear();
+      }
       _story = _controller.story;
-      _revealed.clear();
       _followLater();
     }
   }
@@ -198,7 +208,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
       setState(() {
         if (!_revealed.remove(index)) {
           _revealed.add(index);
-          widget.onTranslationRevealed?.call(index);
+          if (_reported.add(index)) widget.onTranslationRevealed?.call(index);
         }
       });
     } else {
@@ -246,25 +256,24 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           Expanded(
             child: Selected(
               listenable: _controller,
-              select: () => (_controller.story, _controller.phase == ReaderPhase.error),
-              builder: (context, page) {
-                final (story, failed) = page;
+              select: () => _controller.story,
+              builder: (context, story) {
                 if (story == null) return const SizedBox.shrink();
                 return WordLayer(
                   key: _words,
                   controller: _controller,
                   strings: widget.strings,
                   onWordTapped: widget.onWordTapped,
-                  builder: (context, words) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _page(context, story, words, failed: failed),
-                      _floating(colors),
-                    ],
-                  ),
+                  builder: (context, words) =>
+                      Stack(fit: StackFit.expand, children: [_page(context, story, words), _floating(colors)]),
                 );
               },
             ),
+          ),
+          Selected(
+            listenable: _controller,
+            select: () => _controller.phase == ReaderPhase.error,
+            builder: (context, failed) => failed ? _audioError(colors) : const SizedBox.shrink(),
           ),
           Selected(
             listenable: _controller,
@@ -332,10 +341,10 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
 
   Widget _topBar(int done, int total) {
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(Space.s2, Space.s1, Space.screen, Space.s1),
+      padding: const EdgeInsetsDirectional.only(end: Space.screen),
       child: Row(
         children: [
-          IconButton(onPressed: widget.onClose, tooltip: widget.strings.close, icon: const Icon(Icons.close_rounded)),
+          ReaderCloseButton(label: widget.strings.close, onPressed: widget.onClose),
           const SizedBox(width: Space.s2),
           Expanded(
             child: ProgressLine(
@@ -357,7 +366,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     ),
   );
 
-  Widget _page(BuildContext context, ReaderStory story, WordLayerState words, {required bool failed}) {
+  Widget _page(BuildContext context, ReaderStory story, WordLayerState words) {
     final colors = AppColors.of(context);
     final step = AppText.readingSteps[widget.readingStep];
     final height = MediaQuery.sizeOf(context).height;
@@ -365,6 +374,8 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
       onNotification: _onUserScroll,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
+        // A screen reader has the play button for it.
+        excludeFromSemantics: true,
         onTap: _onPageTap,
         // Short stories (A1, A2) are built whole so any sentence can be found.
         child: SingleChildScrollView(
@@ -376,20 +387,19 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    story.title,
-                    textScaler: TextScaler.noScaling,
-                    style: AppText.readerTitle.copyWith(color: colors.ink),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      story.title,
+                      textScaler: TextScaler.noScaling,
+                      style: AppText.readerTitle.copyWith(color: colors.ink),
+                    ),
                   ),
                   if (story.supportTitle != null)
                     Text(story.supportTitle!, style: AppText.body.copyWith(color: colors.pen)),
-                  if (failed) _audioError(colors),
                   for (final paragraph in story.paragraphs) ...[
-                    const SizedBox(height: Space.betweenParagraphs),
-                    for (final (position, index) in paragraph.indexed) ...[
-                      if (position > 0) const SizedBox(height: Space.betweenSentences),
-                      _sentence(story.sentences[index], step, colors, words),
-                    ],
+                    const SizedBox(height: Space.betweenParagraphs - Space.betweenSentences),
+                    for (final index in paragraph) _sentence(story.sentences[index], step, colors, words),
                   ],
                 ],
               ),
@@ -400,16 +410,28 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     );
   }
 
-  Widget _audioError(AppColors colors) => Padding(
-    padding: const EdgeInsets.only(top: Space.s6),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-        Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
-        const SizedBox(height: Space.s3),
-        AppButton(label: widget.strings.audioRetry, kind: AppButtonKind.secondary, onPressed: widget.onRetryAudio),
-      ],
+  /// Right above the controls, which can do nothing now, wherever the page is scrolled to.
+  Widget _audioError(AppColors colors) => Semantics(
+    container: true,
+    liveRegion: true,
+    explicitChildNodes: true,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.rule, width: 0)),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
+            Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
+            const SizedBox(height: Space.s3),
+            AppButton(label: widget.strings.audioRetry, kind: AppButtonKind.secondary, onPressed: widget.onRetryAudio),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -422,44 +444,49 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           TranslationMode.onTap => _revealed.contains(sentence.index),
           TranslationMode.hidden => false,
         };
-    return KeyedSubtree(
-      key: _sentenceKeys.putIfAbsent(sentence.index, GlobalKey.new),
-      child: Semantics(
-        container: true,
-        excludeSemantics: true,
-        label: showsTranslation ? '${sentence.text} $translation' : sentence.text,
+    // Half of the space between two sentences belongs to each of them, so that a single line can be hit as well.
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: showsTranslation ? '${sentence.text} $translation' : sentence.text,
+      onLongPress: () => _openSheet(sentence),
+      onLongPressHint: widget.strings.openSentence,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _onSentenceBlankTap(sentence.index),
         onLongPress: () => _openSheet(sentence),
-        child: AnimatedSize(
-          duration: Motion.of(context, Motion.standard),
-          curve: Motion.curve,
-          alignment: Alignment.topCenter,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Selected(
-                listenable: _controller.activeSentence,
-                select: () => _controller.activeSentence.value == sentence.index,
-                builder: (context, active) => SentenceText(
-                  sentence: sentence,
-                  style: AppText.english(
-                    step.englishSize,
-                    step.englishHeight,
-                    color: active ? colors.ink : colors.pencil,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: Space.tapTarget),
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsets.symmetric(vertical: Space.betweenSentences / 2),
+          child: AnimatedSize(
+            key: _sentenceKeys.putIfAbsent(sentence.index, GlobalKey.new),
+            duration: Motion.of(context, Motion.standard),
+            curve: Motion.curve,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Selected(
+                  listenable: _controller.activeSentence,
+                  select: () => _controller.activeSentence.value == sentence.index,
+                  builder: (context, active) => SentenceText(
+                    sentence: sentence,
+                    style: AppText.english(
+                      step.englishSize,
+                      step.englishHeight,
+                      color: active ? colors.ink : colors.pencil,
+                    ),
+                    markerColor: colors.markerFill(widget.marker),
+                    activeToken: _controller.activeToken,
+                    selection: words.selection,
+                    onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),
+                    onBlankTap: () => _onSentenceBlankTap(sentence.index),
+                    onLongPress: () => _openSheet(sentence),
                   ),
-                  markerColor: colors.markerFill(widget.marker),
-                  activeToken: _controller.activeToken,
-                  selection: words.selection,
-                  onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),
-                  onBlankTap: () => _onSentenceBlankTap(sentence.index),
-                  onLongPress: () => _openSheet(sentence),
                 ),
-              ),
-              if (showsTranslation)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => _onSentenceBlankTap(sentence.index),
-                  onLongPress: () => _openSheet(sentence),
-                  child: Padding(
+                if (showsTranslation)
+                  Padding(
                     padding: const EdgeInsets.only(top: Space.beforeTranslation),
                     child: Text(
                       translation,
@@ -467,11 +494,25 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                       style: AppText.ui(step.supportSize, step.supportHeight, color: colors.pen),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Leaves the story. It stands in the same place while the story is still on its way.
+class ReaderCloseButton extends StatelessWidget {
+  const ReaderCloseButton({super.key, required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: Space.s2, top: Space.s1, bottom: Space.s1),
+    child: IconButton(onPressed: onPressed, tooltip: label, icon: const Icon(Icons.close_rounded)),
+  );
 }

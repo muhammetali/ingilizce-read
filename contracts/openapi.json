@@ -601,7 +601,10 @@
             "type": "string"
           },
           "gender": {
-            "minLength": 1,
+            "enum": [
+              "female",
+              "male"
+            ],
             "title": "Gender",
             "type": "string"
           },

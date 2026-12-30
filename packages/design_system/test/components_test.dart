@@ -170,6 +170,65 @@ void main() {
     });
   });
 
+  group('SegmentedChoice', () {
+    const pauses = [(0, 'Yok'), (1, '1 sn'), (2, '2 sn'), (3, 'Dokununca')];
+
+    Future<List<int>> show(WidgetTester tester, {required double width}) async {
+      final chosen = <int>[];
+      await tester.pumpWidget(
+        page(
+          SizedBox(
+            width: width,
+            child: SegmentedChoice(options: pauses, value: 1, onChanged: chosen.add),
+          ),
+        ),
+      );
+      return chosen;
+    }
+
+    double top(WidgetTester tester, String text) => tester.getCenter(find.text(text)).dy;
+
+    testWidgets('stands in one row where there is room', (tester) async {
+      final chosen = await show(tester, width: 600);
+      expect({for (final (_, text) in pauses) top(tester, text)}, hasLength(1));
+      await tester.tap(find.text('2 sn'));
+      expect(chosen, [2]);
+    });
+
+    testWidgets('takes a second row before it breaks a word', (tester) async {
+      final chosen = await show(tester, width: 300);
+      expect(top(tester, 'Yok'), top(tester, '1 sn'));
+      expect(top(tester, '2 sn'), top(tester, 'Dokununca'));
+      expect(top(tester, '2 sn'), greaterThan(top(tester, 'Yok')));
+      await tester.tap(find.text('Dokununca'));
+      expect(chosen, [3]);
+    });
+
+    testWidgets('is easy to hit and says which one is chosen', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(tester, width: 600);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      expect(tester.getSemantics(find.text('1 sn')).flagsCollection.isSelected, Tristate.isTrue);
+      expect(tester.getSemantics(find.text('Yok')).flagsCollection.isSelected, Tristate.isFalse);
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('MarkerChoice names its colours, shows the chosen one and hands over another', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final chosen = <MarkerColor>[];
+    await tester.pumpWidget(
+      page(MarkerChoice(value: MarkerColor.pink, nameOf: (marker) => marker.name, onChanged: chosen.add)),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expect(tester.getSemantics(find.bySemanticsLabel('pink')).flagsCollection.isSelected, Tristate.isTrue);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget, reason: 'not only the colour of the ring');
+    await tester.tap(find.bySemanticsLabel('blue'));
+    expect(chosen, [MarkerColor.blue]);
+    semantics.dispose();
+  });
+
   testWidgets('StepLine fills the steps so far and says the step', (tester) async {
     await tester.pumpWidget(page(const StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')));
     expect([for (final part in tester.widgetList<ProgressLine>(find.byType(ProgressLine))) part.value], [1, 1, 0]);
@@ -386,6 +445,13 @@ void main() {
     testWidgets('keeps its content above the keyboard', (tester) async {
       await open(tester, const Text('en alttaki satır'), keyboard: 300);
       expect(tester.getBottomLeft(find.text('en alttaki satır')).dy, lessThanOrEqualTo(500));
+    });
+
+    testWidgets('leaves room above it to touch, however long it is', (tester) async {
+      await open(tester, Column(children: [for (var i = 0; i < 60; i++) Text('satır $i')]));
+      await tester.tapAt(const Offset(200, Space.tapTarget / 2));
+      await tester.pumpAndSettle();
+      expect(find.text('satır 0'), findsNothing);
     });
 
     testWidgets('is pulled down by its grip, also when its content is long', (tester) async {

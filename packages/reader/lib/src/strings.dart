@@ -15,6 +15,7 @@ class ReaderStrings {
     required this.translationHidden,
     required this.speakWord,
     required this.backToReading,
+    required this.openSentence,
     required this.listenSentence,
     required this.listenSlowly,
     required this.audioErrorTitle,
@@ -31,6 +32,9 @@ class ReaderStrings {
   final String translationHidden;
   final String speakWord;
   final String backToReading;
+
+  /// What a long press on a sentence does, for a screen reader.
+  final String openSentence;
   final String listenSentence;
   final String listenSlowly;
   final String audioErrorTitle;

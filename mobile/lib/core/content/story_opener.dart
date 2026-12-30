@@ -21,7 +21,7 @@ class OpenStory {
     required this.pack,
     required this.story,
     required this.voice,
-    required this.wantedVoice,
+    required this.shortfall,
     required this.audio,
     required this.words,
   });
@@ -30,9 +30,11 @@ class OpenStory {
   final StoryPack pack;
   final ReaderStory story;
 
-  /// The voice it is read with. Not the one that was wanted when that one could not be fetched.
+  /// The voice it is read with.
   final String voice;
-  final String wantedVoice;
+
+  /// Why that is not the voice that was wanted; null when it is.
+  final Failure? shortfall;
   final AudioLocation audio;
   final AudioLocation words;
 }
@@ -47,13 +49,25 @@ class StoryOpener {
   /// story opens as well as the phone can: in an earlier version, or with the voice it has.
   Future<OpenStory> open(String storyId, {String? wantedVoice}) async {
     final (row, wanted) = await _find(storyId, wantedVoice);
+    final (voice, shortfall) = await _bring(row, wanted);
     try {
-      return await _read(row, wanted, await _bring(row, wanted));
+      return await _read(row, voice, shortfall);
     } on IntegrityFailure {
-      // What lies on the phone is damaged. Once more, all of it.
-      await _ref.read(storedStoriesProvider).remove(storyId);
-      return _read(row, wanted, await _bring(row, wanted));
+      // What lies on the phone is damaged.
+      return _fetchAnew(row, wanted);
     }
+  }
+
+  /// Fetches every file of the story again, whatever lies on the phone, and opens it. Throws a [Failure]; then the
+  /// phone still has what it had.
+  Future<OpenStory> openAnew(String storyId, {String? wantedVoice}) async {
+    final (row, wanted) = await _find(storyId, wantedVoice);
+    return _fetchAnew(row, wanted);
+  }
+
+  Future<OpenStory> _fetchAnew(StoryRow row, String wanted) async {
+    await _ref.read(storyDownloadsProvider.notifier).fetch(row.id, row.files, wanted, anew: true);
+    return _read(row, wanted, null);
   }
 
   /// Sees to it that the story can be opened without waiting for the network. Throws a [Failure] like [open].
@@ -70,23 +84,23 @@ class StoryOpener {
     return (row, row.files.voiceFor(wanted: wantedVoice, standard: standard));
   }
 
-  /// Sees to the files and says with which voice the story can be read.
-  Future<String> _bring(StoryRow row, String wanted) async {
+  /// Sees to the files and says with which voice the story can be read, and why not with the wanted one.
+  Future<(String voice, Failure? shortfall)> _bring(StoryRow row, String wanted) async {
     final stored = _ref.read(storedStoriesProvider);
-    if ((await stored.of(row.id)).has(row.files, wanted)) return wanted;
+    if ((await stored.of(row.id)).has(row.files, wanted)) return (wanted, null);
     try {
       await _ref.read(storyDownloadsProvider.notifier).fetch(row.id, row.files, wanted);
-      return wanted;
+      return (wanted, null);
     } on CancelledFailure {
       rethrow;
-    } on Failure {
+    } on Failure catch (failure) {
       final voices = (await stored.of(row.id)).voices;
       if (voices.isEmpty) rethrow;
-      return voices.contains(wanted) ? wanted : voices.first;
+      return voices.contains(wanted) ? (wanted, null) : (voices.first, failure);
     }
   }
 
-  Future<OpenStory> _read(StoryRow row, String wanted, String voice) async {
+  Future<OpenStory> _read(StoryRow row, String voice, Failure? shortfall) async {
     final files = _ref.read(contentFilesProvider);
     final stored = await _ref.read(storedStoriesProvider).of(row.id);
     String ofVoice(DownloadKind kind) => stored.ofVoice(kind, voice)!.name;
@@ -107,7 +121,7 @@ class StoryOpener {
       pack: pack,
       story: readerStory(pack),
       voice: voice,
-      wantedVoice: wanted,
+      shortfall: shortfall,
       audio: FileAudio(await files.pathOf(ofVoice(DownloadKind.audio))),
       words: FileAudio(await files.pathOf(ofVoice(DownloadKind.wordsAudio))),
     );

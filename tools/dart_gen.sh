@@ -30,8 +30,6 @@ copy=$root/.dart_tool/gen_check
 mkdir -p "$copy"
 rsync -a --delete --exclude .dart_tool --exclude build --exclude ios --exclude android --exclude assets \
   "$root/pubspec.yaml" "$root/pubspec.lock" "$root/analysis_options.yaml" "$root/mobile" "$root/packages" "$copy/"
-mkdir -p "$copy/spike/reader_app"
-cp "$root/spike/reader_app/pubspec.yaml" "$copy/spike/reader_app/"
 cd "$copy/mobile"
 $FLUTTER pub get --offline --enforce-lockfile >/dev/null
 generate "$copy/dart_gen.log"

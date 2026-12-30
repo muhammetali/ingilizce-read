@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
@@ -35,6 +36,12 @@ class RemoteConfigStore {
           fetchedAt: clock.now(),
         ),
       );
+}
+
+extension HighlightLead on RemoteConfig {
+  /// How far the marker runs ahead of the sound on this kind of phone.
+  Duration get highlightLead =>
+      Duration(milliseconds: defaultTargetPlatform == TargetPlatform.iOS ? highlightLeadMsIos : highlightLeadMsAndroid);
 }
 
 final remoteConfigStoreProvider = Provider<RemoteConfigStore>((ref) => RemoteConfigStore(ref.watch(databaseProvider)));

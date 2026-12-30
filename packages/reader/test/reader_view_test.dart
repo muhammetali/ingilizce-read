@@ -22,6 +22,7 @@ const strings = ReaderStrings(
   translationHidden: 'Çeviri kapalı',
   speakWord: 'Kelimeyi dinle',
   backToReading: 'Okunan yere dön',
+  openSentence: 'Cümleyi aç',
   listenSentence: 'Cümleyi dinle',
   listenSlowly: 'Yavaş dinle',
   audioErrorTitle: 'Ses açılamadı',
@@ -212,6 +213,36 @@ void main() {
     await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(40, 0));
     await tester.pumpAndSettle();
     expect(find.text('çeviri 1'), findsNothing);
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(40, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('çeviri 1'), findsOneWidget);
+    expect(revealed, [1], reason: 'only the first time counts');
+  });
+
+  testWidgets('another voice leaves the opened translations open', (tester) async {
+    await pumpReader(tester, translation: TranslationMode.onTap);
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(40, 0));
+    await tester.pumpAndSettle();
+    await controller.load(sampleStory(), const AssetAudio('other.m4a'), words: const AssetAudio('words.m4a'));
+    await tester.pumpAndSettle();
+    expect(find.text('çeviri 1'), findsOneWidget);
+  });
+
+  testWidgets('every sentence is easy to hit and says what a long press does', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester, translation: TranslationMode.hidden);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expect(tester.getSemantics(find.bySemanticsLabel('Dogs run.')), isSemantics(onLongPressHint: 'Cümleyi aç'));
+    // Between two sentences there is no gap that belongs to neither.
+    final sentences = [
+      for (final text in ['Birds sing.', 'Dogs run.']) tester.getSemantics(find.bySemanticsLabel(text)),
+    ];
+    final [first, second] = [
+      for (final node in sentences) MatrixUtils.transformRect(node.transform ?? Matrix4.identity(), node.rect),
+    ];
+    expect(first.bottom, second.top);
+    semantics.dispose();
   });
 
   testWidgets('a long press opens the sentence sheet', (tester) async {
@@ -305,6 +336,24 @@ void main() {
     await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
     await tester.pumpAndSettle();
     expect(find.text('anlam Dogs'), findsOneWidget);
+  });
+
+  testWidgets('a voice that cannot be opened is said wherever the reader is in the story', (tester) async {
+    tester.view.physicalSize = const Size(400, 500) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await pumpReader(tester, hint: 'İpucu');
+    engine.failToLoad = true;
+    await controller.load(
+      sampleStory(),
+      const AssetAudio('other.m4a'),
+      words: const AssetAudio('words.m4a'),
+      startSentence: 2,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ses açılamadı').hitTestable(), findsOneWidget);
+    expect(find.text('Yeniden indir').hitTestable(), findsOneWidget);
+    expect(find.text('Cats sleep.', findRichText: true).hitTestable(), findsOneWidget);
+    expect(find.text('İpucu'), findsNothing, reason: 'there is nothing to play');
   });
 
   testWidgets('the first-time hint goes away once the story plays', (tester) async {

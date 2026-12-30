@@ -45,6 +45,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ReaderScreen(
           storyId: state.pathParameters[Paths.storyId]!,
           fromStart: state.uri.queryParameters.containsKey(Paths.fromStart),
+          onClose: () => context.canPop() ? context.pop() : context.go(Paths.library),
         ),
       ),
       // Every tab keeps its own place while another one is open.

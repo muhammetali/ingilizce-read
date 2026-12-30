@@ -15,7 +15,6 @@ Uygulama geliştirme aşamasındadır.
 | `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
-| `spike` | Deneme uygulaması ve telefonda akıcılık ölçümü |
 | `tools` | Üretim ve denetim betikleri |
 
 ## Yerelde çalıştırma
@@ -35,6 +34,25 @@ make check   # bütün denetimler ve testler
 Panel `http://localhost:8080/admin/` adresindedir. `make setup` yerel parolaları kendisi üretip `.env` dosyasına yazar; bu dosya depoya girmez.
 
 Uygulamanın bağlandığı adresler `mobile/env/dev.json` dosyasındadır; ilk `make mobile-run` bunu örnekten oluşturur. Gerçek bir iPhone için imza takımı `mobile/ios/Flutter/Team.xcconfig` dosyasına yazılır (`DEVELOPMENT_TEAM = ...`). İki dosya da depoya girmez.
+
+## Akıcılık ölçümü
+
+Kare süreleri, telefon bağlı ve kilidi açıkken, bilgisayarda (Docker dışında) ölçülür:
+
+```sh
+python3 tools/measure_frames.py android <adb seri no>
+python3 tools/measure_frames.py iphone <udid>
+```
+
+Ölçüm sessizdir ve sunucu istemez. Sonuç ne olursa olsun normal uygulama telefona geri kurulur.
+
+## Logo ve simgeler
+
+Çizimler `packages/design_system/brand/` altındadır. Simgeler, açılış ekranı ve uygulama içi yazı onlardan üretilir; elle düzenlenmez:
+
+```sh
+tools/brand/make.sh mobile
+```
 
 ## Üçüncü taraf malzeme
 

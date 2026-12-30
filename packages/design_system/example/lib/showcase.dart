@@ -134,7 +134,16 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
     ]),
     _Part('SegmentedChoice', [
       SegmentedChoice(options: const [(0, 'Yavaş'), (1, 'Normal'), (2, 'Hızlı')], value: 1, onChanged: (_) {}),
+      SizedBox(
+        width: 240,
+        child: SegmentedChoice(
+          options: const [(0, 'Yok'), (1, '1 sn'), (2, '2 sn'), (3, 'Dokununca')],
+          value: 3,
+          onChanged: (_) {},
+        ),
+      ),
     ]),
+    _Part('MarkerChoice', [MarkerChoice(value: MarkerColor.green, nameOf: (marker) => marker.name, onChanged: (_) {})]),
     _Part('StateMessage', [
       StateMessage(
         title: 'Hikâyeler yüklenemedi',

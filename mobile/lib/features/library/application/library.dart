@@ -7,6 +7,7 @@ import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/query_provider.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/progress/story_places.dart';
 
 /// What the library shows: one level, and the story to go on with.
 @immutable
@@ -47,10 +48,7 @@ class LibraryStory {
   bool get isRead => progress?.state == StoryState.completed;
 
   /// How many sentences have been read of a story that is not finished.
-  int get sentencesRead => switch (progress?.lastSentence) {
-    final last? => last + 1,
-    null => 0,
-  };
+  int get sentencesRead => progress?.sentencesRead ?? 0;
 }
 
 typedef _Row = ({UnitRow unit, StoryRow story, StoryProgressRow? progress});
