@@ -8,9 +8,11 @@
 #   release.sh rollback  back to the version before; the database stays as it is
 #   release.sh backup    save the database and the files in a new folder below backups/
 #   release.sh restore BACKUP   put a backup in the place of what is there now, which is saved first
+#   release.sh schedule  make a backup every night from now on, in backups/nightly/
+#   release.sh nightly   the backup of the night; the newest fourteen stay
 #   release.sh status    what runs
 #   release.sh site      print the site for the nginx of the server
-#   release.sh remove    stop and remove the containers; the stories and the database stay
+#   release.sh remove    stop and remove the containers and the timer; the stories, the database and the backups stay
 set -eu
 umask 077
 files=$(cd "$(dirname "$0")" && pwd)
@@ -155,11 +157,41 @@ with_environment() {
   "$@"
 }
 
+nightly() {
+  with_environment "$files/backup.sh" backups/nightly
+  # The names begin with the time.
+  find backups/nightly -mindepth 1 -maxdepth 1 -name '2*' | sort -r | tail -n +15 | while read -r folder; do
+    rm -r "$folder"
+  done
+}
+
+# A timer of this user, so that nothing of the system changes.
+units=$HOME/.config/systemd/user
+schedule() {
+  mkdir -p "$units"
+  cp "$files/litline-backup.service" "$files/litline-backup.timer" "$units/"
+  systemctl --user daemon-reload
+  systemctl --user enable --now litline-backup.timer
+  systemctl --user list-timers --no-pager litline-backup.timer
+}
+remove() {
+  if [ -e "$units/litline-backup.timer" ]; then
+    systemctl --user disable --now litline-backup.timer
+    rm "$units/litline-backup.service" "$units/litline-backup.timer"
+    systemctl --user daemon-reload
+  fi
+  compose "$(running)" down
+}
+
 trap 'exit 1' INT TERM HUP
 case ${1:-} in
   deploy | rollback | backup | restore | remove)
     exec 9>.lock
-    flock -n 9 || fail "Another release is under way."
+    flock -n 9 || fail "Another release or a backup is under way."
+    ;;
+  nightly)
+    exec 9>.lock
+    flock -w 900 9 || fail "A release has been under way for a quarter of an hour."
     ;;
 esac
 case ${1:-} in
@@ -168,6 +200,8 @@ case ${1:-} in
   rollback) rollback ;;
   backup) with_environment "$files/backup.sh" backups ;;
   restore) with_environment "$files/restore.sh" "${2:?which backup}" ;;
+  schedule) schedule ;;
+  nightly) nightly ;;
   status)
     echo "current: $(running), previous: $(cat previous 2>/dev/null || echo none)"
     compose "$(running)" ps
@@ -177,6 +211,6 @@ case ${1:-} in
       printf 's|@%s@|%s|g;' "$name" "$(value "$name")"
     done)" "$files/nginx.conf"
     ;;
-  remove) compose "$(running)" down ;;
+  remove) remove ;;
   *) fail "$(sed -n 's/^#   \(release.*\)/\1/p' "$0")" ;;
 esac

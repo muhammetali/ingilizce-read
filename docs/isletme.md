@@ -25,13 +25,13 @@ ssh SUNUCU 'docker logs --since 15m litline-web-1'                      # panel 
 ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh rollback'
 ```
 
-Yarım dakikadan kısa sürer. Veritabanı olduğu gibi kalır. Aynı komut ikinci kez verilirse yeni sürüme geri gelir.
+Yarım dakikadan kısa sürer; geçişte site birkaç saniye yanıt vermez (canlıda denendi). Veritabanı olduğu gibi kalır. Aynı komut ikinci kez verilirse yeni sürüme geri gelir.
 
 ### Yedekten dönmek
 
 ```sh
-ssh SUNUCU 'ls litline/backups'
-ssh -t SUNUCU 'litline/releases/$(cat litline/current)/release.sh restore backups/AD'
+ssh SUNUCU 'ls litline/backups litline/backups/nightly'
+ssh -t SUNUCU 'litline/releases/$(cat litline/current)/release.sh restore backups/nightly/AD'
 ```
 
 O yedekten sonra yazılan her şey gider. Komut önce şu anki durumu yeni bir yedeğe yazar ve onay ister; o sırada site bir dakikadan az kapalı kalır.
@@ -49,9 +49,19 @@ Kurulum önce veritabanını saklar, yeni sürümü yanda dener, sonra geçer. �
 ## Her zamanki işler
 
 ```sh
-ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh backup'  # veritabanı ve dosyalar, litline/backups altına
+ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh backup'  # elle yedek, litline/backups altına
+make fetch-backup SERVER=SUNUCU                                         # son gece yedeğinin bu bilgisayara kopyası
 make rehearsal                                                          # kurulumun, dönüşün ve yedeğin yerel provası
 ```
+
+Sunucu her gece 04.15'te kendi yedeğini alır ve son on dördünü saklar. Zamanlayıcı bir kez kurulur:
+
+```sh
+ssh SUNUCU 'litline/releases/$(cat litline/current)/release.sh schedule'
+ssh SUNUCU 'systemctl --user status litline-backup.service'             # son gece yedeği alındı mı
+```
+
+Yedekte panel kullanıcılarının parola özetleri vardır: depoya, karta ya da herkese açık bir yere konmaz.
 
 ## Dokunulmayacaklar
 

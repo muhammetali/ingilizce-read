@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: tools/rehearsal.sh   (`make rehearsal` builds the images first)
+# Usage: tools/rehearsal.sh   (`make rehearsal` builds the images of the live server first)
 # Plays the whole life of the live server through on a pretend one: the first version, one that does not work, the next
 # one, the way back, a restart of the machine and the removal. A neighbour on the same server is asked all the time and
 # must not notice any of it. Everything is thrown away at the end, unless KEEP=1.
@@ -29,6 +29,7 @@ finish() {
 trap finish EXIT
 trap 'exit 1' INT TERM
 remove # what an interrupted run left behind
+docker build -q -t "$name-server" -f infra/rehearsal/server.Dockerfile infra/rehearsal >/dev/null
 
 as_root() { docker exec -i "$name-server" "$@"; }
 SSH="ssh -F $work/ssh_config"
@@ -202,17 +203,35 @@ say "A version that does not work"
 as_root sh -c 'while :; do
   for site in "api.test/$1/login/" content.test/v1/courses.json; do
     answer=$(curl -ks -m 20 -o /dev/null -w "%{http_code}" --resolve "${site%%/*}:443:127.0.0.1" "https://$site")
-    [ "$answer" = 200 ] || echo "${site%%/*} $answer" >>/tmp/ours-failed
+    [ "$answer" = 200 ] || echo "$(date +%s%3N) ${site%%/*} $answer" >>/tmp/ours-failed
   done
-  sleep 0.3
+  sleep 0.1
 done' - "$panel" >/dev/null 2>&1 &
 if tools/deploy.sh broken deploy 2>"$work/broken"; then fail "a broken version was taken for a good one"; fi
 grep -q "Version broken does not work; first goes on." "$work/broken" || fail "$(cat "$work/broken")"
 expect "the old one goes on" "$(version)" first
 expect "nobody noticed" "$(as_root sh -c 'cat /tmp/ours-failed 2>/dev/null | wc -l')" 0
 
+# A change of version replaces the proxy as well, and nobody answers meanwhile. How long that takes depends on how busy
+# this computer is, so a bare container is replaced right after it: ours may not be away for much longer.
+short_change() {
+  ours=$(as_root sh -c 'touch /tmp/ours-failed
+    awk "NR == 1 {first = \$1} {last = \$1} END {print last - first}" /tmp/ours-failed; rm /tmp/ours-failed')
+  bare=$(as_root sh -euc '
+    start() { docker run -d --init --name bare -p 127.0.0.1:3999:80 caddy:2-alpine caddy respond --listen :80 >/dev/null; }
+    answers() { until curl -sf -m 2 -o /dev/null http://127.0.0.1:3999/; do sleep 0.05; done; }
+    start; answers
+    before=$(date +%s%3N)
+    docker stop bare >/dev/null; docker rm bare >/dev/null; start; answers
+    echo $(($(date +%s%3N) - before))
+    docker rm -f bare >/dev/null')
+  [ "$ours" -le $((2 * bare + 1000)) ] || fail "away for $ours ms, while a bare container is replaced in $bare ms"
+  echo "   ok  away for $ours ms; a bare container is replaced in $bare ms"
+}
+
 say "The next version"
 tools/deploy.sh second deploy
+short_change
 expect "the new one answers" "$(version)" second
 expect "the database was saved before" "$(as_deployer 'ls litline/dumps | wc -l')" 2
 expect "the broken version is gone" "$(as_root docker image ls -q --filter reference='*/litline/web:broken' | wc -l | tr -d ' ')" 0
@@ -221,11 +240,7 @@ say "And back"
 tools/deploy.sh second rollback
 expect "the first one answers again" "$(version)" first
 expect "the story is still there" "$(status content.test /v1/courses.json)" 200
-# The proxy itself is replaced as well, which takes about a second each time.
-lost=$(as_root sh -c 'cat /tmp/ours-failed 2>/dev/null | wc -l')
-[ "$lost" -le 12 ] || fail "$lost questions had no answer during two changes of version"
-echo "   ok  $lost questions had no answer during two changes of version"
-as_root sh -c 'sort /tmp/ours-failed 2>/dev/null | uniq -c'
+short_change
 say "A backup, and back to it"
 on_server backup
 backup=$(as_deployer 'ls -d litline/backups/*')
@@ -238,6 +253,17 @@ if echo no | on_server "restore ${backup#litline/}"; then fail "restored without
 echo yes | on_server "restore ${backup#litline/}"
 expect "is back" "$(published) $(status content.test /v1/courses.json)" "1 200"
 expect "and what was there meanwhile is saved" "$(as_deployer 'ls litline/backups | wc -l')" 2
+say "The backup of the night"
+as_deployer 'for day in $(seq 10 29); do mkdir -p "litline/backups/nightly/2020-01-$day-041500"; done'
+on_server nightly
+expect "fourteen stay" "$(as_deployer 'ls litline/backups/nightly | wc -l')" 14
+expect "the oldest are gone" "$(as_deployer 'ls litline/backups/nightly | head -1')" 2020-01-17-041500
+expect "those made by hand stay" "$(as_deployer 'ls -d litline/backups/2* | wc -l')" 2
+copy=$(tools/fetch_backup.sh "$work/copies")
+expect "a copy leaves the server" "$(LC_ALL=C ls "$copy" | tr '\n' ' ')" "SHA256SUMS code-version.txt database.dump documents.tar.gz files.tar.gz "
+expect "and is fetched once" "$(tools/fetch_backup.sh "$work/copies")" "$copy"
+as_deployer 'XDG_RUNTIME_DIR=/tmp systemd-analyze --user verify litline/releases/first/litline-backup.service litline/releases/first/litline-backup.timer'
+
 snapshot after
 compare before after || fail "somebody else was touched"
 

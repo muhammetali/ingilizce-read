@@ -2,7 +2,7 @@
 # must not notice anything. Only for tests; it runs with all privileges, because a Docker inside of a Docker needs them.
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl docker.io docker-compose-v2 iproute2 nginx openssh-server openssl \
+      ca-certificates curl docker.io docker-compose-v2 iproute2 nginx openssh-server openssl systemd \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default
 RUN useradd --create-home --shell /bin/bash --groups docker deployer \
     && install -d -m 700 -o deployer -g deployer ~deployer/.ssh \

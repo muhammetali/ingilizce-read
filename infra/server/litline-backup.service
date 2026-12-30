@@ -1,0 +1,10 @@
+[Unit]
+Description=Litline: save the database and the files
+
+[Service]
+Type=oneshot
+# Whatever version runs by then. ($$ is one $ for the shell.)
+ExecStart=/bin/sh -c 'exec "%h/litline/releases/$$(cat "%h/litline/current")/release.sh" nightly'
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
