@@ -36,6 +36,9 @@ grep -q "/data/work/" "$folder/before" || fail "there are no sounds to back up"
 tools/backup.sh "$folder/backups"
 backup=$(find "$folder/backups" -mindepth 1 -maxdepth 1)
 [ -d "$backup" ] || fail "one backup was expected, found: $backup"
+for document in CLAUDE.md plan; do # only on the computer of the developer
+  [ ! -e "$document" ] || tar -tzf "$backup/documents.tar.gz" | grep "^$document" >/dev/null || fail "no $document"
+done
 [ "$(compose ps --status running --services | sort | tr '\n' ' ')" = "postgres web " ] || fail "the services do not run on"
 
 if echo no | tools/restore.sh "$backup"; then fail "restored without a yes"; fi

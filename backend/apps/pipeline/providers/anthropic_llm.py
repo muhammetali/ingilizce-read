@@ -14,6 +14,7 @@ from .base import (
     ProviderMisconfigured,
     ProviderRejected,
     ProviderUnavailable,
+    in_words,
 )
 
 MAX_TOKENS = 64_000
@@ -39,7 +40,7 @@ class AnthropicLlm:
         try:
             return LlmResult(schema.model_validate_json(usage.text), usage)
         except ValidationError as error:
-            raise LlmAnswerInvalid(_in_words(error), usage) from error
+            raise LlmAnswerInvalid(in_words(error), usage) from error
 
     def _ask(
         self, system: str, user: str, schema: type[BaseModel], beat: Callable[[], None]
@@ -83,7 +84,3 @@ def _usage(message: anthropic.types.Message) -> LlmUsage:
         cache_read_tokens=message.usage.cache_read_input_tokens or 0,
         stop_reason=message.stop_reason or "",
     )
-
-
-def _in_words(error: ValidationError) -> str:
-    return "; ".join(f"{'.'.join(map(str, problem['loc']))}: {problem['msg']}" for problem in error.errors())

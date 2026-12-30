@@ -89,7 +89,7 @@ else:
     PUBLISH_S3_SECRET_KEY = env.required("PUBLISH_S3_SECRET_KEY")
 CONTENT_PUBLIC_BASE_URL = env.required("CONTENT_PUBLIC_BASE_URL").rstrip("/")
 
-LLM_PROVIDER = env.choice("LLM_PROVIDER", {"anthropic", "fake"})
+LLM_PROVIDER = env.choice("LLM_PROVIDER", {"anthropic", "fake", "manual"})
 if LLM_PROVIDER == "anthropic":
     LLM_MODEL = env.required("LLM_MODEL")
     LLM_EFFORT = env.choice("LLM_EFFORT", {"low", "medium", "high", "xhigh", "max"})

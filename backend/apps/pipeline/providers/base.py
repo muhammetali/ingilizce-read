@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import NamedTuple, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from apps.audio.models import Voice
 from apps.pipeline.errors import ProductionError
@@ -70,6 +70,11 @@ class LlmAnswerInvalid(ProviderError):
     def __init__(self, message: str, usage: LlmUsage) -> None:
         super().__init__(message)
         self.usage = usage
+
+
+def in_words(error: ValidationError) -> str:
+    """What is wrong with the form of an answer, for whoever is asked again."""
+    return "; ".join(f"{'.'.join(map(str, problem['loc']))}: {problem['msg']}" for problem in error.errors())
 
 
 class LlmProvider(Protocol):

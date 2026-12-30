@@ -13,6 +13,10 @@ def llm_provider() -> LlmProvider:
         from .fake import FakeLlm
 
         return FakeLlm()
+    if settings.LLM_PROVIDER == "manual":
+        from .manual import ManualLlm
+
+        return ManualLlm()
     try:
         from .anthropic_llm import AnthropicLlm
     except ImportError as error:
