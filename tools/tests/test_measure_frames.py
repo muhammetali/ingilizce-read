@@ -4,6 +4,9 @@ import pytest
 
 import measure_frames as measure
 
+LOCKED = "Current device lock state:\n• passcodeRequired: true\n• unlockedSinceBoot: true\n"
+UNLOCKED = "Current device lock state:\n• passcodeRequired: false\n• unlockedSinceBoot: true\n"
+
 TABLES = """\
   sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
    0: 0100007F:9D69 00000000:0000 0A 00000000:00000000 00:00000000 00000000 10782        0 11 1
@@ -66,10 +69,29 @@ def test_the_normal_app_comes_back_when_measuring_fails(phone):
 
 def test_measuring_leaves_the_data_of_the_app_on_the_iphone(monkeypatch):
     commands = []
-    monkeypatch.setattr(measure, "run", lambda *command, **_: commands.append(command))
+    monkeypatch.setattr(measure, "run", lambda *command, **_: commands.append(command) or UNLOCKED)
     measure.IPhone("udid").measure()
     # Without it `flutter drive` removes the app when it is done, and what the reader did with it.
-    assert "--keep-app-running" in commands[0]
+    assert "--keep-app-running" in commands[-1]
+
+
+def test_measuring_waits_until_the_iphone_is_unlocked(monkeypatch):
+    """It locks itself while the app is being built, and an app cannot be opened then."""
+    answers = [LOCKED, LOCKED, UNLOCKED, ""]
+    commands = []
+    monkeypatch.setattr(measure.time, "sleep", lambda _: None)
+    monkeypatch.setattr(measure, "run", lambda *command, **_: commands.append(command) or answers.pop(0))
+    measure.IPhone("udid").measure()
+    assert ["lockState" in command for command in commands] == [True, True, True, False]
+    # What was built before, or the phone would wait for another build and lock itself again.
+    assert any(part.startswith("--use-application-binary=") for part in commands[-1])
+
+
+def test_an_iphone_that_stays_locked_is_not_measured(monkeypatch):
+    monkeypatch.setattr(measure.time, "sleep", lambda _: None)
+    monkeypatch.setattr(measure, "run", lambda *command, **_: LOCKED if "lockState" in command else pytest.fail("ran"))
+    with pytest.raises(RuntimeError, match="unlock"):
+        measure.IPhone("udid").measure()
 
 
 def test_a_command_that_hangs_is_stopped_with_its_children(monkeypatch, tmp_path):

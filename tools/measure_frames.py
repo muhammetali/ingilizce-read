@@ -7,7 +7,8 @@ Runs on the Mac, not in Docker, because it needs the phone:
 
 The measuring app starts paused and waits for this computer. Whatever goes wrong,
 every step has a time limit and the normal app is installed again at the end, so a
-phone is never left on the launch screen. Keep the phone unlocked meanwhile.
+phone is never left on the launch screen. An iPhone that has locked itself during
+the build is waited for; while it measures, the app keeps the screen on.
 """
 
 import contextlib
@@ -27,9 +28,12 @@ APP = "com.fixmob.litline"
 NORMAL_APP = "--dart-define-from-file=env/dev.json"
 TARGET = "integration_test/frames_test.dart"
 DRIVER = "test_driver/frames_driver.dart"
+IPHONE_BUILD = "build/ios/iphoneos/Runner.app"
 LOCAL_PORT = 45555
 BUILD_LIMIT_S = 900
 RUN_LIMIT_S = 240
+UNLOCK_LIMIT_S = 300
+UNLOCK_EVERY_S = 3
 TCP_LISTEN = "0A"
 
 
@@ -143,15 +147,29 @@ class IPhone:
 
     def build(self, keep: Path) -> None:
         run("fvm", "flutter", "build", "ios", "--release", NORMAL_APP, limit=BUILD_LIMIT_S)
-        shutil.copytree(APP_DIR / "build/ios/iphoneos/Runner.app", keep / "Runner.app", symlinks=True)
+        shutil.copytree(APP_DIR / IPHONE_BUILD, keep / "Runner.app", symlinks=True)
         run("fvm", "flutter", "build", "ios", "--profile", f"--target={TARGET}", limit=BUILD_LIMIT_S)
 
+    def _wait_until_unlocked(self) -> None:
+        """No app can be opened on a locked iPhone: the measuring would only run into its time limit."""
+        for attempt in range(UNLOCK_LIMIT_S // UNLOCK_EVERY_S):
+            state = run("xcrun", "devicectl", "device", "info", "lockState", "--device", self._device)
+            if "passcodeRequired: false" in state:
+                return
+            if attempt == 0:
+                print("the iPhone is locked: unlock it", flush=True)
+            time.sleep(UNLOCK_EVERY_S)
+        raise RuntimeError("the iPhone stayed locked; unlock it and start again")
+
     def measure(self) -> None:
+        self._wait_until_unlocked()
         run(
             "fvm",
             "flutter",
             "drive",
             "--profile",
+            # As it was built just now: another build would give the phone time to lock itself.
+            f"--use-application-binary={IPHONE_BUILD}",
             "--no-dds",
             # Otherwise the app is removed at the end, together with the progress of the reader.
             "--keep-app-running",
