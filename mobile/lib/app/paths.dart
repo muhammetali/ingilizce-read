@@ -5,6 +5,7 @@ abstract final class Paths {
   static const onboardingGoal = '$onboarding/goal';
   static const library = '/library';
   static const review = '/review';
+  static const reviewSession = '$review/session';
   static const progress = '/progress';
   static const settings = '/settings';
   static const about = '$settings/about';

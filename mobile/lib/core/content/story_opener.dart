@@ -10,6 +10,7 @@ import 'package:litline/core/content/story_files.dart';
 import 'package:litline/core/content/story_pack.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/error_log.dart';
 import 'package:litline/core/network/failures.dart';
 import 'package:reader/reader.dart';
 
@@ -49,6 +50,10 @@ abstract interface class StoryOpener {
   /// phone still has what it had.
   Future<OpenStory> openAnew(String storyId, {String? wantedVoice});
 
+  /// Opens the story as it lies on the phone, whatever has been published since, and never asks the network. Null when
+  /// it is not there or cannot be read.
+  Future<OpenStory?> openStored(String storyId, {String? wantedVoice});
+
   /// Sees to it that the story can be opened without waiting for the network. Throws a [Failure] like [open].
   Future<void> bring(String storyId, {String? wantedVoice});
 }
@@ -75,6 +80,19 @@ class StoredStoryOpener implements StoryOpener {
   Future<OpenStory> openAnew(String storyId, {String? wantedVoice}) async {
     final (row, wanted) = await _find(storyId, wantedVoice);
     return _fetchAnew(row, wanted);
+  }
+
+  @override
+  Future<OpenStory?> openStored(String storyId, {String? wantedVoice}) async {
+    final voices = (await _ref.read(storedStoriesProvider).of(storyId)).voices;
+    if (voices.isEmpty) return null;
+    try {
+      final (row, wanted) = await _find(storyId, wantedVoice);
+      return await _read(row, voices.contains(wanted) ? wanted : voices.first, null);
+    } on IntegrityFailure catch (failure, stack) {
+      logError(failure, stack);
+      return null;
+    }
   }
 
   Future<OpenStory> _fetchAnew(StoryRow row, String wanted) async {

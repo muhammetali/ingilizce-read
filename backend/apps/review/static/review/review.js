@@ -2,7 +2,7 @@
 // The server draws everything. After a change the page is asked for again and its data-live parts are put in place.
 
 /** Index of the last item whose start is at or before the position, or null. The app finds its word the same way:
- *  packages/reader/lib/src/locate.dart; both are tested with contracts/samples/positions.json. */
+ *  packages/reader/lib/src/locate.dart; both are tested with contracts/behaviour/positions.json. */
 export function lastStarted(starts, position) {
   let low = 0;
   let high = starts.length - 1;

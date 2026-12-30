@@ -106,7 +106,7 @@ void main() {
       final word = ask(await opened()).whereType<WordQuestion>().first.word;
       expect(
         (word.lexeme, word.sentence, word.token, word.contextGloss, word.lexemeGloss),
-        ('ticket|NOUN', 0, 3, 'ticket (tr)', 'ticket|NOUN (tr)'),
+        ('ticket|NOUN', 0, 3, 'ticket (tr)', 'tr ticket|NOUN'),
       );
     });
   });

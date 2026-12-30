@@ -2,8 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:litline/core/device/screen_light.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
 import 'package:litline/l10n/generated/app_localizations_tr.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,10 @@ void main() {
 
   testWidgets('frames while reading and scrolling a long story', (tester) async {
     Future<void> wait(Duration time) => tester.pump(time);
+    // Nobody touches the phone meanwhile, and one that locks itself ends the measuring.
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.listen(litScreenProvider, (_, _) {});
     final texts = AppLocalizationsTr();
     final story = _longStory();
     final silence = File('${Directory.systemTemp.path}/silence.wav')..writeAsBytesSync(_silence(story.duration));

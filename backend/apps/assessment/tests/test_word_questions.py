@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -11,6 +13,7 @@ from apps.content.tests.factories import make_draft, make_story
 from apps.curriculum.models import Lexeme, PartOfSpeech
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
 
+ALIKE = json.loads(Path("/contracts/behaviour/meanings.json").read_text())
 NOUN, VERB, ADJ, ADV, DET, PROPN = (
     getattr(PartOfSpeech, name) for name in ("NOUN", "VERB", "ADJ", "ADV", "DET", "PROPN")
 )
@@ -191,19 +194,8 @@ def test_chosen_answers_go_with_their_sentence(tell, turkish):
     assert not WrongMeanings.objects.exists()
 
 
-@pytest.mark.parametrize(
-    ("one", "other", "alike"),
-    [
-        ("otobüs", "bilet", False),
-        ("otobüs", "otobüse", True),
-        ("almak; ulaşmak", "varmak, ulaşmak", True),
-        ("Işık", "ışık", True),
-        ("İş", "iş", True),
-        ("-de (yer)", "yer", True),
-        ("binmek", "inmek", True),
-        ("", "bilet", False),
-    ],
-)
-def test_meanings_that_could_be_taken_for_each_other(one, other, alike):
-    assert mean_alike(one, other) is alike
-    assert mean_alike(other, one) is alike
+@pytest.mark.parametrize("case", ALIKE["cases"], ids=lambda case: f"{case['one']} - {case['other']}")
+def test_meanings_that_could_be_taken_for_each_other(case):
+    """The app chooses the wrong answers of the review by the same rule and is tested with the same cases."""
+    assert mean_alike(case["one"], case["other"]) is case["alike"], case["because"]
+    assert mean_alike(case["other"], case["one"]) is case["alike"], case["because"]

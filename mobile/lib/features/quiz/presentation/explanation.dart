@@ -1,4 +1,4 @@
-import 'package:design_system/design_system.dart';
+import 'package:litline/core/widgets/meaning.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,19 +10,11 @@ class Explanation extends StatelessWidget {
   final bool withSentence;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final meaning = switch (item) {
+  Widget build(BuildContext context) => Meaning(
+    learned: withSentence ? item.sentence.text : null,
+    meaning: switch (item) {
       StoryQuestion(:final explanation) => explanation,
       WordQuestion(:final sentence) || ListeningQuestion(:final sentence) => sentence.translation,
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (withSentence) LearnedText(item.sentence.text, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
-        if (withSentence && meaning != null) const SizedBox(height: Space.beforeTranslation),
-        if (meaning != null) Text(meaning, style: AppText.body.copyWith(color: colors.pen)),
-      ],
-    );
-  }
+    },
+  );
 }

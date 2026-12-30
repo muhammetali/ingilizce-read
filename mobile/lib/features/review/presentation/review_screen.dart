@@ -5,11 +5,12 @@ import 'package:litline/features/review/application/review_words.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The words of the reader and how well they are known.
+/// How many words wait today, and how well the reader knows all of them.
 class ReviewScreen extends ConsumerWidget {
-  const ReviewScreen({super.key, required this.onLibrary});
+  const ReviewScreen({super.key, required this.onLibrary, required this.onStart});
 
   final VoidCallback onLibrary;
+  final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,8 +19,8 @@ class ReviewScreen extends ConsumerWidget {
       title: texts.review_title,
       children: [
         const SizedBox(height: Space.s7),
-        ...switch (ref.watch(wordGroupsProvider)) {
-          AsyncData(:final value) when value.isEmpty => [
+        ...switch (ref.watch(reviewProvider)) {
+          AsyncData(value: Review(words: [])) => [
             StateMessage(
               title: texts.review_empty_title,
               body: texts.review_empty_body,
@@ -27,12 +28,80 @@ class ReviewScreen extends ConsumerWidget {
               onAction: onLibrary,
             ),
           ],
-          AsyncData(:final value) => [_Groups(value)],
+          AsyncData(:final value) => [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (value.today.isEmpty)
+                    _Done(tomorrow: value.tomorrow)
+                  else
+                    _Waiting(count: value.today.length, onStart: onStart),
+                  const SizedBox(height: Space.s8),
+                  _Groups(value.groups),
+                ],
+              ),
+            ),
+          ],
           AsyncError() => [StateMessage(title: texts.review_failed_title, body: texts.catalog_unreadable_body)],
           // The phone answers before the eye would see a sign of waiting.
           AsyncLoading() => const [],
         },
       ],
+    );
+  }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.count, required this.onStart});
+
+  final int count;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('$count', style: AppText.numeral.copyWith(color: colors.ink)),
+              Text(texts.review_waiting, style: AppText.body.copyWith(color: colors.pencil)),
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.s5),
+        AppButton(label: texts.review_start, onPressed: onStart),
+      ],
+    );
+  }
+}
+
+class _Done extends StatelessWidget {
+  const _Done({required this.tomorrow});
+
+  final int tomorrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(texts.review_done, style: AppText.sectionTitle.copyWith(color: colors.ink)),
+          if (tomorrow > 0) ...[
+            const SizedBox(height: Space.s1),
+            Text(texts.review_tomorrow(tomorrow), style: AppText.body.copyWith(color: colors.pencil)),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -46,32 +115,29 @@ class _Groups extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(texts.review_words, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-          ),
-          for (final group in WordGroup.values)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s3),
-              child: MergeSemantics(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(texts.review_group(group.name), style: AppText.body.copyWith(color: colors.pencil)),
-                    ),
-                    const SizedBox(width: Space.s4),
-                    Text('${counts[group] ?? 0}', style: AppText.body.copyWith(color: colors.ink)),
-                  ],
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(texts.review_words, style: AppText.sectionTitle.copyWith(color: colors.ink)),
+        ),
+        for (final MapEntry(key: group, value: count) in counts.entries)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s3),
+            child: MergeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(texts.review_group(group.name), style: AppText.body.copyWith(color: colors.pencil)),
+                  ),
+                  const SizedBox(width: Space.s4),
+                  Text('$count', style: AppText.body.copyWith(color: colors.ink)),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

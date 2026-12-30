@@ -1,4 +1,8 @@
-"""Comparing short meanings, such as "almak; ulaşmak", in any language."""
+"""Comparing short meanings, such as "almak; ulaşmak", in any language.
+
+The app does the same for the words of the review (wrong_meanings.dart); both are tested with
+contracts/behaviour/meanings.json.
+"""
 
 import re
 

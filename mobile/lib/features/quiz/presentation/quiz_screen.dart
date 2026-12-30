@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/progress/active_time.dart';
 import 'package:litline/core/progress/progress_event.dart';
@@ -46,7 +45,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 quiz: quiz,
                 onLeave: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
                 onListen: _notifier.listen,
-                onAnswer: (option) => _answer(quiz, option),
+                onAnswer: _notifier.answer,
                 onContinue: _notifier.goOn,
               ),
       ),
@@ -57,11 +56,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Widget _notOpen(Object? error) =>
       StoryNotOpen(error: error, onRetry: () => ref.invalidate(quizProvider(widget.storyId)), onClose: widget.onClose);
-
-  void _answer(Quiz quiz, int option) {
-    unawaited(option == quiz.item.answer ? HapticFeedback.successNotification() : HapticFeedback.errorNotification());
-    _notifier.answer(option);
-  }
 
   Future<void> _askToLeave() async {
     final texts = AppLocalizations.of(context);

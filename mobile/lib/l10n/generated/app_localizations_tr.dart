@@ -377,7 +377,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String quiz_position(int number, int total) {
+  String position(int number, int total) {
     return '$number / $total';
   }
 
@@ -385,7 +385,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quiz_word_question => 'Bu cümlede işaretli kelimenin anlamı ne?';
 
   @override
-  String quiz_marked_word(String word) {
+  String marked_word(String word) {
     return 'İşaretli kelime: $word';
   }
 
@@ -445,6 +445,56 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get review_words => 'Kelimelerin';
+
+  @override
+  String get review_waiting => 'kelime bugün seni bekliyor';
+
+  @override
+  String get review_start => 'Tekrara başla';
+
+  @override
+  String get review_done => 'Bugünlük bu kadar.';
+
+  @override
+  String review_tomorrow(int count) {
+    return 'Yarın $count kelime seni bekliyor.';
+  }
+
+  @override
+  String review_progress(int number, int total) {
+    return '$total kelimeden $number.';
+  }
+
+  @override
+  String get review_reveal => 'Anlamı göster';
+
+  @override
+  String get review_knew => 'Bildim';
+
+  @override
+  String get review_did_not_know => 'Bilemedim';
+
+  @override
+  String review_end(int count) {
+    return '$count kelime tekrar ettin.';
+  }
+
+  @override
+  String get review_end_all => 'Hepsini bildin.';
+
+  @override
+  String review_end_known(int known) {
+    String _temp0 = intl.Intl.pluralLogic(
+      known,
+      locale: localeName,
+      other: '$known tanesini bildin.',
+      zero: 'Yarın yeniden sorulacaklar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get review_finish => 'Bitir';
 
   @override
   String review_group(String group) {

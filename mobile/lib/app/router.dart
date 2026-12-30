@@ -17,6 +17,7 @@ import 'package:litline/features/progress/presentation/progress_screen.dart';
 import 'package:litline/features/quiz/presentation/quiz_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
+import 'package:litline/features/review/presentation/review_session_screen.dart';
 import 'package:litline/features/settings/presentation/about_screen.dart';
 import 'package:litline/features/settings/presentation/settings_screen.dart';
 
@@ -72,6 +73,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: Paths.reviewSession,
+        builder: (context, state) => ReviewSessionScreen(onClose: () => _leave(context)),
+      ),
+      GoRoute(
         path: Paths.settings,
         builder: (context, state) =>
             SettingsScreen(onBack: () => _leave(context), onAbout: () => context.push(Paths.about)),
@@ -107,7 +112,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Paths.review,
-                builder: (context, state) => ReviewScreen(onLibrary: () => context.go(Paths.library)),
+                builder: (context, state) => ReviewScreen(
+                  onLibrary: () => context.go(Paths.library),
+                  onStart: () => context.push(Paths.reviewSession),
+                ),
               ),
             ],
           ),

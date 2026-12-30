@@ -36,7 +36,7 @@ class ResultPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Title(texts.quiz_position(quiz.rightAnswers, quiz.items.length), style: AppText.numeral),
+                _Title(texts.position(quiz.rightAnswers, quiz.items.length), style: AppText.numeral),
                 Text(texts.quiz_result_right, style: AppText.body.copyWith(color: colors.pencil)),
               ],
             ),

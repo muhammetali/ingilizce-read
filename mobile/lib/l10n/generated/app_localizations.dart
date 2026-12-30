@@ -718,11 +718,11 @@ abstract class AppLocalizations {
   /// **'{total} sorudan {number}.'**
   String quiz_progress(int number, int total);
 
-  /// The number of the question, or of the right answers, out of all
+  /// The number of the question or word, or of the right answers, out of all
   ///
   /// In tr, this message translates to:
   /// **'{number} / {total}'**
-  String quiz_position(int number, int total);
+  String position(int number, int total);
 
   /// Above a sentence with a marked word
   ///
@@ -734,7 +734,7 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'İşaretli kelime: {word}'**
-  String quiz_marked_word(String word);
+  String marked_word(String word);
 
   /// Above the button that plays a sentence
   ///
@@ -849,6 +849,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kelimelerin'**
   String get review_words;
+
+  /// Below the large number of words that are asked today
+  ///
+  /// In tr, this message translates to:
+  /// **'kelime bugün seni bekliyor'**
+  String get review_waiting;
+
+  /// Button that begins the review of today
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrara başla'**
+  String get review_start;
+
+  /// No word is left to be asked today
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünlük bu kadar.'**
+  String get review_done;
+
+  /// How many words are asked tomorrow
+  ///
+  /// In tr, this message translates to:
+  /// **'Yarın {count} kelime seni bekliyor.'**
+  String review_tomorrow(int count);
+
+  /// Which word is asked, for a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} kelimeden {number}.'**
+  String review_progress(int number, int total);
+
+  /// Button of a word without options to choose from
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlamı göster'**
+  String get review_reveal;
+
+  /// The reader says that they knew the word
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildim'**
+  String get review_knew;
+
+  /// The reader says that they did not know the word
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilemedim'**
+  String get review_did_not_know;
+
+  /// All words of today have been asked
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kelime tekrar ettin.'**
+  String review_end(int count);
+
+  /// At the end of the review, when every answer was right
+  ///
+  /// In tr, this message translates to:
+  /// **'Hepsini bildin.'**
+  String get review_end_all;
+
+  /// At the end of the review, how many answers were right
+  ///
+  /// In tr, this message translates to:
+  /// **'{known, plural, =0{Yarın yeniden sorulacaklar.} other{{known} tanesini bildin.}}'**
+  String review_end_known(int known);
+
+  /// Button that leaves the review
+  ///
+  /// In tr, this message translates to:
+  /// **'Bitir'**
+  String get review_finish;
 
   /// How well words are known
   ///

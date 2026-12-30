@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/progress/local_day.dart';
-import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/progress/met_word.dart';
 
 /// Says which words have come into the review.
 class NewWords {
@@ -19,8 +19,7 @@ class NewWords {
     final today = LocalDay.of(clock.now());
     return [
       for (final row in await words.get())
-        if (LocalDay.of(row.firstSeenAt) == today)
-          wordIn(row.sentenceText, start: row.tokenStart, end: row.tokenEnd, lexeme: row.lexeme),
+        if (LocalDay.of(row.firstSeenAt) == today) row.met.word,
     ];
   }
 }

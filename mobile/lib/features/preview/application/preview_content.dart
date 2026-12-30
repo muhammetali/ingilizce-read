@@ -75,6 +75,9 @@ class PreviewStoryOpener implements StoryOpener {
 
   /// Nothing is kept for later.
   @override
+  Future<OpenStory?> openStored(String storyId, {String? wantedVoice}) async => null;
+
+  @override
   Future<void> bring(String storyId, {String? wantedVoice}) async {}
 
   Future<AudioLocation> _sound(String address) async {

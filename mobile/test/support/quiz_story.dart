@@ -95,7 +95,8 @@ Map<String, Json> quizStory() {
           {'index': index, 'sentence_index': sentence, 'token_index': token, 'options': options, 'answer': 0},
       ],
       'lexemes': {
-        for (final key in lexemes) key: {'gloss': '$key (tr)'},
+        // Without a part that they all share, or none of them could be a wrong answer beside another one.
+        for (final key in lexemes) key: {'gloss': 'tr $key'},
       },
     },
     'timings': {

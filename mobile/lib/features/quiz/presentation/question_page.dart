@@ -1,6 +1,10 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/core/widgets/answer_note.dart';
+import 'package:litline/core/widgets/answer_options.dart';
+import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
 import 'package:litline/features/quiz/presentation/explanation.dart';
@@ -30,33 +34,11 @@ class QuestionPage extends ConsumerStatefulWidget {
 }
 
 class _QuestionPageState extends ConsumerState<QuestionPage> {
-  final _explanation = GlobalKey();
-
   @override
   void initState() {
     super.initState();
     // The sentence is heard once by itself.
     if (widget.quiz.item case final ListeningQuestion question) widget.onListen(question);
-  }
-
-  @override
-  void didUpdateWidget(QuestionPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.quiz.answer == null && widget.quiz.answer != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showExplanation());
-    }
-  }
-
-  /// On a small phone it comes below what can be seen.
-  void _showExplanation() {
-    final explanation = _explanation.currentContext;
-    if (explanation == null) return;
-    Scrollable.ensureVisible(
-      explanation,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      duration: Motion.of(context, Motion.standard),
-      curve: Motion.curve,
-    );
   }
 
   @override
@@ -73,7 +55,7 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
         progress: quiz.answers.length / total,
         marker: preferences.marker,
         progressLabel: texts.quiz_progress(shown + 1, total),
-        position: texts.quiz_position(shown + 1, total),
+        position: texts.position(shown + 1, total),
       ),
       footer: answer == null ? null : AppButton(label: texts.go_on, onPressed: widget.onContinue),
       children: [
@@ -84,48 +66,26 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
                 ? promptTranslation
                 : null,
           ),
-          final WordQuestion question => _MarkedWord(question, marker: preferences.marker),
+          WordQuestion(:final word) => _AboutWord(word),
           final ListeningQuestion question => _Heard(onListen: () => widget.onListen(question)),
         },
         const SizedBox(height: Space.s6),
-        for (final (option, text) in item.options.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s3),
-            child: _option(texts, item, text, option, answer),
-          ),
+        AnswerOptions(
+          options: item.options,
+          answer: item.answer,
+          chosen: answer,
+          english: item is! WordQuestion,
+          onChosen: widget.onAnswer,
+        ),
         if (answer != null)
-          Semantics(
-            key: _explanation,
-            container: true,
-            liveRegion: true,
-            label: answer == item.answer ? texts.answer_right : texts.answer_wrong,
-            child: Padding(
-              padding: const EdgeInsets.only(top: Space.s3),
-              // Of the other questions the sentence can be read above.
-              child: Explanation(item, withSentence: item is StoryQuestion),
-            ),
+          AnswerNote(
+            isRight: answer == item.answer,
+            // Of the other questions the sentence can be read above.
+            child: Explanation(item, withSentence: item is StoryQuestion),
           ),
       ],
     );
   }
-
-  Widget _option(AppLocalizations texts, QuizItem item, String text, int option, int? answer) => ChoiceOption(
-    text: text,
-    english: item is! WordQuestion,
-    onPressed: answer == null ? () => widget.onAnswer(option) : null,
-    state: switch (answer) {
-      null => ChoiceState.open,
-      _ when option == item.answer => ChoiceState.correct,
-      _ when option == answer => ChoiceState.wrong,
-      _ => ChoiceState.other,
-    },
-    stateLabel: switch (answer) {
-      null => null,
-      _ when option == item.answer => texts.answer_right,
-      _ when option == answer => texts.answer_wrong,
-      _ => null,
-    },
-  );
 }
 
 class _Asked extends StatelessWidget {
@@ -153,38 +113,20 @@ class _Asked extends StatelessWidget {
   }
 }
 
-class _MarkedWord extends StatelessWidget {
-  const _MarkedWord(this.question, {required this.marker});
+class _AboutWord extends StatelessWidget {
+  const _AboutWord(this.word);
 
-  final WordQuestion question;
-  final MarkerColor marker;
+  final MetWord word;
 
   @override
-  Widget build(BuildContext context) {
-    final texts = AppLocalizations.of(context);
-    final colors = AppColors.of(context);
-    final word = question.word;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _Instruction(texts.quiz_word_question),
-        const SizedBox(height: Space.s4),
-        // The mark cannot be heard.
-        Semantics(
-          attributedLabel:
-              learnedLabel(context, word.sentenceText, around: (sentence) => '$sentence ') +
-              learnedLabel(context, word.word, around: texts.quiz_marked_word),
-          excludeSemantics: true,
-          child: MarkerStroke(
-            text: word.sentenceText,
-            style: AppText.question.copyWith(color: colors.ink),
-            marker: marker,
-            range: TextRange(start: word.tokenStart, end: word.tokenEnd),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Instruction(AppLocalizations.of(context).quiz_word_question),
+      const SizedBox(height: Space.s4),
+      MarkedWord(word),
+    ],
+  );
 }
 
 class _Heard extends StatelessWidget {
