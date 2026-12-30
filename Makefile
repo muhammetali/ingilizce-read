@@ -68,12 +68,15 @@ backup-test: env ## Back an environment up, throw it away and restore it (not th
 	$(COMPOSE) build --quiet web
 	tools/backup_test.sh
 
+# Always the same tag, so that they do not pile up.
+live-images rehearsal: export IMAGES := litline-live
+live-images rehearsal: export APP_VERSION := local
 live-images: ## Build the images of the live server, for this computer
-	IMAGES=litline-live docker buildx bake -f infra/docker/live.hcl
+	docker buildx bake -f infra/docker/live.hcl
 
 rehearsal: live-images env ## Play a release through on a pretend server: install, fail, go back, restart, remove
 	docker build -q -t litline-rehearsal-server -f infra/rehearsal/server.Dockerfile infra/rehearsal
-	IMAGES=litline-live tools/rehearsal.sh
+	tools/rehearsal.sh
 
 deploy-prod: ## Put this commit on the live server; only when its owner asks for it (SERVER=<name in ~/.ssh/config>)
 	python3 tools/deploy_prod.py
