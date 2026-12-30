@@ -21,4 +21,5 @@ Future<void> main() async {
   runApp(UncontrolledProviderScope(container: container, child: const AppRoot()));
   await widgets.endOfFrame;
   askServer(container);
+  keepReminding(container);
 }

@@ -964,6 +964,48 @@ abstract class AppLocalizations {
   /// **'Günlük hedef'**
   String get daily_goal;
 
+  /// Setting: a notification once a day. Also its name in the settings of the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'Hatırlatma'**
+  String get reminder_title;
+
+  /// What the daily reminder does. Not at the very time: Android may take up to an hour longer
+  ///
+  /// In tr, this message translates to:
+  /// **'Her gün, seçtiğin saatten sonra bir kez haber verir. O gün hedefini tuttuysan vermez.'**
+  String get reminder_about;
+
+  /// There is no daily reminder
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalı'**
+  String get reminder_off;
+
+  /// There is a daily reminder
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık'**
+  String get reminder_on;
+
+  /// Above the full hours at which the reminder can come
+  ///
+  /// In tr, this message translates to:
+  /// **'Saat'**
+  String get reminder_time;
+
+  /// The reader wants the reminder, but the phone does not let the app show it
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim izni kapalı. Telefon ayarlarından açabilirsin.'**
+  String get reminder_blocked;
+
+  /// The daily reminder itself. Calm, and always the same
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü hikâyen hazır.'**
+  String get reminder_text;
+
   /// Title of the settings and of the button that opens them
   ///
   /// In tr, this message translates to:

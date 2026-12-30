@@ -8,6 +8,7 @@ import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/error_log.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/reminders/reminders.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/preview/application/preview.dart';
 
@@ -42,6 +43,10 @@ Future<void> prepare(ProviderContainer container) async {
 
 /// What is asked of the server when the first picture is there.
 void askServer(ProviderContainer container) => unawaited(container.read(remoteConfigSyncProvider.future));
+
+/// The daily reminder is kept up to date for as long as the app runs. Only here: whoever looks at the preview has other
+/// settings there, and is reminded by the app itself.
+void keepReminding(ProviderContainer container) => container.listen(remindersProvider, (_, _) {});
 
 /// Listened to for as long as the app runs: without a listener the value would not be kept up to date.
 Future<void> _ready<T>(ProviderContainer container, ProviderListenable<AsyncValue<T>> provider) {

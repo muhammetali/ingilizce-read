@@ -535,6 +535,27 @@ class AppLocalizationsTr extends AppLocalizations {
   String get daily_goal => 'Günlük hedef';
 
   @override
+  String get reminder_title => 'Hatırlatma';
+
+  @override
+  String get reminder_about => 'Her gün, seçtiğin saatten sonra bir kez haber verir. O gün hedefini tuttuysan vermez.';
+
+  @override
+  String get reminder_off => 'Kapalı';
+
+  @override
+  String get reminder_on => 'Açık';
+
+  @override
+  String get reminder_time => 'Saat';
+
+  @override
+  String get reminder_blocked => 'Bildirim izni kapalı. Telefon ayarlarından açabilirsin.';
+
+  @override
+  String get reminder_text => 'Bugünkü hikâyen hazır.';
+
+  @override
   String get settings_title => 'Ayarlar';
 
   @override

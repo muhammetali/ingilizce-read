@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/core/device/phone_notifications.dart';
 import 'package:reader/reader.dart';
 import 'package:reader/testing.dart';
 
-/// The players and the screen of a phone, without sound or light.
+/// The players, the screen and the notifications of a phone, without sound or light.
 class FakeDevice {
   /// One for each story that was opened.
   final engines = <FakeAudioEngine>[];
@@ -15,6 +18,8 @@ class FakeDevice {
 
   /// What the app asked of the screen, one after the other.
   final stayOn = <bool>[];
+
+  final notifications = FakeNotifications();
 
   FakeAudioEngine get engine => engines.last;
   FakeClipPlayer get words => clipPlayers.last;
@@ -30,6 +35,50 @@ class FakeDevice {
   }
 
   Future<void> light({required bool stayOn}) async => this.stayOn.add(stayOn);
+}
+
+/// A phone that shows nothing, but knows what it would show.
+class FakeNotifications implements PhoneNotifications {
+  bool isAllowed = false;
+
+  /// What the reader answers when the phone asks.
+  bool agrees = true;
+  int timesAsked = 0;
+
+  /// How often the app has arranged the reminders.
+  int arrangements = 0;
+  List<DateTime> times = const [];
+  String? text;
+  String? name;
+
+  /// While they are open, the phone does not say what it allows, or is not done with an arrangement.
+  Completer<void>? answer;
+  Completer<void>? work;
+
+  /// Whether it cannot arrange anything.
+  bool isBroken = false;
+
+  @override
+  Future<bool> areAllowed() async {
+    await answer?.future;
+    return isAllowed;
+  }
+
+  @override
+  Future<void> ask() async {
+    timesAsked++;
+    isAllowed = agrees;
+  }
+
+  @override
+  Future<void> showAt(List<DateTime> times, {required String text, required String name}) async {
+    arrangements++;
+    await work?.future;
+    if (isBroken) throw StateError('no room for a notification');
+    this.times = times;
+    this.text = text;
+    this.name = name;
+  }
 }
 
 ReaderController readerOf(WidgetTester tester) => tester.widget<ReaderView>(find.byType(ReaderView)).controller;

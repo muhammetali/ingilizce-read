@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/start.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/reminders/clock_time.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:reader/reader.dart';
 
@@ -45,6 +46,7 @@ void main() {
     expect((chosen.theme, chosen.voice), (null, null));
     expect((chosen.marker, chosen.pause), (MarkerColor.yellow, PauseMode.oneSecond));
     expect(chosen.readingStep, AppText.defaultReadingStep);
+    expect((chosen.wantsReminder, chosen.reminderTime), (false, '20:00'));
   });
 
   test('a choice holds for every level, until it is taken back', () async {
@@ -89,6 +91,8 @@ void main() {
       'two_seconds': PauseMode.twoSeconds,
       'tap': PauseMode.tap,
     }, (chosen) => chosen.pause);
+    await all(Choice.reminder, {'true': true, 'false': false}, (chosen) => chosen.wantsReminder);
+    await all(Choice.reminderTime, {'07:05': ClockTime(hour: 7, minute: 5)}, (chosen) => chosen.reminderTime);
     await all(Choice.voice, {'en-us-2': 'en-us-2'}, (chosen) => chosen.voice);
   });
 

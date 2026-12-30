@@ -17,6 +17,7 @@ import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/reminders/clock_time.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/settings/presentation/downloads_sheet.dart';
@@ -25,6 +26,7 @@ import 'package:litline/l10n/generated/app_localizations_tr.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/app.dart';
+import 'support/device.dart';
 import 'support/fake_content.dart';
 import 'support/phone.dart';
 import 'support/screens.dart';
@@ -37,9 +39,9 @@ void main() {
     files = MemoryFiles();
   });
 
-  Future<ProviderContainer> openSettings(WidgetTester tester, {int stories = 0, Disk? disk}) async {
+  Future<ProviderContainer> openSettings(WidgetTester tester, {int stories = 0, Disk? disk, FakeDevice? device}) async {
     content.publish(content.stories(2));
-    final container = await openApp(tester, content, files: files, disk: disk);
+    final container = await openApp(tester, content, files: files, disk: disk, device: device);
     for (var number = 1; number <= stories; number++) {
       final brought = container.read(storyOpenerProvider).bring('story-$number');
       await tester.pumpAndSettle();
@@ -103,6 +105,73 @@ void main() {
       await tester.tap(find.byType(SelectBox).at(1));
       await tester.pumpAndSettle();
       expect(await database.select(database.events).get(), hasLength(before));
+    });
+
+    group('of the reminder', () {
+      late FakeDevice device;
+      setUp(() => device = FakeDevice());
+
+      SegmentedChoice<bool> choice(WidgetTester tester) =>
+          tester.widget<SegmentedChoice<bool>>(find.byType(SegmentedChoice<bool>));
+
+      Finder option(String text) => find.descendant(of: find.byType(SegmentedChoice<bool>), matching: find.text(text));
+
+      Future<void> openReminder(WidgetTester tester, {Disk? disk}) async {
+        await openSettings(tester, device: device, disk: disk);
+        expect(row(tester, 'Hatırlatma').value, 'Kapalı');
+        await tester.tap(find.text('Hatırlatma'));
+        await tester.pumpAndSettle();
+        expect(device.notifications.timesAsked, 0);
+        expect(find.text('Saat'), findsNothing);
+      }
+
+      testWidgets('ask for the permission when it is turned on, and not before', (tester) async {
+        await openReminder(tester);
+        await tester.tap(option('Açık'));
+        await tester.pumpAndSettle();
+        expect(device.notifications.timesAsked, 1);
+        expect(choice(tester).value, isTrue);
+        expect(row(tester, 'Hatırlatma').value, '20:00');
+        expect(device.notifications.times, isNotEmpty);
+        await tester.tap(option('Kapalı'));
+        await tester.pumpAndSettle();
+        expect(row(tester, 'Hatırlatma').value, 'Kapalı');
+        expect(device.notifications.times, isEmpty);
+      });
+
+      testWidgets('change its time', (tester) async {
+        await openReminder(tester);
+        await tester.tap(option('Açık'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('07:00'));
+        await tester.pumpAndSettle();
+        expect(tester.widget<SegmentedChoice<ClockTime>>(find.byType(SegmentedChoice<ClockTime>)).value, '07:00');
+        expect(row(tester, 'Hatırlatma').value, '07:00');
+        expect(device.notifications.times.map((time) => (time.hour, time.minute)).toSet(), {(7, 0)});
+      });
+
+      testWidgets('say where to allow it when the reader has refused', (tester) async {
+        device.notifications.agrees = false;
+        await openReminder(tester);
+        await tester.tap(option('Açık'));
+        await tester.pumpAndSettle();
+        expect(choice(tester).value, isFalse);
+        expect(row(tester, 'Hatırlatma').value, 'Kapalı');
+        expect(find.text('Bildirim izni kapalı. Telefon ayarlarından açabilirsin.'), findsOneWidget);
+        await tester.tap(option('Kapalı'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Bildirim izni'), findsNothing);
+      });
+
+      testWidgets('say so when the choice cannot be kept', (tester) async {
+        final disk = Disk();
+        await openReminder(tester, disk: disk);
+        disk.full = true;
+        await tester.tap(option('Açık'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
+        expect(choice(tester).value, isFalse);
+      });
     });
 
     testWidgets('open the settings of reading', (tester) async {
@@ -265,6 +334,21 @@ void main() {
       await tester.tap(find.text('İndirilenler'));
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'settings_downloads');
+    });
+
+    testOnPhones('the reminder', (tester) async {
+      final device = FakeDevice()..notifications.agrees = false;
+      final container = await openSettings(tester, device: device);
+      await tester.tap(find.text('Hatırlatma'));
+      await tester.pumpAndSettle();
+      final on = find.descendant(of: find.byType(SegmentedChoice<bool>), matching: find.text('Açık'));
+      await tester.tap(on);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'settings_reminder_blocked');
+      device.notifications.agrees = true;
+      await tester.tap(on);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'settings_reminder');
     });
 
     testOnPhones('about the app', (tester) async {

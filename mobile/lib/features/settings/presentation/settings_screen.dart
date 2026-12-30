@@ -4,10 +4,12 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/reminders/reminders.dart';
 import 'package:litline/core/widgets/goal_sheet.dart';
 import 'package:litline/core/widgets/level_sheet.dart';
 import 'package:litline/core/widgets/reading_settings.dart';
 import 'package:litline/features/settings/presentation/downloads_sheet.dart';
+import 'package:litline/features/settings/presentation/reminder_sheet.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +24,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final ReaderProfile(:level, :dailyGoalMinutes) = ref.watch(readerProfileProvider);
+    final (:time, :isOn, isBlocked: _) = ref.watch(reminderProvider);
     final stories = ref.watch(storiesOnPhoneProvider).value;
     return Scaffold(
       body: TitledPage(
@@ -39,6 +42,11 @@ class SettingsScreen extends ConsumerWidget {
               title: texts.daily_goal,
               value: texts.minutes(dailyGoalMinutes),
               onPressed: () => unawaited(showGoalSheet(context, ref)),
+            ),
+            SettingTile(
+              title: texts.reminder_title,
+              value: isOn ? clockText(context, time) : texts.reminder_off,
+              onPressed: () => unawaited(showReminder(context)),
             ),
             // How a story looks and sounds at first depends on the level.
             if (level != null)

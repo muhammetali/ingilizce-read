@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "com.fixmob.litline"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs a newer one than Flutter's own (flutter.compileSdkVersion).
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications works with java.time, which old phones do not have.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -44,4 +47,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

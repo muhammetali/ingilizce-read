@@ -5,15 +5,17 @@ set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 app=${1:?usage: tools/brand/make.sh APP_DIR}
 docker build -q -t litline-brand "$root/tools/brand" >/dev/null
-docker run --rm -v "$root:/repo" -w /repo -e PYTHONDONTWRITEBYTECODE=1 litline-brand python tools/brand/make_brand.py
+docker run --rm -v "$root:/repo" -w /repo -e PYTHONDONTWRITEBYTECODE=1 litline-brand python tools/brand/make_brand.py "$app"
 cd "$root/$app"
 # Both packages also rewrite project files without need (flutter_launcher_icons 0.14.4
-# puts "AppIcon" into an unrelated build setting), so keep these two as they were.
+# puts "AppIcon" into an unrelated build setting, flutter_native_splash takes the
+# orientation out of the manifest), so keep these as they were.
 keep=$(mktemp -d)
-cp ios/Runner.xcodeproj/project.pbxproj ios/Runner/Info.plist "$keep/"
+cp ios/Runner.xcodeproj/project.pbxproj ios/Runner/Info.plist android/app/src/main/AndroidManifest.xml "$keep/"
 restore() {
   cp "$keep/project.pbxproj" ios/Runner.xcodeproj/project.pbxproj
   cp "$keep/Info.plist" ios/Runner/Info.plist
+  cp "$keep/AndroidManifest.xml" android/app/src/main/AndroidManifest.xml
   rm -rf "$keep"
 }
 trap restore EXIT

@@ -3,8 +3,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/voices.dart';
 import 'package:litline/core/database/database.dart';
-import 'package:litline/core/error_log.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/core/widgets/choices.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
@@ -27,15 +27,7 @@ class _ReadingSettings extends ConsumerStatefulWidget {
   ConsumerState<_ReadingSettings> createState() => _ReadingSettingsState();
 }
 
-class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
-  /// Whether the last choice could not be kept.
-  bool _isLost = false;
-
-  Future<void> _choose<T extends Object>(Choice<T> choice, T value) async {
-    final isKept = await attempt(ref.read(preferencesStoreProvider).choose(choice, value));
-    if (mounted) setState(() => _isLost = !isKept);
-  }
-
+class _ReadingSettingsState extends ConsumerState<_ReadingSettings> with KeepsChoices {
   @override
   Widget build(BuildContext context) {
     final _ReadingSettings(:level, :voiceNote) = widget;
@@ -50,28 +42,23 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
           header: true,
           child: Text(texts.reading_settings, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
-        // A toast would lie behind the sheet.
-        if (_isLost)
-          Semantics(
-            liveRegion: true,
-            child: Text(texts.save_failed, style: AppText.caption.copyWith(color: colors.wrong)),
-          ),
-        _Setting(
+        if (isLost) ChoiceWarning(texts.save_failed),
+        NamedChoice(
           name: texts.reading_size,
-          child: _SizeSlider(step: preferences.readingStep, onChanged: (step) => _choose(Choice.readingStep, step)),
+          child: _SizeSlider(step: preferences.readingStep, onChanged: (step) => choose(Choice.readingStep, step)),
         ),
         if (voices.isNotEmpty) ...[
-          _Setting(
+          NamedChoice(
             name: texts.reading_voice,
             child: SegmentedChoice(
               options: [for (final voice in voices) (voice.code, _nameOf(texts, voice, voices))],
               value: _voiceOf(preferences, voices).code,
-              onChanged: (code) => _choose(Choice.voice, code),
+              onChanged: (code) => choose(Choice.voice, code),
             ),
           ),
           ?voiceNote,
         ],
-        _Setting(
+        NamedChoice(
           name: texts.reading_speed,
           child: SegmentedChoice(
             options: [
@@ -80,10 +67,10 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
               (ReadingSpeed.normal, texts.reading_speed_normal),
             ],
             value: preferences.speedFor(level),
-            onChanged: (speed) => _choose(Choice.speed, speed),
+            onChanged: (speed) => choose(Choice.speed, speed),
           ),
         ),
-        _Setting(
+        NamedChoice(
           name: texts.reading_pause,
           child: SegmentedChoice(
             options: [
@@ -93,10 +80,10 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
               (PauseMode.tap, texts.reading_pause_tap),
             ],
             value: preferences.pause,
-            onChanged: (pause) => _choose(Choice.pause, pause),
+            onChanged: (pause) => choose(Choice.pause, pause),
           ),
         ),
-        _Setting(
+        NamedChoice(
           name: texts.reading_theme,
           child: SegmentedChoice(
             options: [
@@ -105,10 +92,10 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
               (PaperTheme.night, texts.reading_theme_night),
             ],
             value: preferences.theme ?? (colors.brightness == Brightness.dark ? PaperTheme.night : PaperTheme.white),
-            onChanged: (theme) => _choose(Choice.theme, theme),
+            onChanged: (theme) => choose(Choice.theme, theme),
           ),
         ),
-        _Setting(
+        NamedChoice(
           name: texts.reading_marker,
           child: MarkerChoice(
             value: preferences.marker,
@@ -119,7 +106,7 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
               MarkerColor.orange => texts.reading_marker_orange,
               MarkerColor.blue => texts.reading_marker_blue,
             },
-            onChanged: (marker) => _choose(Choice.marker, marker),
+            onChanged: (marker) => choose(Choice.marker, marker),
           ),
         ),
       ],
@@ -140,31 +127,6 @@ class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
       _ => voice.name,
     };
   }
-}
-
-class _Setting extends StatelessWidget {
-  const _Setting({required this.name, required this.child});
-
-  final String name;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s4),
-    // Said before the first of its choices.
-    child: Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(name, style: AppText.label.copyWith(color: AppColors.of(context).ink)),
-          const SizedBox(height: Space.s2),
-          child,
-        ],
-      ),
-    ),
-  );
 }
 
 /// From a small letter to a large one, as the stories are set.

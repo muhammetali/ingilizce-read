@@ -11,6 +11,7 @@ import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/device/phone_notifications.dart';
 import 'package:litline/core/device/players.dart';
 import 'package:litline/core/device/screen_light.dart';
 import 'package:litline/core/network/server.dart';
@@ -57,6 +58,7 @@ ProviderContainer appContainer(
         audioEngineProvider.overrideWithValue(phone.makeEngine),
         clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
         screenLightProvider.overrideWithValue(phone.light),
+        phoneNotificationsProvider.overrideWithValue(phone.notifications),
         appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
         previewFilesProvider.overrideWithValue(previewFiles ?? MemoryFiles()),
         previewTokenProvider.overrideWithValue(tokens),
@@ -119,6 +121,7 @@ Future<ProviderContainer> openApp(
   if (!newcomer) await welcome(container);
   await prepare(container);
   await tester.pumpWidget(appIn(container));
+  keepReminding(container);
   content.hold == null ? await tester.pumpAndSettle() : await pumpAFewTimes(tester);
   return container;
 }

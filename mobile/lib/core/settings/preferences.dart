@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/query_provider.dart';
+import 'package:litline/core/reminders/clock_time.dart';
 import 'package:reader/reader.dart';
 
 /// How fast the stories are played.
@@ -56,6 +57,8 @@ class Choice<T extends Object> {
 
   /// The code of a voice of the catalog.
   static const voice = Choice<String>._('voice', null);
+  static const reminder = Choice._('reminder_enabled', {true: 'true', false: 'false'});
+  static const reminderTime = Choice<ClockTime>._('reminder_time', null);
 
   /// Null when nothing was chosen, or something that this version of the app does not know.
   T? _read(Map<String, String> stored) {
@@ -84,6 +87,12 @@ class Preferences {
 
   /// Null: the voice that the catalog names.
   String? get voice => Choice.voice._read(_stored);
+
+  /// Whoever has not asked for it is not reminded.
+  bool get wantsReminder => Choice.reminder._read(_stored) ?? false;
+
+  /// In the evening, when most people have time to read.
+  ClockTime get reminderTime => Choice.reminderTime._read(_stored) ?? const ClockTime.stored('20:00');
 
   /// Beginners hear the stories a little slower.
   ReadingSpeed speedFor(String level) =>

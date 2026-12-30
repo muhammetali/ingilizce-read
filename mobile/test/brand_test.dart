@@ -62,6 +62,27 @@ void main() {
     expect(readPng('$res/mipmap-xxxhdpi/ic_launcher.png').width, 192);
   });
 
+  test('Android finds the icon of the reminder, as a shape without a colour, and keeps it in a release', () {
+    const res = 'android/app/src/main/res';
+    const icon = 'ic_notification';
+    for (final (density, size) in [('mdpi', 24), ('hdpi', 36), ('xhdpi', 48), ('xxhdpi', 72), ('xxxhdpi', 96)]) {
+      final png = readPng('$res/drawable-$density/$icon.png');
+      expect((png.width, png.height, png.colorType), (size, size, 6), reason: density);
+    }
+    expect(File('lib/core/device/phone_notifications.dart').readAsStringSync(), contains("'$icon'"));
+    expect(File('$res/raw/keep.xml').readAsStringSync(), contains('@drawable/$icon"'));
+  });
+
+  test('Android lets the reminder come, also after the phone was switched off', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    for (final name in ['ScheduledNotificationReceiver', 'ScheduledNotificationBootReceiver']) {
+      expect(manifest, contains('com.dexterous.flutterlocalnotifications.$name"'));
+    }
+    expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
+    // Exact alarms need a reason that the shop accepts; a reminder to read has none.
+    expect(manifest, isNot(contains('EXACT_ALARM')));
+  });
+
   test('generating the icons leaves the Xcode build settings alone', () {
     final project = File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     expect(project, isNot(contains('ASSET_SYMBOL_EXTENSIONS = AppIcon')));

@@ -2,13 +2,15 @@
 
 Sources: icon.svg, icon-mark.svg, the Literata font and the theme colours in
 colors.dart. Writes the master PNGs that flutter_launcher_icons and
-flutter_native_splash turn into platform files, and the wordmark the app shows.
+flutter_native_splash turn into platform files, the wordmark the app shows, and
+the icon that Android puts on a notification of the app given as the argument.
 Everything written here is generated: change a source and run make.sh again.
 """
 
 import io
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import uharfbuzz as hb
@@ -27,6 +29,9 @@ FLUTTER_ASSETS = DESIGN / "assets/brand"
 
 HEADER_WIDTH = 120  # logical pixels of the wordmark inside the app
 SPLASH_WIDTH = 180  # logical pixels of the wordmark on the launch screen
+NOTIFICATION_SIZE = 24  # logical pixels; Android takes only the shape and colours it itself
+NOTIFICATION_MARGIN = 1  # logical pixels that Android wants empty on every side
+DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 SPLASH_MARK_SHARE = 0.78  # Android 12 cuts its launch image to a circle; this keeps the letter off the edge
 
 
@@ -46,6 +51,11 @@ def on_wider_canvas(image: Image.Image, size: int) -> Image.Image:
     canvas = Image.new("RGBA", (size, size))
     canvas.paste(image, ((size - image.width) // 2, (size - image.height) // 2))
     return canvas
+
+
+def without_margins(image: Image.Image) -> Image.Image:
+    drawn = image.crop(image.getbbox())
+    return on_wider_canvas(drawn, max(drawn.size))
 
 
 def save(image: Image.Image, path: Path, *, opaque: bool = False) -> None:
@@ -98,7 +108,7 @@ def wordmark(ink: str, stroke: str) -> tuple[str, float]:
     return svg, view_height / view_width
 
 
-def main() -> None:
+def main(app: Path) -> None:
     icon = (BRAND / "icon.svg").read_text()
     mark = (BRAND / "icon-mark.svg").read_text()
     navy = re.search(r'<rect[^>]*fill="(#[0-9A-Fa-f]{6})"', icon).group(1)
@@ -106,7 +116,14 @@ def main() -> None:
 
     save(render(icon, 1024), MASTERS / "icon.png", opaque=True)
     save(render(mark, 1024), MASTERS / "icon_mark.png")
-    save(render(re.sub(r'fill="#[0-9A-Fa-f]{6}"', 'fill="#FFFFFF"', mark), 1024), MASTERS / "icon_monochrome.png")
+    white = re.sub(r'fill="#[0-9A-Fa-f]{6}"', 'fill="#FFFFFF"', mark)
+    monochrome = render(white, 1024)
+    save(monochrome, MASTERS / "icon_monochrome.png")
+    shape = without_margins(monochrome)
+    for density, scale in DENSITIES.items():
+        size, inner = (round(side * scale) for side in (NOTIFICATION_SIZE, NOTIFICATION_SIZE - 2 * NOTIFICATION_MARGIN))
+        small = on_wider_canvas(shape.resize((inner, inner), Image.Resampling.LANCZOS), size)
+        save(small, app / f"android/app/src/main/res/drawable-{density}/ic_notification.png")
     save(on_wider_canvas(render(mark, round(960 * SPLASH_MARK_SHARE)), 960), MASTERS / "splash_android12.png")
 
     for suffix, ink in (("", navy), ("_night", theme_color("night", "ink"))):
@@ -123,4 +140,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(ROOT / sys.argv[1])
