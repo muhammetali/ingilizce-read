@@ -9,12 +9,13 @@ from django.utils import timezone
 
 from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
+from apps.content.tests.factories import make_story
 from apps.curriculum.models import Level
 from apps.curriculum.services import seed_curriculum
 from apps.curriculum.tests.factories import make_unit
 from apps.pipeline import queue, worker
 from apps.pipeline.errors import ProductionError
-from apps.pipeline.models import Job, StepRun
+from apps.pipeline.models import Job, StepRun, ValidationReport
 from apps.pipeline.providers.base import ProviderMisconfigured, ProviderRejected, ProviderUnavailable
 from apps.pipeline.registry import STEPS
 from apps.pipeline.samples import load_samples
@@ -170,7 +171,7 @@ def test_produced_from_the_queue_a_story_waits_for_its_review():
     queue.enqueue(KIND, story)
     job = work()
     assert (job.status, job.error) == (Status.SUCCEEDED, "")
-    assert [run.step for run in job.steps.all()] == ["write", "annotate", "speak", "review"]
+    assert [run.step for run in job.steps.all()] == ["write", "check", "annotate", "speak", "review"]
     story.refresh_from_db()
     assert (story.status, story.title) == (Story.Status.IN_REVIEW, sample.story["title"])
     assert story.narrations.count() == story.texts.count() == 1
@@ -211,3 +212,21 @@ def test_a_database_that_is_away_does_not_end_the_worker(monkeypatch):
     monkeypatch.setattr(this, "work_once", work_once)
     this.run()
     assert len(calls) == 3
+
+
+def test_the_panel_shows_a_report_in_words(admin_client):
+    issues = [
+        {"code": "digits", "severity": "warning", "sentence_index": 2, "message": "“3” yazıyla yazılmalı."},
+        {"code": "length", "severity": "error", "sentence_index": None, "message": "Too <long>"},
+    ]
+    report = ValidationReport.objects.create(
+        story=make_story("The bus stops."),
+        passed=False,
+        issues=issues,
+        metrics={"words": 3, "above_level": {"bus|NOUN": "A2"}},
+    )
+    page = admin_client.get(f"/admin/pipeline/validationreport/{report.pk}/change/").content.decode()
+    error, warning = "<b>Hata</b>, Hikâye: Too &lt;long&gt;", "<b>Uyarı</b>, 3. cümle: “3” yazıyla yazılmalı."
+    assert 0 < page.index(error) < page.index(warning)
+    assert "Kelime: 3" in page
+    assert "Seviye üstü sözcükler: bus|NOUN (A2)" in page

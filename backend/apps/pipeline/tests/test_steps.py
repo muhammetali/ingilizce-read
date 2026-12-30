@@ -5,7 +5,7 @@ import pytest
 from apps.audio.models import WordRecording
 from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
-from apps.curriculum.models import Lexeme, LexemeGloss
+from apps.curriculum.models import BannedTerm, Lexeme, LexemeGloss
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
 from apps.pipeline import sound
 from apps.pipeline.answers import StoryAnnotation
@@ -14,6 +14,7 @@ from apps.pipeline.providers.base import LlmResult, SynthesisResult
 from apps.pipeline.providers.fake import FakeLlm, FakeParser, FakeTts
 from apps.pipeline.samples import load_samples
 from apps.pipeline.steps.annotate import AnnotationError, annotate_story
+from apps.pipeline.steps.check import check_story
 from apps.pipeline.steps.speak import (
     LEAD_IN_MS,
     PARAGRAPH_GAP_MS,
@@ -108,6 +109,35 @@ def test_a_word_from_another_story_does_not_stand_for_its_namesake(story):
 def test_names_and_numbers_in_digits_are_no_dictionary_words(story, lemma, pos):
     assert lexeme_of(lemma, pos, story.language) is None
     assert not Lexeme.objects.exists()
+
+
+# Checking
+
+
+def test_the_report_tells_what_a_reader_of_the_level_does_not_know(written):
+    report = check_story(written, FakeParser())
+    assert not report.passed
+    [coverage] = [issue for issue in report.issues if issue["code"] == "coverage"]
+    assert (coverage["severity"], coverage["sentence_index"]) == ("error", None)
+    assert report.metrics["words"] == written.word_count
+    assert "bus|NOUN" in report.metrics["unknown_level"]
+
+
+def test_with_known_words_only_the_story_passes(written):
+    level = written.unit.level
+    Lexeme.objects.update(level=level)
+    type(level).objects.filter(pk=level.pk).update(max_sentence_words=20, max_avg_sentence_words=20, max_words=500)
+    report = check_story(Story.objects.get(pk=written.pk), FakeParser())
+    assert report.passed, report.issues
+    assert written.validation_reports.latest() == report
+
+
+def test_only_active_terms_are_banned(written):
+    for term, is_active in (("bus", True), ("ticket", False)):
+        BannedTerm.objects.create(language=written.language, term=term, is_active=is_active)
+    banned = [issue for issue in check_story(written, FakeParser()).issues if issue["code"] == "banned_terms"]
+    assert banned
+    assert all("bus" in issue["message"].lower() for issue in banned)
 
 
 # Explaining

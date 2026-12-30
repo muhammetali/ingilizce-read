@@ -10,7 +10,7 @@ from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
 from apps.content.tests.factories import make_story
 from apps.curriculum.models import BannedTerm, GrammarTopic, Lexeme
-from apps.pipeline.models import Job, LlmCall, StepRun
+from apps.pipeline.models import Job, LlmCall, StepRun, ValidationReport
 from apps.publishing.tests.factories import make_course, make_release
 from apps.remote_config.models import ConfigEntry
 from apps.remote_config.services import seed_remote_config
@@ -35,6 +35,8 @@ def records(admin_user):
     job = Job.objects.create(kind=Job.Kind.PRODUCE_STORY, story=story)
     StepRun.objects.create(job=job, step="write")
     LlmCall.objects.create(job=job, purpose="story", provider="fake", model="fake", request={"text": "ğ"})
+    issues = [{"code": "length", "severity": "error", "sentence_index": 0, "message": "Too <long>"}]
+    ValidationReport.objects.create(story=story, passed=False, issues=issues, metrics={"words": 3, "names": ["Tom"]})
     return story
 
 
