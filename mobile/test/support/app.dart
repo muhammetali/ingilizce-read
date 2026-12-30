@@ -6,13 +6,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/app.dart';
 import 'package:litline/core/config/env.dart';
+import 'package:litline/core/content/content_files.dart';
+import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/network/server.dart';
 
 import 'fake_content.dart';
+import 'phone.dart';
 
-/// The app's providers with [content] as the server and an empty database in memory, or one made by [open].
-ProviderContainer appContainer(FakeContent content, {AppDatabase Function()? open}) {
+/// The app's providers with [content] as the server and an empty database in memory, or one made by [open]. The folder
+/// for the stories is [files], and [seed] is what travels inside the app: normally nothing.
+ProviderContainer appContainer(
+  FakeContent content, {
+  AppDatabase Function()? open,
+  MemoryFiles? files,
+  SeedBundle? seed,
+}) {
   // Every test has a database of its own.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   final container = ProviderContainer(
@@ -26,6 +35,8 @@ ProviderContainer appContainer(FakeContent content, {AppDatabase Function()? ope
         ),
       ),
       dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
+      contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
+      seedBundleProvider.overrideWithValue(seed ?? SeedBundle()),
       databaseProvider.overrideWith((ref) {
         // Otherwise a closed stream leaves a timer behind, which a widget test takes for a mistake.
         final database =

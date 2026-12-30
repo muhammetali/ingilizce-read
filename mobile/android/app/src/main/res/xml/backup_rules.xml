@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The progress of the reader is backed up. The stories are not: they can be fetched again, and
+     a backup of more than 25 MB is not made at all. -->
+<full-backup-content>
+    <exclude domain="file" path="content/"/>
+</full-backup-content>

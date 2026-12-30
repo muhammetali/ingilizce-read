@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/config/env.dart';
+import 'package:litline/core/content/catalog_store.dart';
+import 'package:litline/core/content/content_files.dart';
+import 'package:litline/core/content/reader_story.dart';
+import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/content/story_downloads.dart';
+import 'package:litline/core/content/story_files.dart';
+import 'package:litline/core/content/story_pack.dart';
+import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/network/failures.dart';
+import 'package:reader/reader.dart';
+
+/// A story that is ready to be read.
+@immutable
+class OpenStory {
+  const OpenStory({
+    required this.row,
+    required this.pack,
+    required this.story,
+    required this.voice,
+    required this.wantedVoice,
+    required this.audio,
+    required this.words,
+  });
+
+  final StoryRow row;
+  final StoryPack pack;
+  final ReaderStory story;
+
+  /// The voice it is read with. Not the one that was wanted when that one could not be fetched.
+  final String voice;
+  final String wantedVoice;
+  final AudioLocation audio;
+  final AudioLocation words;
+}
+
+/// Opens stories: from the phone, or from the server when they are not there yet.
+class StoryOpener {
+  StoryOpener(this._ref);
+
+  final Ref _ref;
+
+  /// [wantedVoice] is a code of the catalog; null leaves the choice to it. Throws a [Failure]. Without a network the
+  /// story opens as well as the phone can: in an earlier version, or with the voice it has.
+  Future<OpenStory> open(String storyId, {String? wantedVoice}) async {
+    final catalog = _ref.read(catalogStoreProvider);
+    final row = await catalog.story(storyId);
+    if (row == null) throw IntegrityFailure(storyId);
+    final course = _ref.read(envProvider).course;
+    final wanted = row.files.voiceFor(wanted: wantedVoice, standard: await catalog.standardVoice(course));
+    try {
+      return await _read(row, wanted, await _bring(row, wanted));
+    } on IntegrityFailure {
+      // What lies on the phone is damaged. Once more, all of it.
+      await _ref.read(storedStoriesProvider).remove(storyId);
+      return _read(row, wanted, await _bring(row, wanted));
+    }
+  }
+
+  /// Sees to the files and says with which voice the story can be read.
+  Future<String> _bring(StoryRow row, String wanted) async {
+    final stored = _ref.read(storedStoriesProvider);
+    if ((await stored.of(row.id)).has(row.files, wanted)) return wanted;
+    try {
+      await _ref.read(storyDownloadsProvider.notifier).fetch(row.id, row.files, wanted);
+      return wanted;
+    } on CancelledFailure {
+      rethrow;
+    } on Failure {
+      final voices = (await stored.of(row.id)).voices;
+      if (voices.isEmpty) rethrow;
+      return voices.contains(wanted) ? wanted : voices.first;
+    }
+  }
+
+  Future<OpenStory> _read(StoryRow row, String wanted, String voice) async {
+    final files = _ref.read(contentFilesProvider);
+    final stored = await _ref.read(storedStoriesProvider).of(row.id);
+    String ofVoice(DownloadKind kind) => stored.ofVoice(kind, voice)!.name;
+    final pack = await files.open([
+      stored[DownloadKind.base]!.name,
+      stored[DownloadKind.support]!.name,
+      ofVoice(DownloadKind.timings),
+      ofVoice(DownloadKind.words),
+    ], StoryPack.read);
+    final madeForEachOther = pack.madeFor(
+      base: stored[DownloadKind.base]!.sha256,
+      audio: stored.ofVoice(DownloadKind.audio, voice)!.sha256,
+      wordsAudio: stored.ofVoice(DownloadKind.wordsAudio, voice)!.sha256,
+    );
+    if (!madeForEachOther) throw IntegrityFailure(row.id);
+    return OpenStory(
+      row: row,
+      pack: pack,
+      story: readerStory(pack),
+      voice: voice,
+      wantedVoice: wanted,
+      audio: FileAudio(await files.pathOf(ofVoice(DownloadKind.audio))),
+      words: FileAudio(await files.pathOf(ofVoice(DownloadKind.wordsAudio))),
+    );
+  }
+}
+
+final storyOpenerProvider = Provider<StoryOpener>(StoryOpener.new);

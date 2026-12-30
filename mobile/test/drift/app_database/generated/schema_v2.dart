@@ -2459,8 +2459,8 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<String> localPath = GeneratedColumn<String>(
-    'local_path',
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -2475,32 +2475,14 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  late final GeneratedColumn<String> state = GeneratedColumn<String>(
-    'state',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
   @override
   List<GeneratedColumn> get $columns => [
     storyId,
     kind,
     voice,
     sha256,
-    localPath,
+    name,
     bytes,
-    state,
-    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2529,21 +2511,13 @@ class Downloads extends Table with TableInfo<Downloads, DownloadsData> {
         DriftSqlType.string,
         data['${effectivePrefix}sha256'],
       )!,
-      localPath: attachedDatabase.typeMapping.read(
+      name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}local_path'],
+        data['${effectivePrefix}name'],
       )!,
       bytes: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bytes'],
-      )!,
-      state: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}state'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}updated_at'],
       )!,
     );
   }
@@ -2566,19 +2540,15 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
   final String kind;
   final String voice;
   final String sha256;
-  final String localPath;
+  final String name;
   final int bytes;
-  final String state;
-  final int updatedAt;
   const DownloadsData({
     required this.storyId,
     required this.kind,
     required this.voice,
     required this.sha256,
-    required this.localPath,
+    required this.name,
     required this.bytes,
-    required this.state,
-    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2587,10 +2557,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
     map['kind'] = Variable<String>(kind);
     map['voice'] = Variable<String>(voice);
     map['sha256'] = Variable<String>(sha256);
-    map['local_path'] = Variable<String>(localPath);
+    map['name'] = Variable<String>(name);
     map['bytes'] = Variable<int>(bytes);
-    map['state'] = Variable<String>(state);
-    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -2600,10 +2568,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
       kind: Value(kind),
       voice: Value(voice),
       sha256: Value(sha256),
-      localPath: Value(localPath),
+      name: Value(name),
       bytes: Value(bytes),
-      state: Value(state),
-      updatedAt: Value(updatedAt),
     );
   }
 
@@ -2617,10 +2583,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
       kind: serializer.fromJson<String>(json['kind']),
       voice: serializer.fromJson<String>(json['voice']),
       sha256: serializer.fromJson<String>(json['sha256']),
-      localPath: serializer.fromJson<String>(json['localPath']),
+      name: serializer.fromJson<String>(json['name']),
       bytes: serializer.fromJson<int>(json['bytes']),
-      state: serializer.fromJson<String>(json['state']),
-      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -2631,10 +2595,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
       'kind': serializer.toJson<String>(kind),
       'voice': serializer.toJson<String>(voice),
       'sha256': serializer.toJson<String>(sha256),
-      'localPath': serializer.toJson<String>(localPath),
+      'name': serializer.toJson<String>(name),
       'bytes': serializer.toJson<int>(bytes),
-      'state': serializer.toJson<String>(state),
-      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -2643,19 +2605,15 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
     String? kind,
     String? voice,
     String? sha256,
-    String? localPath,
+    String? name,
     int? bytes,
-    String? state,
-    int? updatedAt,
   }) => DownloadsData(
     storyId: storyId ?? this.storyId,
     kind: kind ?? this.kind,
     voice: voice ?? this.voice,
     sha256: sha256 ?? this.sha256,
-    localPath: localPath ?? this.localPath,
+    name: name ?? this.name,
     bytes: bytes ?? this.bytes,
-    state: state ?? this.state,
-    updatedAt: updatedAt ?? this.updatedAt,
   );
   DownloadsData copyWithCompanion(DownloadsCompanion data) {
     return DownloadsData(
@@ -2663,10 +2621,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
       kind: data.kind.present ? data.kind.value : this.kind,
       voice: data.voice.present ? data.voice.value : this.voice,
       sha256: data.sha256.present ? data.sha256.value : this.sha256,
-      localPath: data.localPath.present ? data.localPath.value : this.localPath,
+      name: data.name.present ? data.name.value : this.name,
       bytes: data.bytes.present ? data.bytes.value : this.bytes,
-      state: data.state.present ? data.state.value : this.state,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -2677,25 +2633,14 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
           ..write('kind: $kind, ')
           ..write('voice: $voice, ')
           ..write('sha256: $sha256, ')
-          ..write('localPath: $localPath, ')
-          ..write('bytes: $bytes, ')
-          ..write('state: $state, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('name: $name, ')
+          ..write('bytes: $bytes')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    storyId,
-    kind,
-    voice,
-    sha256,
-    localPath,
-    bytes,
-    state,
-    updatedAt,
-  );
+  int get hashCode => Object.hash(storyId, kind, voice, sha256, name, bytes);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2704,10 +2649,8 @@ class DownloadsData extends DataClass implements Insertable<DownloadsData> {
           other.kind == this.kind &&
           other.voice == this.voice &&
           other.sha256 == this.sha256 &&
-          other.localPath == this.localPath &&
-          other.bytes == this.bytes &&
-          other.state == this.state &&
-          other.updatedAt == this.updatedAt);
+          other.name == this.name &&
+          other.bytes == this.bytes);
 }
 
 class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
@@ -2715,20 +2658,16 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
   final Value<String> kind;
   final Value<String> voice;
   final Value<String> sha256;
-  final Value<String> localPath;
+  final Value<String> name;
   final Value<int> bytes;
-  final Value<String> state;
-  final Value<int> updatedAt;
   final Value<int> rowid;
   const DownloadsCompanion({
     this.storyId = const Value.absent(),
     this.kind = const Value.absent(),
     this.voice = const Value.absent(),
     this.sha256 = const Value.absent(),
-    this.localPath = const Value.absent(),
+    this.name = const Value.absent(),
     this.bytes = const Value.absent(),
-    this.state = const Value.absent(),
-    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DownloadsCompanion.insert({
@@ -2736,27 +2675,21 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
     required String kind,
     this.voice = const Value.absent(),
     required String sha256,
-    required String localPath,
+    required String name,
     required int bytes,
-    required String state,
-    required int updatedAt,
     this.rowid = const Value.absent(),
   }) : storyId = Value(storyId),
        kind = Value(kind),
        sha256 = Value(sha256),
-       localPath = Value(localPath),
-       bytes = Value(bytes),
-       state = Value(state),
-       updatedAt = Value(updatedAt);
+       name = Value(name),
+       bytes = Value(bytes);
   static Insertable<DownloadsData> custom({
     Expression<String>? storyId,
     Expression<String>? kind,
     Expression<String>? voice,
     Expression<String>? sha256,
-    Expression<String>? localPath,
+    Expression<String>? name,
     Expression<int>? bytes,
-    Expression<String>? state,
-    Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2764,10 +2697,8 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
       if (kind != null) 'kind': kind,
       if (voice != null) 'voice': voice,
       if (sha256 != null) 'sha256': sha256,
-      if (localPath != null) 'local_path': localPath,
+      if (name != null) 'name': name,
       if (bytes != null) 'bytes': bytes,
-      if (state != null) 'state': state,
-      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2777,10 +2708,8 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
     Value<String>? kind,
     Value<String>? voice,
     Value<String>? sha256,
-    Value<String>? localPath,
+    Value<String>? name,
     Value<int>? bytes,
-    Value<String>? state,
-    Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
     return DownloadsCompanion(
@@ -2788,10 +2717,8 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
       kind: kind ?? this.kind,
       voice: voice ?? this.voice,
       sha256: sha256 ?? this.sha256,
-      localPath: localPath ?? this.localPath,
+      name: name ?? this.name,
       bytes: bytes ?? this.bytes,
-      state: state ?? this.state,
-      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2811,17 +2738,11 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
     if (sha256.present) {
       map['sha256'] = Variable<String>(sha256.value);
     }
-    if (localPath.present) {
-      map['local_path'] = Variable<String>(localPath.value);
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
     if (bytes.present) {
       map['bytes'] = Variable<int>(bytes.value);
-    }
-    if (state.present) {
-      map['state'] = Variable<String>(state.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<int>(updatedAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2836,10 +2757,8 @@ class DownloadsCompanion extends UpdateCompanion<DownloadsData> {
           ..write('kind: $kind, ')
           ..write('voice: $voice, ')
           ..write('sha256: $sha256, ')
-          ..write('localPath: $localPath, ')
+          ..write('name: $name, ')
           ..write('bytes: $bytes, ')
-          ..write('state: $state, ')
-          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

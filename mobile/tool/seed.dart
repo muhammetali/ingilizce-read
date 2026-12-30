@@ -25,15 +25,19 @@ Future<void> main(List<String> arguments) async {
 }
 
 /// Fills [target] anew and returns the number of files. As long as one of them is missing, it stays as it was.
+/// The hidden file that keeps the folder in the repository stays too: the app names the folder in its pubspec.
 Future<int> writeSeed(ContentClient client, String course, Directory target) async {
   final pointer = await client.pointer(course);
   final catalog = await client.manifest(pointer.manifest);
   final contents = <String, List<int>>{seedPointer: utf8.encode(jsonEncode(pointer.toJson()))};
-  for (final file in seedFiles(pointer.manifest, catalog)) {
-    contents[seedName(file)] = await client.file(file);
+  final files = [pointer.manifest, for (final needed in seedOf(catalog).values.expand((files) => files)) needed.file];
+  for (final file in files) {
+    contents[fileName(file)] = await client.file(file);
   }
-  if (target.existsSync()) target.deleteSync(recursive: true);
   target.createSync(recursive: true);
+  for (final old in target.listSync().whereType<File>()) {
+    if (!old.uri.pathSegments.last.startsWith('.')) old.deleteSync();
+  }
   for (final MapEntry(key: name, value: bytes) in contents.entries) {
     File('${target.path}/$name').writeAsBytesSync(bytes);
   }

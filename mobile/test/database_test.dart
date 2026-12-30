@@ -125,22 +125,20 @@ void main() {
   });
 
   test('a file without a voice is stored once', () async {
-    Future<void> insert(DownloadState state) => database
+    Future<void> insert(String sha256) => database
         .into(database.downloads)
         .insertOnConflictUpdate(
           DownloadsCompanion.insert(
             storyId: 's',
             kind: DownloadKind.base,
-            sha256: 'x',
-            localPath: 'x.json',
+            sha256: sha256,
+            name: '$sha256.json',
             bytes: 1,
-            state: state,
-            updatedAt: moment,
           ),
         );
-    await insert(DownloadState.pending);
-    await insert(DownloadState.done);
-    expect((await database.select(database.downloads).getSingle()).state, DownloadState.done);
+    await insert('x');
+    await insert('y');
+    expect((await database.select(database.downloads).getSingle()).sha256, 'y');
   });
 
   test('a word is in one of six boxes', () async {

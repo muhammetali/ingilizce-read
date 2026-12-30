@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:design_system/design_system.dart' show StoryRow;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:litline/app/app.dart';
+import 'package:litline/app/start.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/catalog_sync.dart';
+import 'package:litline/core/content/content_files.dart';
+import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +21,9 @@ void main() {
   testWidgets('the app starts', (tester) async {
     final container = ProviderContainer(overrides: [envProvider.overrideWithValue(Env.ofThisBuild())]);
     addTearDown(container.dispose);
+    final watch = Stopwatch()..start();
+    await prepare(container);
+    debugPrint('ready after ${watch.elapsedMilliseconds} ms');
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const LitlineApp()));
     await tester.pumpAndSettle();
     for (final name in ['Tekrar', 'İlerleme', 'Kütüphane']) {
@@ -31,5 +39,11 @@ void main() {
     final stories = await database.select(database.stories).get();
     expect(stories, isNotEmpty);
     expect(find.byType(StoryRow), findsNWidgets(stories.length));
+    for (final story in stories) {
+      final opened = await container.read(storyOpenerProvider).open(story.id);
+      expect(opened.story.title, story.title);
+      expect(File(opened.audio.path).existsSync() && File(opened.words.path).existsSync(), isTrue);
+    }
+    expect(await container.read(contentFilesProvider).names(), hasLength(6 * stories.length));
   });
 }

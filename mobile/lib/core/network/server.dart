@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -15,7 +16,10 @@ class Server {
   final Dio _dio;
   final Uri _base;
 
-  Future<Uint8List> get(String path) async {
+  /// [onReceived] hears how many bytes have come so far. When [cancelled] ends, the request is given up.
+  Future<Uint8List> get(String path, {void Function(int bytes)? onReceived, Future<void>? cancelled}) async {
+    final token = CancelToken();
+    unawaited(cancelled?.then((_) => token.cancel()));
     final address = _base.replace(
       pathSegments: [
         for (final part in [..._base.pathSegments, ...path.split('/')])
@@ -23,7 +27,12 @@ class Server {
       ],
     );
     try {
-      final response = await _dio.getUri<Uint8List>(address, options: Options(responseType: ResponseType.bytes));
+      final response = await _dio.getUri<Uint8List>(
+        address,
+        options: Options(responseType: ResponseType.bytes),
+        onReceiveProgress: (received, _) => onReceived?.call(received),
+        cancelToken: token,
+      );
       return response.data!;
     } on DioException catch (error) {
       throw _failure(error);
@@ -38,9 +47,9 @@ class Server {
     DioExceptionType.connectionError => const OfflineFailure(),
     // The connection broke while the answer was on its way.
     DioExceptionType.unknown when error.error is IOException => const OfflineFailure(),
+    DioExceptionType.cancel => const CancelledFailure(),
     DioExceptionType.badResponse ||
     DioExceptionType.badCertificate ||
-    DioExceptionType.cancel ||
     DioExceptionType.unknown => ServerFailure(error.response?.statusCode),
   };
 }

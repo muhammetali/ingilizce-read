@@ -24,10 +24,18 @@ class ContentClient {
 
   /// A file that never changes, exactly as it was published.
   Future<Uint8List> file(FileRef file) async {
-    final bytes = await _server.get(file.path);
-    if (sha256.convert(bytes).toString() != file.sha256) throw IntegrityFailure(file.path);
+    final bytes = await download(file);
+    checkPublished(file, bytes);
     return bytes;
   }
+
+  /// The same, not checked yet. Large files are checked where they are written, away from the screens.
+  Future<Uint8List> download(FileRef file, {void Function(int bytes)? onReceived, Future<void>? cancelled}) =>
+      _server.get(file.path, onReceived: onReceived, cancelled: cancelled);
+}
+
+void checkPublished(FileRef file, List<int> bytes) {
+  if (sha256.convert(bytes).toString() != file.sha256) throw IntegrityFailure(file.path);
 }
 
 /// Reads a published file. One that has a newer form than this app knows is an [UnsupportedSchemaFailure].

@@ -25,7 +25,7 @@ void main() {
     }
   }
 
-  test('from 1: progress, choices and files stay; the catalog is fetched again with its voices', () async {
+  test('from 1: progress and choices stay; the catalog is put there again with its voices', () async {
     final schema = await verifier.schemaAt(1);
     final old = v1.DatabaseAtV1(schema.newConnection());
     await old.batch((batch) {
@@ -45,18 +45,6 @@ void main() {
         )
         ..insert(old.storyProgress, v1.StoryProgressCompanion.insert(storyId: 's', state: 'completed'))
         ..insert(old.settings, v1.SettingsCompanion.insert(key: 'theme', value: 'straw'))
-        ..insert(
-          old.downloads,
-          v1.DownloadsCompanion.insert(
-            storyId: 's',
-            kind: 'base',
-            sha256: 'x',
-            localPath: 'x.json',
-            bytes: 1,
-            state: 'done',
-            updatedAt: 1,
-          ),
-        )
         ..insert(
           old.catalogState,
           v1.CatalogStateCompanion.insert(course: 'en-tr', version: 1, manifestSha256: 'x', fetchedAt: 1),
@@ -81,7 +69,6 @@ void main() {
     final progress = await database.select(database.storyProgress).getSingle();
     expect((progress.state, progress.openedAt), (StoryState.completed, null));
     expect((await database.select(database.settings).getSingle()).value, 'straw');
-    expect(await database.select(database.downloads).get(), hasLength(1));
     expect(await database.select(database.catalogState).get(), isEmpty);
     expect(await database.select(database.levels).get(), isEmpty);
   });

@@ -49,7 +49,7 @@ class LibraryScreen extends ConsumerWidget {
     OfflineFailure() || TimeoutFailure() => texts.library_offline,
     UnsupportedSchemaFailure() => texts.library_update_app,
     // Nothing that the reader could do; the next look may find it repaired.
-    ServerFailure() || IntegrityFailure() || null => null,
+    ServerFailure() || IntegrityFailure() || CancelledFailure() || StorageFailure() || null => null,
   };
 
   static List<Widget> _unit(AppLocalizations texts, LibraryUnit unit) => [

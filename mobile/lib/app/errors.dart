@@ -8,10 +8,10 @@ void logUncaughtErrors() {
   final show = FlutterError.onError;
   FlutterError.onError = (details) {
     show?.call(details);
-    _log(details.exception, details.stack);
+    logError(details.exception, details.stack);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    _log(error, stack);
+    logError(error, stack);
     // Not handled: a debug build still prints it.
     return false;
   };
@@ -22,8 +22,10 @@ final class ProviderErrors extends ProviderObserver {
   const ProviderErrors();
 
   @override
-  void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) => _log(error, stackTrace);
+  void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) =>
+      logError(error, stackTrace);
 }
 
-void _log(Object error, StackTrace? stack) =>
+/// Writes an error down. Nobody but the owner of the phone can read it.
+void logError(Object error, StackTrace? stack) =>
     log('uncaught error', name: 'litline', error: error, stackTrace: stack, level: 1000);

@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/catalog_store.dart';
+import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
 
@@ -12,6 +13,7 @@ class CatalogSync extends AsyncNotifier<Failure?> {
   Future<Failure?> build() async {
     final client = ref.watch(contentClientProvider);
     final store = ref.watch(catalogStoreProvider);
+    final stored = ref.watch(storedStoriesProvider);
     final course = ref.watch(envProvider).course;
     try {
       final file = (await client.pointer(course)).manifest;
@@ -21,6 +23,7 @@ class CatalogSync extends AsyncNotifier<Failure?> {
         if (catalog.course != course) throw IntegrityFailure(file.path);
         await store.replace(catalog, manifestSha256: file.sha256, fetchedAt: clock.now());
       }
+      await stored.removeUnpublished();
       return null;
     } on Failure catch (failure) {
       return failure;

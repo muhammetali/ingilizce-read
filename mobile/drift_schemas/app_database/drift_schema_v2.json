@@ -699,8 +699,8 @@
             "dsl_features": []
           },
           {
-            "name": "local_path",
-            "getter_name": "localPath",
+            "name": "name",
+            "getter_name": "name",
             "moor_type": "string",
             "nullable": false,
             "customConstraints": null,
@@ -717,34 +717,6 @@
             "default_dart": null,
             "default_client_dart": null,
             "dsl_features": []
-          },
-          {
-            "name": "state",
-            "getter_name": "state",
-            "moor_type": "string",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const CodeConverter(DownloadState.values)",
-              "dart_type_name": "DownloadState"
-            }
-          },
-          {
-            "name": "updated_at",
-            "getter_name": "updatedAt",
-            "moor_type": "int",
-            "nullable": false,
-            "customConstraints": null,
-            "default_dart": null,
-            "default_client_dart": null,
-            "dsl_features": [],
-            "type_converter": {
-              "dart_expr": "const MomentConverter()",
-              "dart_type_name": "DateTime"
-            }
           }
         ],
         "is_virtual": false,
@@ -1295,7 +1267,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"downloads\" (\"story_id\" TEXT NOT NULL, \"kind\" TEXT NOT NULL, \"voice\" TEXT NOT NULL DEFAULT '', \"sha256\" TEXT NOT NULL, \"local_path\" TEXT NOT NULL, \"bytes\" INTEGER NOT NULL, \"state\" TEXT NOT NULL, \"updated_at\" INTEGER NOT NULL, PRIMARY KEY (\"story_id\", \"kind\", \"voice\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"downloads\" (\"story_id\" TEXT NOT NULL, \"kind\" TEXT NOT NULL, \"voice\" TEXT NOT NULL DEFAULT '', \"sha256\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"bytes\" INTEGER NOT NULL, PRIMARY KEY (\"story_id\", \"kind\", \"voice\"));"
         }
       ]
     },

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: the same as backup_rules.xml. A new phone next to the old one gets the stories as well. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="content/"/>
+    </cloud-backup>
+</data-extraction-rules>

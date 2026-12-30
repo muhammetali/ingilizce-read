@@ -31,7 +31,8 @@ mobile/env/*.json
 media/
 data/
 backups/
-mobile/assets/seed/
+mobile/assets/seed/*
+!mobile/assets/seed/.gitkeep
 *.sqlite3
 *.dump
 

@@ -1,6 +1,7 @@
 import 'package:api_client/api_client.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:litline/core/content/default_voice.dart';
+import 'package:litline/core/content/story_files.dart';
 import 'package:litline/core/database/database.dart';
 
 /// The catalog on this phone.
@@ -15,9 +16,20 @@ class CatalogStore {
     return (await query.getSingleOrNull())?.manifestSha256;
   }
 
+  /// Null when the course has no such story, or not any more.
+  Future<StoryRow?> story(String id) =>
+      (_database.select(_database.stories)..where((row) => row.id.equals(id))).getSingleOrNull();
+
+  /// The voice that reads the stories of a course to those who have not chosen one.
+  Future<String?> standardVoice(String course) async {
+    final query = _database.select(_database.voices)..where((row) => row.course.equals(course) & row.isDefault);
+    return (await query.getSingleOrNull())?.code;
+  }
+
   /// Puts a manifest in the place of what the course had. The reader's progress is not touched.
   Future<void> replace(CatalogManifest catalog, {required String manifestSha256, required DateTime fetchedAt}) {
     final course = catalog.course;
+    final standardVoice = catalog.standardVoice;
     final levelOfUnit = {for (final unit in catalog.units) unit.id: unit.level};
     return _database.transaction(() async {
       await (_database.delete(_database.stories)..where((row) => row.course.equals(course))).go();
@@ -73,7 +85,7 @@ class CatalogStore {
                 titleSupport: story.titleSupport,
                 wordCount: story.wordCount,
                 sentenceCount: story.sentenceCount,
-                durationMs: catalog.defaultNarration(story).durationMs,
+                durationMs: story.files.narrations[story.files.voiceFor(standard: standardVoice)]!.durationMs,
                 newLexemes: story.newLexemes,
                 files: story.files,
               ),

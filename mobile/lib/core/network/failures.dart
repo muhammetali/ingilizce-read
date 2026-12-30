@@ -1,4 +1,4 @@
-/// What can go wrong between this phone and the server. Screens know these and nothing of the network library.
+/// What can go wrong on the way from the server to this phone. Screens know these and nothing of the network library.
 sealed class Failure implements Exception {
   const Failure();
 }
@@ -10,6 +10,16 @@ class OfflineFailure extends Failure {
 
 class TimeoutFailure extends Failure {
   const TimeoutFailure();
+}
+
+/// It was called off here.
+class CancelledFailure extends Failure {
+  const CancelledFailure();
+}
+
+/// The phone could not keep the file, most likely because it is full.
+class StorageFailure extends Failure {
+  const StorageFailure();
 }
 
 /// The server answered, but not with what was asked for.

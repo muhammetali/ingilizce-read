@@ -88,16 +88,7 @@ enum DownloadKind implements Coded {
   final String code;
 }
 
-enum DownloadState implements Coded {
-  pending('pending'),
-  done('done'),
-  failed('failed');
-
-  const DownloadState(this.code);
-  @override
-  final String code;
-}
-
+/// The files of the stories that are on this phone. A row is written when its file is there and has been checked.
 @DataClassName('DownloadRow')
 class Downloads extends Table {
   TextColumn get storyId => text()();
@@ -106,10 +97,10 @@ class Downloads extends Table {
   /// Empty for the files that belong to no voice; never null, because nulls are not equal in a key.
   TextColumn get voice => text().withDefault(const Constant(''))();
   TextColumn get sha256 => text()();
-  TextColumn get localPath => text()();
+
+  /// Its name in the folder of the app. Not its path: iOS moves the folder with every update of the app.
+  TextColumn get name => text()();
   IntColumn get bytes => integer()();
-  TextColumn get state => text().map(const CodeConverter(DownloadState.values))();
-  IntColumn get updatedAt => integer().map(const MomentConverter())();
 
   @override
   Set<Column<Object>> get primaryKey => {storyId, kind, voice};

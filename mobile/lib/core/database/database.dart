@@ -36,6 +36,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: stepByStep(
       from1To2: (migrator, schema) async {
         await migrator.createTable(schema.voices);
+        // Version 1 never downloaded anything.
+        await migrator.deleteTable(schema.downloads.actualTableName);
+        await migrator.createTable(schema.downloads);
         await migrator.createTable(schema.remoteConfigState);
         await migrator.addColumn(schema.storyProgress, schema.storyProgress.openedAt);
       },
