@@ -16,7 +16,7 @@ class CatalogSync extends AsyncNotifier<Failure?> {
     final stored = ref.watch(storedStoriesProvider);
     final course = ref.watch(envProvider).course;
     try {
-      final found = await source.newest(course, known: await store.manifestOf(course));
+      final found = await source.newest(course, known: (await store.stateOf(course))?.manifestSha256);
       if (found case (:final catalog, :final sha256)) {
         if (catalog.course != course) throw IntegrityFailure(sha256);
         await store.replace(catalog, manifestSha256: sha256, fetchedAt: clock.now());

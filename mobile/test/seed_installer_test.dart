@@ -1,5 +1,7 @@
 import 'package:api_client/api_client.dart';
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/start.dart';
@@ -11,6 +13,8 @@ import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/progress_event.dart';
 
 import 'support/app.dart';
 import 'support/fake_content.dart';
@@ -63,6 +67,94 @@ void main() {
     expect(files.contents, isEmpty);
   });
 
+  group('an update of the app', () {
+    Json published(int stories, {required int version, required DateTime at}) =>
+        content.stories(stories)..addAll({'version': version, 'generated_at': at.toUtc().toIso8601String()});
+    final monday = DateTime.utc(2027, 3, 1, 12);
+    DateTime later(int days) => monday.add(Duration(days: days));
+
+    /// Starts the app [days] after Monday, as it was built with [seed], on the phone that holds [database].
+    Future<ProviderContainer> start(int days, {required SeedBundle seed, required AppDatabase database}) async {
+      final container = appContainer(content, files: files, seed: seed, open: () => database);
+      await withClock(Clock.fixed(later(days)), () => prepare(container));
+      return container;
+    }
+
+    Future<void> sync(ProviderContainer container, int days) =>
+        withClock(Clock.fixed(later(days)), () => container.read(catalogSyncProvider.notifier).again());
+
+    late AppDatabase database;
+    setUp(() => database = AppDatabase(NativeDatabase.memory()));
+
+    test('brings its newer stories, without a network, and leaves the progress alone', () async {
+      final first = await start(
+        1,
+        seed: seedFrom(content, published(1, version: 1, at: monday)),
+        database: database,
+      );
+      await first.read(eventLogProvider).append(const StoryOpened('story-1'));
+      final newer = seedFrom(content, published(2, version: 2, at: later(2)));
+      content.broken = DioExceptionType.connectionError;
+      final container = await start(3, seed: newer, database: database);
+      expect(await listed(container), hasLength(2));
+      expect((await container.read(storyOpenerProvider).open('story-2')).pack.base.storyId, 'story-2');
+      expect(await database.select(database.storyProgress).get(), hasLength(1));
+    });
+
+    test('takes the files of stories that are no longer published along', () async {
+      await start(
+        1,
+        seed: seedFrom(content, published(2, version: 1, at: monday)),
+        database: database,
+      );
+      final names = files.contents.length;
+      await start(
+        3,
+        seed: seedFrom(content, published(1, version: 2, at: later(2))),
+        database: database,
+      );
+      expect(files.contents, hasLength(names ~/ 2));
+    });
+
+    test('does not put older stories in the place of what the server sent', () async {
+      final container = await start(
+        1,
+        seed: seedFrom(content, published(1, version: 1, at: monday)),
+        database: database,
+      );
+      final inside = seedFrom(content, published(2, version: 2, at: later(2)));
+      content.publish(published(3, version: 3, at: later(3)));
+      await sync(container, 4);
+      expect(await listed(await start(5, seed: inside, database: database)), hasLength(3));
+    });
+
+    test('does not bring back what the publisher has taken back', () async {
+      final old = published(1, version: 1, at: monday);
+      final inside = seedFrom(content, published(2, version: 2, at: later(2)));
+      final container = await start(3, seed: inside, database: database);
+      content.publish(old);
+      await sync(container, 4);
+      expect(await listed(container), hasLength(1));
+      expect(await listed(await start(5, seed: inside, database: database)), hasLength(1));
+    });
+
+    test('keeps what the phone has when a file inside the app is damaged', () async {
+      await start(
+        1,
+        seed: seedFrom(content, published(1, version: 1, at: monday)),
+        database: database,
+      );
+      final newer = seedFrom(content, published(2, version: 2, at: later(2)));
+      final broken = SeedBundle({
+        for (final entry in newer.contents.entries) entry.key: entry.key.startsWith('support') ? [1] : entry.value,
+      });
+      content.broken = DioExceptionType.connectionError;
+      final container = await start(3, seed: broken, database: database);
+      expect(await listed(container), hasLength(1));
+      expect((await container.read(storyOpenerProvider).open('story-1')).pack.base.storyId, 'story-1');
+    });
+  });
+
   test('an app without stories inside opens empty', () async {
     final container = appContainer(content, files: files);
     await container.read(seedProvider.future);
@@ -76,7 +168,7 @@ void main() {
     });
     final container = appContainer(content, files: files, seed: broken);
     await prepare(container);
-    expect(await container.read(catalogStoreProvider).manifestOf(course), isNull);
+    expect(await container.read(catalogStoreProvider).stateOf(course), isNull);
     await container.read(catalogSyncProvider.future);
     expect(await listed(container), hasLength(1));
   });

@@ -11,11 +11,9 @@ class CatalogStore {
 
   final AppDatabase _database;
 
-  /// Which manifest the catalog of a course came from; null when there is none yet.
-  Future<String?> manifestOf(String course) async {
-    final query = _database.select(_database.catalogState)..where((row) => row.course.equals(course));
-    return (await query.getSingleOrNull())?.manifestSha256;
-  }
+  /// Where the catalog of a course came from; null when there is none yet.
+  Future<CatalogStateRow?> stateOf(String course) =>
+      (_database.select(_database.catalogState)..where((row) => row.course.equals(course))).getSingleOrNull();
 
   /// Null when the course has no such story, or not any more.
   Future<StoryRow?> story(String id) =>

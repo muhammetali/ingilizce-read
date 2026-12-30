@@ -11,7 +11,7 @@ import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
 
-/// Puts the stories that travel inside the app in their place, when the phone has no catalog.
+/// Puts the stories that travel inside the app in their place, when they are newer than what the phone has.
 class SeedInstaller {
   SeedInstaller(this._bundle, this._catalog, this._files, this._stored);
 
@@ -21,7 +21,6 @@ class SeedInstaller {
   final StoredStories _stored;
 
   Future<void> install(String course) async {
-    if (await _catalog.manifestOf(course) != null) return;
     final Uint8List bytes;
     try {
       bytes = await _load(seedPointer);
@@ -31,8 +30,12 @@ class SeedInstaller {
     }
     final pointer = readPublished(seedPointer, bytes, CatalogPointer.fromJson);
     if (pointer.course != course) throw IntegrityFailure(pointer.manifest.path);
+    final known = await _catalog.stateOf(course);
+    if (known != null && pointer.version <= known.version) return;
     final file = pointer.manifest;
     final catalog = readPublished(file.path, await _load(fileName(file)), CatalogManifest.fromJson);
+    // The server has been heard since, and offers less: the publisher has gone back to an earlier version.
+    if (known != null && !catalog.generatedAt.isAfter(known.fetchedAt)) return;
     for (final MapEntry(key: story, value: files) in seedOf(catalog).entries) {
       await Future.wait([
         for (final needed in files) _load(fileName(needed.file)).then((bytes) => _files.put(needed.file, bytes)),
@@ -41,6 +44,7 @@ class SeedInstaller {
     }
     // Last, so that an app that is stopped in between begins anew.
     await _catalog.replace(catalog, manifestSha256: file.sha256, fetchedAt: clock.now());
+    await _stored.removeUnpublished();
   }
 
   Future<Uint8List> _load(String name) async => Uint8List.sublistView(await _bundle.load('$seedFolder/$name'));
