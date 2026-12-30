@@ -5,6 +5,7 @@ export DART ?= fvm dart
 DART_PACKAGES := mobile packages/api_client packages/design_system packages/design_system/example packages/reader spike/reader_app
 export APP_VERSION := $(shell git rev-parse --short HEAD)
 COMPOSE := docker compose
+BACKUPS ?= $(HOME)/litline-backups
 # --build: a changed uv.lock reaches the container without anyone having to remember it.
 WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 WORKER_RUN := $(COMPOSE) run --rm -T --build --quiet-build worker
@@ -12,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -55,6 +56,17 @@ seed-config: database ## Add the missing settings of the app
 
 demo-content: database ## Produce and publish two example stories (a few minutes: the voices are real)
 	$(WORKER_RUN) python manage.py make_demo_content
+
+backup: env ## Save the database and the files in a new folder below BACKUPS (~/litline-backups)
+	tools/backup.sh "$(BACKUPS)"
+
+restore: env ## Put a backup in the place of what is there now: make restore FROM=<folder>
+	@test -d "$(FROM)" || { echo "Say which one: make restore FROM=$(BACKUPS)/<folder>"; exit 1; }
+	tools/restore.sh "$(FROM)"
+
+backup-test: env ## Back an environment up, throw it away and restore it (not this one)
+	$(COMPOSE) build --quiet web
+	tools/backup_test.sh
 
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations
@@ -116,7 +128,7 @@ panel-test: ## Tests of the script of the review page
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test mobile-check pictures-check ## Run every check and every test
+check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test backup-test mobile-check pictures-check ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze seed-check $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 

@@ -25,7 +25,7 @@ jobs:
       - name: Build the image
         run: make env && docker compose build --quiet worker browser
       - name: Check
-        run: make -j4 --output-sync lint source-check contract-check test worker-test browser-test tools-test panel-test caddy-test
+        run: make -j4 --output-sync lint source-check contract-check test worker-test browser-test tools-test panel-test caddy-test backup-test
 
   app:
     name: App and Dart packages
