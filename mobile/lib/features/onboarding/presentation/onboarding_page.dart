@@ -25,7 +25,7 @@ class OnboardingPage extends StatelessWidget {
             if (canGoBack)
               IconButton(
                 onPressed: context.pop,
-                tooltip: texts.onboarding_back,
+                tooltip: texts.back,
                 color: AppColors.of(context).ink,
                 icon: const Icon(Icons.arrow_back_rounded),
               ),

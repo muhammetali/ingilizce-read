@@ -6,6 +6,9 @@ abstract final class Paths {
   static const library = '/library';
   static const review = '/review';
   static const progress = '/progress';
+  static const settings = '/settings';
+  static const about = '$settings/about';
+  static const updateRequired = '/update-required';
 
   static const _reader = '/reader';
   static const reader = '$_reader/:$storyId';

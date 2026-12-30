@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/tabs.dart';
+import 'package:litline/app/update_screen.dart';
+import 'package:litline/core/config/update_required.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/onboarding/presentation/goal_screen.dart';
@@ -12,14 +14,20 @@ import 'package:litline/features/progress/presentation/progress_screen.dart';
 import 'package:litline/features/quiz/presentation/quiz_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
+import 'package:litline/features/settings/presentation/about_screen.dart';
+import 'package:litline/features/settings/presentation/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final changes = _Changes();
-  ref.listen(savedReaderProfileProvider, (_, _) => changes.happened());
+  ref
+    ..listen(savedReaderProfileProvider, (_, _) => changes.happened())
+    ..listen(updateRequiredProvider, (_, _) => changes.happened());
   final router = GoRouter(
     initialLocation: Paths.library,
     refreshListenable: changes,
     redirect: (context, state) {
+      if (ref.read(updateRequiredProvider)) return Paths.updateRequired;
+      if (state.matchedLocation == Paths.updateRequired) return Paths.library;
       // Not known, because the database cannot be read: the library says so.
       final profile = ref.read(savedReaderProfileProvider).value;
       if (profile == null) return null;
@@ -59,6 +67,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           onStory: (id) => context.pushReplacement(Paths.toReader(id)),
         ),
       ),
+      GoRoute(
+        path: Paths.settings,
+        builder: (context, state) =>
+            SettingsScreen(onBack: () => _leave(context), onAbout: () => context.push(Paths.about)),
+      ),
+      GoRoute(
+        path: Paths.about,
+        builder: (context, state) => AboutScreen(onBack: () => _leave(context)),
+      ),
+      GoRoute(path: Paths.updateRequired, builder: (context, state) => const UpdateScreen()),
       // Every tab keeps its own place while another one is open.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Tabs(shell: shell),
@@ -79,10 +97,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: Paths.review, builder: (context, state) => const ReviewScreen())],
+            routes: [
+              GoRoute(
+                path: Paths.review,
+                builder: (context, state) => ReviewScreen(onLibrary: () => context.go(Paths.library)),
+              ),
+            ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: Paths.progress, builder: (context, state) => const ProgressScreen())],
+            routes: [
+              GoRoute(
+                path: Paths.progress,
+                builder: (context, state) => ProgressScreen(onSettings: () => context.push(Paths.settings)),
+              ),
+            ],
           ),
         ],
       ),

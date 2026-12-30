@@ -154,6 +154,11 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         child: Text('10 dakika', style: _ink(context, AppText.body)),
       ),
     ]),
+    _Part('BackArrow ve SettingTile', [
+      BackArrow(label: 'Geri', onPressed: () {}),
+      SettingTile(title: 'Günlük hedef', value: '10 dakika', onPressed: () {}),
+      SettingTile(title: 'Hakkında', onPressed: () {}),
+    ], wide: true),
     _Part('SegmentedChoice', [
       SegmentedChoice(options: const [(0, 'Yavaş'), (1, 'Normal'), (2, 'Hızlı')], value: 1, onChanged: (_) {}),
       SizedBox(

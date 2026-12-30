@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,6 +61,26 @@ void main() {
       await tester.pumpWidget(page(const TitledPage(title: 'Kütüphane', action: Text('A1'), children: [])));
       expect(tester.getCenter(find.text('A1')).dy, tester.getCenter(find.text('Kütüphane')).dy);
       expect(tester.getTopRight(find.text('A1')).dx, tester.getTopRight(find.byType(ListView)).dx - Space.screen);
+    });
+
+    testWidgets('keeps the way back in its corner while the page scrolls', (tester) async {
+      var back = 0;
+      await tester.pumpWidget(
+        page(
+          TitledPage(
+            title: 'Ayarlar',
+            back: BackArrow(label: 'Geri', onPressed: () => back++),
+            children: const [SizedBox(height: 2000)],
+          ),
+        ),
+      );
+      final corner = tester.getRect(find.byTooltip('Geri'));
+      expect(corner.bottom, lessThanOrEqualTo(tester.getRect(find.text('Ayarlar')).top));
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pump();
+      expect(tester.getRect(find.byTooltip('Geri')), corner);
+      await tester.tap(find.byTooltip('Geri'));
+      expect(back, 1);
     });
 
     testWidgets('has nothing to pull when nothing can be refreshed', (tester) async {
@@ -283,6 +304,50 @@ void main() {
     await tester.pumpWidget(page(const StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')));
     expect([for (final part in tester.widgetList<ProgressLine>(find.byType(ProgressLine))) part.value], [1, 1, 0]);
     expect(find.bySemanticsLabel('3 adımdan 2.'), findsOneWidget);
+  });
+
+  group('SettingTile', () {
+    Widget tile({VoidCallback? onPressed, double scale = 1}) => page(
+      MediaQuery.withClampedTextScaling(
+        minScaleFactor: scale,
+        maxScaleFactor: scale,
+        child: SizedBox(
+          // The letters of the tests are as wide as they are high.
+          width: 480,
+          child: SettingTile(title: 'Günlük hedef', value: '10 dakika', onPressed: onPressed ?? () {}),
+        ),
+      ),
+    );
+
+    testWidgets('is one button over its whole width, which says how it is set', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(tile(onPressed: () => pressed++));
+      final data = tester.getSemantics(find.byType(SettingTile)).getSemanticsData();
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.label, 'Günlük hedef\n10 dakika');
+      await tester.tapAt(tester.getRect(find.byType(SettingTile)).centerRight - const Offset(4, 0));
+      expect(pressed, 1);
+    });
+
+    testWidgets('puts its value at the end, and below the title when the letters are large', (tester) async {
+      await tester.pumpWidget(tile());
+      Offset title() => tester.getTopLeft(find.text('Günlük hedef'));
+      Offset value() => tester.getTopLeft(find.text('10 dakika'));
+      expect(value().dy, title().dy);
+      expect(value().dx, greaterThan(title().dx));
+      await tester.pumpWidget(tile(scale: 1.6));
+      expect(value().dy, greaterThan(title().dy));
+      expect(value().dx, title().dx);
+    });
+  });
+
+  testWidgets('the typefaces bring their licences', (tester) async {
+    registerFontLicenses();
+    final entries = (await tester.runAsync(() => LicenseRegistry.licenses.toList()))!;
+    for (final family in [AppFonts.english, AppFonts.ui]) {
+      final entry = entries.singleWhere((entry) => entry.packages.contains(family));
+      expect(entry.paragraphs.map((paragraph) => paragraph.text).join(' '), contains('SIL OPEN FONT LICENSE'));
+    }
   });
 
   testWidgets('SelectBox says that it is chosen, and keeps its text in place', (tester) async {

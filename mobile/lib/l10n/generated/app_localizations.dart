@@ -94,11 +94,11 @@ abstract class AppLocalizations {
   /// **'3 adımdan {step}.'**
   String onboarding_step(int step);
 
-  /// Arrow to the step before
+  /// Arrow to the page before
   ///
   /// In tr, this message translates to:
   /// **'Geri'**
-  String get onboarding_back;
+  String get back;
 
   /// First step: what the app is for
   ///
@@ -142,11 +142,11 @@ abstract class AppLocalizations {
   /// **'Az ama her gün, çok ama arada bir okumaktan iyidir.'**
   String get onboarding_goal_body;
 
-  /// One of the daily goals
+  /// A daily goal
   ///
   /// In tr, this message translates to:
   /// **'{minutes} dakika'**
-  String onboarding_goal_choice(int minutes);
+  String minutes(int minutes);
 
   /// Button of the third step
   ///
@@ -182,19 +182,19 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Bugün {done} / {goal} dakika'**
-  String library_goal(int done, int goal);
+  String daily_goal_today(int done, int goal);
 
   /// The same, said to a screen reader
   ///
   /// In tr, this message translates to:
   /// **'Bugünkü hedef {goal} dakika, {done} dakikası tamam'**
-  String library_goal_label(int done, int goal);
+  String daily_goal_label(int done, int goal);
 
   /// The daily goal is reached
   ///
   /// In tr, this message translates to:
   /// **'Bugünkü hedef tamam'**
-  String get library_goal_done;
+  String get daily_goal_done;
 
   /// Above the story that was left half way
   ///
@@ -813,6 +813,174 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Tekrar'**
   String get review_title;
+
+  /// No word has come into the review yet
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz kelimen yok'**
+  String get review_empty_title;
+
+  /// No word has come into the review yet
+  ///
+  /// In tr, this message translates to:
+  /// **'Okurken bir kelimeye dokunduğunda buraya eklenir.'**
+  String get review_empty_body;
+
+  /// Button of the empty review
+  ///
+  /// In tr, this message translates to:
+  /// **'Kütüphaneye git'**
+  String get review_to_library;
+
+  /// The database of the phone could not be read
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimelerin açılamadı'**
+  String get review_failed_title;
+
+  /// Above the number of words in each group
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimelerin'**
+  String get review_words;
+
+  /// How well words are known
+  ///
+  /// In tr, this message translates to:
+  /// **'{group, select, fresh{Yeni} learning{Öğreniliyor} firm{Sağlam} learned{Öğrenildi} other{}}'**
+  String review_group(String group);
+
+  /// Setting: how many minutes a day
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hedef'**
+  String get daily_goal;
+
+  /// Title of the settings and of the button that opens them
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get settings_title;
+
+  /// Setting
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye'**
+  String get settings_level;
+
+  /// Setting: the stories on the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilenler'**
+  String get downloads_title;
+
+  /// The room that the stories take
+  ///
+  /// In tr, this message translates to:
+  /// **'{megabytes} MB'**
+  String downloads_size(int megabytes);
+
+  /// How many stories are on the phone and what they take, such as: 12 hikâye, 38 MB
+  ///
+  /// In tr, this message translates to:
+  /// **'{stories} hikâye, {size}'**
+  String downloads_summary(int stories, String size);
+
+  /// There is no story on the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilmiş hikâye yok.'**
+  String get downloads_none;
+
+  /// Throws the stories on the phone away
+  ///
+  /// In tr, this message translates to:
+  /// **'Hepsini sil'**
+  String get downloads_remove;
+
+  /// Asked before the stories on the phone are thrown away
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilen hikâyeler silinsin mi?'**
+  String get downloads_remove_title;
+
+  /// Asked before the stories on the phone are thrown away
+  ///
+  /// In tr, this message translates to:
+  /// **'İlerlemen silinmez.'**
+  String get downloads_remove_body;
+
+  /// Button that throws the stories on the phone away
+  ///
+  /// In tr, this message translates to:
+  /// **'Sil'**
+  String get downloads_remove_agree;
+
+  /// The stories on the phone could not be thrown away
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeler silinemedi'**
+  String get downloads_remove_failed;
+
+  /// Button that leaves everything as it is
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get cancel;
+
+  /// Title of the page about the app and of the setting that opens it
+  ///
+  /// In tr, this message translates to:
+  /// **'Hakkında'**
+  String get about_title;
+
+  /// The version of the app
+  ///
+  /// In tr, this message translates to:
+  /// **'Sürüm {name} ({build})'**
+  String about_version(String name, int build);
+
+  /// How the stories are made
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeler yapay zekâ yardımıyla yazılır ve seslendirilir, insan tarafından denetlenir.'**
+  String get about_stories;
+
+  /// Opens the licences of the software in the app
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık kaynak lisansları'**
+  String get about_licenses;
+
+  /// Above the works of others that the content uses
+  ///
+  /// In tr, this message translates to:
+  /// **'İçerik ve atıflar'**
+  String get about_credits;
+
+  /// Whose typefaces are used
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazı tipleri: Literata ve Figtree, SIL Open Font License 1.1.'**
+  String get about_credits_fonts;
+
+  /// What the voices are made with
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesler: Kokoro-82M modeli, Apache License 2.0.'**
+  String get about_credits_voices;
+
+  /// This version of the app does not work any more
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygulamayı güncelle'**
+  String get update_title;
+
+  /// This version of the app does not work any more
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.'**
+  String get update_body;
 
   /// Tab and title of the reader's progress
   ///

@@ -25,6 +25,21 @@ class WordState {
   String toString() => 'WordState(box $box, due $dueDay, asked $lastAskedDay)';
 }
 
+/// How well a word is known, as the reader sees it.
+enum WordGroup {
+  fresh,
+  learning,
+  firm,
+  learned;
+
+  factory WordGroup.ofBox(int box) => switch (box) {
+    1 => fresh,
+    < 5 => learning,
+    5 => firm,
+    _ => learned,
+  };
+}
+
 /// Decides when a word is asked again.
 abstract interface class ReviewScheduler {
   /// The word comes into the review.

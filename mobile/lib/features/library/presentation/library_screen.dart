@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/catalog_sync.dart';
 import 'package:litline/core/network/failures.dart';
 import 'package:litline/core/progress/reader_profile.dart';
-import 'package:litline/core/progress/today.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/catalog_missing.dart';
+import 'package:litline/core/widgets/daily_goal_line.dart';
 import 'package:litline/core/widgets/level_sheet.dart';
 import 'package:litline/core/widgets/story_failure_text.dart';
 import 'package:litline/features/library/application/library.dart';
@@ -58,7 +58,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       onRefresh: ref.read(catalogSyncProvider.notifier).again,
       children: switch (ref.watch(libraryProvider)) {
         AsyncData(value: final library?) => [
-          _DailyGoal(onPressed: widget.onProgress),
+          DailyGoalLine(
+            style: AppText.caption.copyWith(color: AppColors.of(context).pencil),
+            onPressed: widget.onProgress,
+          ),
           if (_remark(texts, sync.value) case final remark?) _Remark(remark),
           if (library.unfinished ?? library.next case final story?) ...[
             _SectionTitle(library.unfinished == null ? texts.library_next : texts.library_continue),
@@ -130,49 +133,6 @@ class _LevelButton extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// How much has been read today. It leads to the progress of the reader.
-class _DailyGoal extends ConsumerWidget {
-  const _DailyGoal({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final texts = AppLocalizations.of(context);
-    final goal = ref.watch(readerProfileProvider.select((profile) => profile.dailyGoalMinutes));
-    final read = Duration(seconds: ref.watch(todayProvider).value?.activeSeconds ?? 0);
-    final isReached = read.inMinutes >= goal;
-    final label = isReached ? texts.library_goal_done : texts.library_goal_label(read.inMinutes, goal);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                isReached ? texts.library_goal_done : texts.library_goal(read.inMinutes, goal),
-                style: AppText.caption.copyWith(color: AppColors.of(context).pencil),
-              ),
-              const SizedBox(height: Space.s2),
-              ProgressLine(
-                value: read.inSeconds / Duration(minutes: goal).inSeconds,
-                marker: ref.watch(preferencesProvider.select((preferences) => preferences.marker)),
-                semanticLabel: label,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _SectionTitle extends StatelessWidget {

@@ -15,7 +15,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get onboarding_back => 'Geri';
+  String get back => 'Geri';
 
   @override
   String get onboarding_welcome_title => 'Kısa hikâyeler oku, dinle, satır satır anla.';
@@ -39,7 +39,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboarding_goal_body => 'Az ama her gün, çok ama arada bir okumaktan iyidir.';
 
   @override
-  String onboarding_goal_choice(int minutes) {
+  String minutes(int minutes) {
     return '$minutes dakika';
   }
 
@@ -61,17 +61,17 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String library_goal(int done, int goal) {
+  String daily_goal_today(int done, int goal) {
     return 'Bugün $done / $goal dakika';
   }
 
   @override
-  String library_goal_label(int done, int goal) {
+  String daily_goal_label(int done, int goal) {
     return 'Bugünkü hedef $goal dakika, $done dakikası tamam';
   }
 
   @override
-  String get library_goal_done => 'Bugünkü hedef tamam';
+  String get daily_goal_done => 'Bugünkü hedef tamam';
 
   @override
   String get library_continue => 'Devam et';
@@ -427,6 +427,105 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get review_title => 'Tekrar';
+
+  @override
+  String get review_empty_title => 'Henüz kelimen yok';
+
+  @override
+  String get review_empty_body => 'Okurken bir kelimeye dokunduğunda buraya eklenir.';
+
+  @override
+  String get review_to_library => 'Kütüphaneye git';
+
+  @override
+  String get review_failed_title => 'Kelimelerin açılamadı';
+
+  @override
+  String get review_words => 'Kelimelerin';
+
+  @override
+  String review_group(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'fresh': 'Yeni',
+      'learning': 'Öğreniliyor',
+      'firm': 'Sağlam',
+      'learned': 'Öğrenildi',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get daily_goal => 'Günlük hedef';
+
+  @override
+  String get settings_title => 'Ayarlar';
+
+  @override
+  String get settings_level => 'Seviye';
+
+  @override
+  String get downloads_title => 'İndirilenler';
+
+  @override
+  String downloads_size(int megabytes) {
+    return '$megabytes MB';
+  }
+
+  @override
+  String downloads_summary(int stories, String size) {
+    return '$stories hikâye, $size';
+  }
+
+  @override
+  String get downloads_none => 'İndirilmiş hikâye yok.';
+
+  @override
+  String get downloads_remove => 'Hepsini sil';
+
+  @override
+  String get downloads_remove_title => 'İndirilen hikâyeler silinsin mi?';
+
+  @override
+  String get downloads_remove_body => 'İlerlemen silinmez.';
+
+  @override
+  String get downloads_remove_agree => 'Sil';
+
+  @override
+  String get downloads_remove_failed => 'Hikâyeler silinemedi';
+
+  @override
+  String get cancel => 'Vazgeç';
+
+  @override
+  String get about_title => 'Hakkında';
+
+  @override
+  String about_version(String name, int build) {
+    return 'Sürüm $name ($build)';
+  }
+
+  @override
+  String get about_stories => 'Hikâyeler yapay zekâ yardımıyla yazılır ve seslendirilir, insan tarafından denetlenir.';
+
+  @override
+  String get about_licenses => 'Açık kaynak lisansları';
+
+  @override
+  String get about_credits => 'İçerik ve atıflar';
+
+  @override
+  String get about_credits_fonts => 'Yazı tipleri: Literata ve Figtree, SIL Open Font License 1.1.';
+
+  @override
+  String get about_credits_voices => 'Sesler: Kokoro-82M modeli, Apache License 2.0.';
+
+  @override
+  String get update_title => 'Uygulamayı güncelle';
+
+  @override
+  String get update_body => 'Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.';
 
   @override
   String get progress_title => 'İlerleme';

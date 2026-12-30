@@ -1,0 +1,283 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:api_client/api_client.dart';
+import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/app/paths.dart';
+import 'package:litline/app/router.dart';
+import 'package:litline/app/start.dart';
+import 'package:litline/app/update_screen.dart';
+import 'package:litline/core/config/remote_config.dart';
+import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/content/story_opener.dart';
+import 'package:litline/core/database/database.dart' hide StoryRow;
+import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/settings/presentation/downloads_sheet.dart';
+import 'package:litline/features/settings/presentation/settings_screen.dart';
+import 'package:litline/l10n/generated/app_localizations_tr.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/app.dart';
+import 'support/fake_content.dart';
+import 'support/phone.dart';
+import 'support/screens.dart';
+
+void main() {
+  late FakeContent content;
+  late MemoryFiles files;
+  setUp(() {
+    content = FakeContent();
+    files = MemoryFiles();
+  });
+
+  Future<ProviderContainer> openSettings(WidgetTester tester, {int stories = 0}) async {
+    content.publish(content.stories(2));
+    final container = await openApp(tester, content, files: files);
+    for (var number = 1; number <= stories; number++) {
+      final brought = container.read(storyOpenerProvider).bring('story-$number');
+      await tester.pumpAndSettle();
+      await brought;
+    }
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('İlerleme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  SettingTile row(WidgetTester tester, String title) =>
+      tester.widget<SettingTile>(find.ancestor(of: find.text(title), matching: find.byType(SettingTile)));
+
+  group('the settings', () {
+    testWidgets('are opened from the progress and lead back there', (tester) async {
+      await openSettings(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      await tester.tap(find.byTooltip('Geri'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.text('İlerleme'), findsNWidgets(2));
+    });
+
+    testWidgets('change the level', (tester) async {
+      final container = await openSettings(tester);
+      expect(row(tester, 'Seviye').value, 'A1');
+      await tester.tap(find.text('Seviye'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SelectBox), findsWidgets);
+      await tester.tap(find.byType(SelectBox).last);
+      await tester.pumpAndSettle();
+      expect(row(tester, 'Seviye').value, container.read(readerProfileProvider).level);
+    });
+
+    testWidgets('change the daily goal', (tester) async {
+      final container = await openSettings(tester);
+      expect(row(tester, 'Günlük hedef').value, '10 dakika');
+      await tester.tap(find.text('Günlük hedef'));
+      await tester.pumpAndSettle();
+      expect(tester.widgetList<SelectBox>(find.byType(SelectBox)).map((box) => box.selected), [
+        false,
+        true,
+        false,
+        false,
+      ]);
+      await tester.tap(find.text('20 dakika'));
+      await tester.pumpAndSettle();
+      expect(row(tester, 'Günlük hedef').value, '20 dakika');
+      expect(container.read(readerProfileProvider), const ReaderProfile(level: 'A1', dailyGoalMinutes: 20));
+    });
+
+    testWidgets('write nothing down when the same goal is chosen again', (tester) async {
+      final container = await openSettings(tester);
+      final database = container.read(databaseProvider);
+      final before = (await database.select(database.events).get()).length;
+      await tester.tap(find.text('Günlük hedef'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SelectBox).at(1));
+      await tester.pumpAndSettle();
+      expect(await database.select(database.events).get(), hasLength(before));
+    });
+
+    testWidgets('open the settings of reading', (tester) async {
+      await openSettings(tester);
+      await tester.tap(find.text('Okuma ayarları'));
+      await tester.pumpAndSettle();
+      expect(find.text('Yazı boyutu'), findsOneWidget);
+    });
+  });
+
+  group('the stories on the phone', () {
+    testWidgets('are thrown away only when the reader agrees, and the progress stays', (tester) async {
+      final container = await openSettings(tester, stories: 2);
+      await container
+          .read(eventLogProvider)
+          .append(const StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 9));
+      await tester.pumpAndSettle();
+      expect(row(tester, 'İndirilenler').value, '1 MB');
+
+      Future<void> askToRemove() async {
+        await tester.tap(find.text('İndirilenler'));
+        await tester.pumpAndSettle();
+        expect(find.text('2 hikâye, 1 MB'), findsOneWidget);
+        await tester.tap(find.text('Hepsini sil'));
+        await tester.pumpAndSettle();
+        expect(find.text('İndirilen hikâyeler silinsin mi?'), findsOneWidget);
+        expect(find.text('İlerlemen silinmez.'), findsOneWidget);
+      }
+
+      await askToRemove();
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(files.contents, isNotEmpty);
+
+      await askToRemove();
+      await tester.tap(find.text('Sil'));
+      await tester.pumpAndSettle();
+      expect(files.contents, isEmpty);
+      expect(row(tester, 'İndirilenler').value, '0 MB');
+      final database = container.read(databaseProvider);
+      expect((await database.select(database.storyProgress).getSingle()).completedCount, 1);
+      expect(await database.select(database.stories).get(), hasLength(2), reason: 'they can be fetched again');
+    });
+
+    testWidgets('that are not there cannot be thrown away', (tester) async {
+      await openSettings(tester);
+      await tester.tap(find.text('İndirilenler'));
+      await tester.pumpAndSettle();
+      expect(find.text('İndirilmiş hikâye yok.'), findsOneWidget);
+      expect(find.text('Hepsini sil'), findsNothing);
+    });
+
+    test('are counted in whole megabytes, and none is none', () {
+      final texts = AppLocalizationsTr();
+      expect(downloadsSize(texts, const []), '0 MB');
+      StoredStory of(int bytes) => _Stored(bytes);
+      expect(downloadsSize(texts, [of(1)]), '1 MB');
+      expect(downloadsSize(texts, [of(20000000), of(17000001)]), '38 MB');
+    });
+  });
+
+  testWidgets('about the app: its version, how the stories are made, and every licence', (tester) async {
+    registerFontLicenses();
+    await openSettings(tester);
+    await tester.tap(find.text('Hakkında'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sürüm 1.2.3 (7)'), findsOneWidget);
+    expect(find.textContaining('yapay zekâ yardımıyla'), findsOneWidget);
+    final packages = [
+      for (final entry in (await tester.runAsync(() => LicenseRegistry.licenses.toList()))!) ...entry.packages,
+    ];
+    expect(packages, containsAll([AppFonts.english, AppFonts.ui]));
+    await tester.tap(find.text('Açık kaynak lisansları'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsOneWidget);
+    await tester.tap(find.byTooltip('Geri').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Geri'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  group('a version that is too old', () {
+    void require(int build) => content.files[configPath] = utf8.encode(
+      jsonEncode({...const RemoteConfig().toJson(), 'min_supported_build': build}),
+    );
+
+    /// The answer needs the clock of the test to go on.
+    Future<void> ask(WidgetTester tester, ProviderContainer container) async {
+      final asked = container.refresh(remoteConfigSyncProvider.future);
+      await tester.pumpAndSettle();
+      expect(await asked, isNull);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows only that it has to be updated, wherever the reader is', (tester) async {
+      content.publish(content.stories(1));
+      final container = await openApp(tester, content);
+      unawaited(container.read(routerProvider).push(Paths.settings));
+      await tester.pumpAndSettle();
+      // The app of the tests is build 7.
+      require(7);
+      await ask(tester, container);
+      expect(find.byType(UpdateScreen), findsNothing);
+
+      require(8);
+      await ask(tester, container);
+      expect(find.byType(UpdateScreen), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(find.text('Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.'), findsOneWidget);
+      container.read(routerProvider).go(Paths.library);
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateScreen), findsOneWidget);
+
+      // The server takes it back.
+      require(1);
+      await ask(tester, container);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
+    testWidgets('says so in its first picture after the next start', (tester) async {
+      final container = appContainer(content);
+      await welcome(container);
+      await container.read(remoteConfigStoreProvider).save(const RemoteConfig(minSupportedBuild: 8));
+      await prepare(container);
+      await tester.pumpWidget(appIn(container));
+      expect(find.byType(UpdateScreen), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(UpdateScreen), findsOneWidget);
+    });
+  });
+
+  group('good screens:', () {
+    testOnPhones('the settings and their sheets', (tester) async {
+      final container = await openSettings(tester, stories: 1);
+      await expectGoodScreen(tester, container, 'settings');
+      await tester.tap(find.text('Günlük hedef'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'settings_goal');
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('İndirilenler'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'settings_downloads');
+    });
+
+    testOnPhones('about the app', (tester) async {
+      final container = await openSettings(tester);
+      await tester.scrollUntilVisible(find.text('Hakkında'), 100, scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text('Hakkında'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'about');
+      await tester.scrollUntilVisible(
+        find.text('Açık kaynak lisansları'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Açık kaynak lisansları'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() => LicenseRegistry.licenses.drain<void>());
+      await expectGoodScreen(tester, container, 'licenses');
+    });
+
+    testOnPhones('the update', (tester) async {
+      final container = await openApp(tester, content);
+      await container.read(remoteConfigStoreProvider).save(const RemoteConfig(minSupportedBuild: 8));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'update');
+    });
+  });
+}
+
+class _Stored extends StoredStory {
+  _Stored(this.bytes) : super(const []);
+
+  @override
+  final int bytes;
+}

@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/progress/daily_goal.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/widgets/goal_sheet.dart';
 import 'package:litline/core/widgets/write_down.dart';
 import 'package:litline/features/onboarding/presentation/onboarding_page.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
@@ -35,18 +36,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
       button: AppButton(label: texts.onboarding_goal_action, onPressed: _finish),
       children: [
         OnboardingQuestion(title: texts.onboarding_goal_title, body: texts.onboarding_goal_body),
-        for (final minutes in DailyGoal.choices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.s3),
-            child: SelectBox(
-              selected: minutes == _minutes,
-              onPressed: () => setState(() => _minutes = minutes),
-              child: Text(
-                texts.onboarding_goal_choice(minutes),
-                style: AppText.body.copyWith(color: AppColors.of(context).ink),
-              ),
-            ),
-          ),
+        GoalChoice(value: _minutes, onChanged: (minutes) => setState(() => _minutes = minutes)),
       ],
     );
   }

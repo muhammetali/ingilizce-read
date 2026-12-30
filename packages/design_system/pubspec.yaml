@@ -21,6 +21,8 @@ dev_dependencies:
 flutter:
   assets:
     - assets/brand/
+    - assets/fonts/OFL-Literata.txt
+    - assets/fonts/OFL-Figtree.txt
   fonts:
     - family: Literata
       fonts:

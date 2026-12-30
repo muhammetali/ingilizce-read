@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:litline/core/config/app_version.dart';
 import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/content/stored_stories.dart';
@@ -15,6 +17,8 @@ Future<void> prepare(ProviderContainer container) async {
     _ready(container, savedPreferencesProvider),
     _ready(container, savedRemoteConfigProvider),
     _ready(container, savedReaderProfileProvider),
+    // Whether this version may be used at all depends on it.
+    _ready(container, appVersionProvider),
   ]);
   try {
     await container.read(storedStoriesProvider).reconcile();
@@ -28,7 +32,7 @@ Future<void> prepare(ProviderContainer container) async {
 void askServer(ProviderContainer container) => unawaited(container.read(remoteConfigSyncProvider.future));
 
 /// Listened to for as long as the app runs: without a listener the value would not be kept up to date.
-Future<void> _ready<T>(ProviderContainer container, StreamProvider<T> provider) {
+Future<void> _ready<T>(ProviderContainer container, ProviderListenable<AsyncValue<T>> provider) {
   final done = Completer<void>();
   void complete() {
     if (!done.isCompleted) done.complete();
