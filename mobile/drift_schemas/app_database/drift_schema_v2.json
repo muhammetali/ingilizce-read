@@ -117,7 +117,11 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const LocalDayConverter()",
+              "dart_type_name": "LocalDay"
+            }
           },
           {
             "name": "app_build",
@@ -889,11 +893,15 @@
             "name": "due_day",
             "getter_name": "dueDay",
             "moor_type": "string",
-            "nullable": false,
+            "nullable": true,
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const LocalDayConverter()",
+              "dart_type_name": "LocalDay"
+            }
           },
           {
             "name": "last_asked_day",
@@ -903,7 +911,11 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const LocalDayConverter()",
+              "dart_type_name": "LocalDay"
+            }
           },
           {
             "name": "tap_count",
@@ -1045,7 +1057,11 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [],
+            "type_converter": {
+              "dart_expr": "const LocalDayConverter()",
+              "dart_type_name": "LocalDay"
+            }
           },
           {
             "name": "active_seconds",
@@ -1285,7 +1301,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"lexeme_state\" (\"course\" TEXT NOT NULL, \"lexeme\" TEXT NOT NULL, \"box\" INTEGER NOT NULL CHECK(\"box\" BETWEEN 1 AND 6), \"due_day\" TEXT NOT NULL, \"last_asked_day\" TEXT NULL, \"tap_count\" INTEGER NOT NULL DEFAULT 0, \"wrong_count\" INTEGER NOT NULL DEFAULT 0, \"story_id\" TEXT NOT NULL, \"sentence_index\" INTEGER NOT NULL, \"token_index\" INTEGER NOT NULL, \"sentence_text\" TEXT NOT NULL, \"token_start\" INTEGER NOT NULL, \"token_end\" INTEGER NOT NULL, \"context_gloss\" TEXT NOT NULL, \"lexeme_gloss\" TEXT NOT NULL, \"first_seen_at\" INTEGER NOT NULL, PRIMARY KEY (\"course\", \"lexeme\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"lexeme_state\" (\"course\" TEXT NOT NULL, \"lexeme\" TEXT NOT NULL, \"box\" INTEGER NOT NULL CHECK(\"box\" BETWEEN 1 AND 6), \"due_day\" TEXT NULL, \"last_asked_day\" TEXT NULL, \"tap_count\" INTEGER NOT NULL DEFAULT 0, \"wrong_count\" INTEGER NOT NULL DEFAULT 0, \"story_id\" TEXT NOT NULL, \"sentence_index\" INTEGER NOT NULL, \"token_index\" INTEGER NOT NULL, \"sentence_text\" TEXT NOT NULL, \"token_start\" INTEGER NOT NULL, \"token_end\" INTEGER NOT NULL, \"context_gloss\" TEXT NOT NULL, \"lexeme_gloss\" TEXT NOT NULL, \"first_seen_at\" INTEGER NOT NULL, PRIMARY KEY (\"course\", \"lexeme\"));"
         }
       ]
     },

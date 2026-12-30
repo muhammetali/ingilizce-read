@@ -71,15 +71,14 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   ).withConverter<DateTime>($EventsTable.$converteroccurredAt);
-  static const VerificationMeta _localDayMeta = const VerificationMeta('localDay');
   @override
-  late final GeneratedColumn<String> localDay = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<LocalDay, String> localDay = GeneratedColumn<String>(
     'local_day',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
+  ).withConverter<LocalDay>($EventsTable.$converterlocalDay);
   static const VerificationMeta _appBuildMeta = const VerificationMeta('appBuild');
   @override
   late final GeneratedColumn<int> appBuild = GeneratedColumn<int>(
@@ -116,11 +115,6 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     if (data.containsKey('story_id')) {
       context.handle(_storyIdMeta, storyId.isAcceptableOrUnknown(data['story_id']!, _storyIdMeta));
     }
-    if (data.containsKey('local_day')) {
-      context.handle(_localDayMeta, localDay.isAcceptableOrUnknown(data['local_day']!, _localDayMeta));
-    } else if (isInserting) {
-      context.missing(_localDayMeta);
-    }
     if (data.containsKey('app_build')) {
       context.handle(_appBuildMeta, appBuild.isAcceptableOrUnknown(data['app_build']!, _appBuildMeta));
     } else if (isInserting) {
@@ -148,7 +142,9 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
       occurredAt: $EventsTable.$converteroccurredAt.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}occurred_at'])!,
       ),
-      localDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_day'])!,
+      localDay: $EventsTable.$converterlocalDay.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_day'])!,
+      ),
       appBuild: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}app_build'])!,
     );
   }
@@ -161,6 +157,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
   static TypeConverter<EventType, String> $convertertype = const CodeConverter(EventType.values);
   static TypeConverter<Map<String, Object?>, String> $converterpayload = payloadConverter;
   static TypeConverter<DateTime, int> $converteroccurredAt = const MomentConverter();
+  static TypeConverter<LocalDay, String> $converterlocalDay = const LocalDayConverter();
 }
 
 class EventRow extends DataClass implements Insertable<EventRow> {
@@ -173,7 +170,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   final DateTime occurredAt;
 
   /// YYYY-MM-DD. A day ends at four in the morning.
-  final String localDay;
+  final LocalDay localDay;
   final int appBuild;
   const EventRow({
     required this.id,
@@ -204,7 +201,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     {
       map['occurred_at'] = Variable<int>($EventsTable.$converteroccurredAt.toSql(occurredAt));
     }
-    map['local_day'] = Variable<String>(localDay);
+    {
+      map['local_day'] = Variable<String>($EventsTable.$converterlocalDay.toSql(localDay));
+    }
     map['app_build'] = Variable<int>(appBuild);
     return map;
   }
@@ -233,7 +232,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       storyId: serializer.fromJson<String?>(json['storyId']),
       payload: serializer.fromJson<Map<String, Object?>>(json['payload']),
       occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
-      localDay: serializer.fromJson<String>(json['localDay']),
+      localDay: serializer.fromJson<LocalDay>(json['localDay']),
       appBuild: serializer.fromJson<int>(json['appBuild']),
     );
   }
@@ -248,7 +247,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       'storyId': serializer.toJson<String?>(storyId),
       'payload': serializer.toJson<Map<String, Object?>>(payload),
       'occurredAt': serializer.toJson<DateTime>(occurredAt),
-      'localDay': serializer.toJson<String>(localDay),
+      'localDay': serializer.toJson<LocalDay>(localDay),
       'appBuild': serializer.toJson<int>(appBuild),
     };
   }
@@ -261,7 +260,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     Value<String?> storyId = const Value.absent(),
     Map<String, Object?>? payload,
     DateTime? occurredAt,
-    String? localDay,
+    LocalDay? localDay,
     int? appBuild,
   }) => EventRow(
     id: id ?? this.id,
@@ -329,7 +328,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<String?> storyId;
   final Value<Map<String, Object?>> payload;
   final Value<DateTime> occurredAt;
-  final Value<String> localDay;
+  final Value<LocalDay> localDay;
   final Value<int> appBuild;
   const EventsCompanion({
     this.id = const Value.absent(),
@@ -350,7 +349,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.storyId = const Value.absent(),
     required Map<String, Object?> payload,
     required DateTime occurredAt,
-    required String localDay,
+    required LocalDay localDay,
     required int appBuild,
   }) : uuid = Value(uuid),
        type = Value(type),
@@ -391,7 +390,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Value<String?>? storyId,
     Value<Map<String, Object?>>? payload,
     Value<DateTime>? occurredAt,
-    Value<String>? localDay,
+    Value<LocalDay>? localDay,
     Value<int>? appBuild,
   }) {
     return EventsCompanion(
@@ -432,7 +431,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       map['occurred_at'] = Variable<int>($EventsTable.$converteroccurredAt.toSql(occurredAt.value));
     }
     if (localDay.present) {
-      map['local_day'] = Variable<String>(localDay.value);
+      map['local_day'] = Variable<String>($EventsTable.$converterlocalDay.toSql(localDay.value));
     }
     if (appBuild.present) {
       map['app_build'] = Variable<int>(appBuild.value);
@@ -2979,6 +2978,8 @@ class StoryProgressRow extends DataClass implements Insertable<StoryProgressRow>
 
   /// When it was opened last: the story to go on with is the latest of these.
   final DateTime? openedAt;
+
+  /// Where to go on; null when no sentence is finished yet, and when all of them are.
   final int? lastSentence;
   final int completedCount;
   final double? bestQuizRatio;
@@ -3264,24 +3265,22 @@ class $LexemeStateTable extends LexemeState with TableInfo<$LexemeStateTable, Le
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dueDayMeta = const VerificationMeta('dueDay');
   @override
-  late final GeneratedColumn<String> dueDay = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<LocalDay?, String> dueDay = GeneratedColumn<String>(
     'due_day',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _lastAskedDayMeta = const VerificationMeta('lastAskedDay');
+    requiredDuringInsert: false,
+  ).withConverter<LocalDay?>($LexemeStateTable.$converterdueDayn);
   @override
-  late final GeneratedColumn<String> lastAskedDay = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<LocalDay?, String> lastAskedDay = GeneratedColumn<String>(
     'last_asked_day',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-  );
+  ).withConverter<LocalDay?>($LexemeStateTable.$converterlastAskedDayn);
   static const VerificationMeta _tapCountMeta = const VerificationMeta('tapCount');
   @override
   late final GeneratedColumn<int> tapCount = GeneratedColumn<int>(
@@ -3425,14 +3424,6 @@ class $LexemeStateTable extends LexemeState with TableInfo<$LexemeStateTable, Le
     } else if (isInserting) {
       context.missing(_boxMeta);
     }
-    if (data.containsKey('due_day')) {
-      context.handle(_dueDayMeta, dueDay.isAcceptableOrUnknown(data['due_day']!, _dueDayMeta));
-    } else if (isInserting) {
-      context.missing(_dueDayMeta);
-    }
-    if (data.containsKey('last_asked_day')) {
-      context.handle(_lastAskedDayMeta, lastAskedDay.isAcceptableOrUnknown(data['last_asked_day']!, _lastAskedDayMeta));
-    }
     if (data.containsKey('tap_count')) {
       context.handle(_tapCountMeta, tapCount.isAcceptableOrUnknown(data['tap_count']!, _tapCountMeta));
     }
@@ -3494,8 +3485,12 @@ class $LexemeStateTable extends LexemeState with TableInfo<$LexemeStateTable, Le
       course: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}course'])!,
       lexeme: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lexeme'])!,
       box: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}box'])!,
-      dueDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}due_day'])!,
-      lastAskedDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_asked_day']),
+      dueDay: $LexemeStateTable.$converterdueDayn.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}due_day']),
+      ),
+      lastAskedDay: $LexemeStateTable.$converterlastAskedDayn.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_asked_day']),
+      ),
       tapCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}tap_count'])!,
       wrongCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}wrong_count'])!,
       storyId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}story_id'])!,
@@ -3517,6 +3512,12 @@ class $LexemeStateTable extends LexemeState with TableInfo<$LexemeStateTable, Le
     return $LexemeStateTable(attachedDatabase, alias);
   }
 
+  static TypeConverter<LocalDay, String> $converterdueDay = const LocalDayConverter();
+  static TypeConverter<LocalDay?, String?> $converterdueDayn = NullAwareTypeConverter.wrap($converterdueDay);
+  static TypeConverter<LocalDay, String> $converterlastAskedDay = const LocalDayConverter();
+  static TypeConverter<LocalDay?, String?> $converterlastAskedDayn = NullAwareTypeConverter.wrap(
+    $converterlastAskedDay,
+  );
   static TypeConverter<DateTime, int> $converterfirstSeenAt = const MomentConverter();
 }
 
@@ -3526,8 +3527,10 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
 
   /// 1 to 5; 6 is learned.
   final int box;
-  final String dueDay;
-  final String? lastAskedDay;
+
+  /// Null when it is learned: then it is not asked any more.
+  final LocalDay? dueDay;
+  final LocalDay? lastAskedDay;
   final int tapCount;
   final int wrongCount;
   final String storyId;
@@ -3543,7 +3546,7 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
     required this.course,
     required this.lexeme,
     required this.box,
-    required this.dueDay,
+    this.dueDay,
     this.lastAskedDay,
     required this.tapCount,
     required this.wrongCount,
@@ -3563,9 +3566,11 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
     map['course'] = Variable<String>(course);
     map['lexeme'] = Variable<String>(lexeme);
     map['box'] = Variable<int>(box);
-    map['due_day'] = Variable<String>(dueDay);
+    if (!nullToAbsent || dueDay != null) {
+      map['due_day'] = Variable<String>($LexemeStateTable.$converterdueDayn.toSql(dueDay));
+    }
     if (!nullToAbsent || lastAskedDay != null) {
-      map['last_asked_day'] = Variable<String>(lastAskedDay);
+      map['last_asked_day'] = Variable<String>($LexemeStateTable.$converterlastAskedDayn.toSql(lastAskedDay));
     }
     map['tap_count'] = Variable<int>(tapCount);
     map['wrong_count'] = Variable<int>(wrongCount);
@@ -3588,7 +3593,7 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
       course: Value(course),
       lexeme: Value(lexeme),
       box: Value(box),
-      dueDay: Value(dueDay),
+      dueDay: dueDay == null && nullToAbsent ? const Value.absent() : Value(dueDay),
       lastAskedDay: lastAskedDay == null && nullToAbsent ? const Value.absent() : Value(lastAskedDay),
       tapCount: Value(tapCount),
       wrongCount: Value(wrongCount),
@@ -3610,8 +3615,8 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
       course: serializer.fromJson<String>(json['course']),
       lexeme: serializer.fromJson<String>(json['lexeme']),
       box: serializer.fromJson<int>(json['box']),
-      dueDay: serializer.fromJson<String>(json['dueDay']),
-      lastAskedDay: serializer.fromJson<String?>(json['lastAskedDay']),
+      dueDay: serializer.fromJson<LocalDay?>(json['dueDay']),
+      lastAskedDay: serializer.fromJson<LocalDay?>(json['lastAskedDay']),
       tapCount: serializer.fromJson<int>(json['tapCount']),
       wrongCount: serializer.fromJson<int>(json['wrongCount']),
       storyId: serializer.fromJson<String>(json['storyId']),
@@ -3632,8 +3637,8 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
       'course': serializer.toJson<String>(course),
       'lexeme': serializer.toJson<String>(lexeme),
       'box': serializer.toJson<int>(box),
-      'dueDay': serializer.toJson<String>(dueDay),
-      'lastAskedDay': serializer.toJson<String?>(lastAskedDay),
+      'dueDay': serializer.toJson<LocalDay?>(dueDay),
+      'lastAskedDay': serializer.toJson<LocalDay?>(lastAskedDay),
       'tapCount': serializer.toJson<int>(tapCount),
       'wrongCount': serializer.toJson<int>(wrongCount),
       'storyId': serializer.toJson<String>(storyId),
@@ -3652,8 +3657,8 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
     String? course,
     String? lexeme,
     int? box,
-    String? dueDay,
-    Value<String?> lastAskedDay = const Value.absent(),
+    Value<LocalDay?> dueDay = const Value.absent(),
+    Value<LocalDay?> lastAskedDay = const Value.absent(),
     int? tapCount,
     int? wrongCount,
     String? storyId,
@@ -3669,7 +3674,7 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
     course: course ?? this.course,
     lexeme: lexeme ?? this.lexeme,
     box: box ?? this.box,
-    dueDay: dueDay ?? this.dueDay,
+    dueDay: dueDay.present ? dueDay.value : this.dueDay,
     lastAskedDay: lastAskedDay.present ? lastAskedDay.value : this.lastAskedDay,
     tapCount: tapCount ?? this.tapCount,
     wrongCount: wrongCount ?? this.wrongCount,
@@ -3772,8 +3777,8 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateRow> {
   final Value<String> course;
   final Value<String> lexeme;
   final Value<int> box;
-  final Value<String> dueDay;
-  final Value<String?> lastAskedDay;
+  final Value<LocalDay?> dueDay;
+  final Value<LocalDay?> lastAskedDay;
   final Value<int> tapCount;
   final Value<int> wrongCount;
   final Value<String> storyId;
@@ -3809,7 +3814,7 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateRow> {
     required String course,
     required String lexeme,
     required int box,
-    required String dueDay,
+    this.dueDay = const Value.absent(),
     this.lastAskedDay = const Value.absent(),
     this.tapCount = const Value.absent(),
     this.wrongCount = const Value.absent(),
@@ -3826,7 +3831,6 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateRow> {
   }) : course = Value(course),
        lexeme = Value(lexeme),
        box = Value(box),
-       dueDay = Value(dueDay),
        storyId = Value(storyId),
        sentenceIndex = Value(sentenceIndex),
        tokenIndex = Value(tokenIndex),
@@ -3880,8 +3884,8 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateRow> {
     Value<String>? course,
     Value<String>? lexeme,
     Value<int>? box,
-    Value<String>? dueDay,
-    Value<String?>? lastAskedDay,
+    Value<LocalDay?>? dueDay,
+    Value<LocalDay?>? lastAskedDay,
     Value<int>? tapCount,
     Value<int>? wrongCount,
     Value<String>? storyId,
@@ -3929,10 +3933,10 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateRow> {
       map['box'] = Variable<int>(box.value);
     }
     if (dueDay.present) {
-      map['due_day'] = Variable<String>(dueDay.value);
+      map['due_day'] = Variable<String>($LexemeStateTable.$converterdueDayn.toSql(dueDay.value));
     }
     if (lastAskedDay.present) {
-      map['last_asked_day'] = Variable<String>(lastAskedDay.value);
+      map['last_asked_day'] = Variable<String>($LexemeStateTable.$converterlastAskedDayn.toSql(lastAskedDay.value));
     }
     if (tapCount.present) {
       map['tap_count'] = Variable<int>(tapCount.value);
@@ -4003,15 +4007,14 @@ class $DailyActivityTable extends DailyActivity with TableInfo<$DailyActivityTab
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DailyActivityTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _localDayMeta = const VerificationMeta('localDay');
   @override
-  late final GeneratedColumn<String> localDay = GeneratedColumn<String>(
+  late final GeneratedColumnWithTypeConverter<LocalDay, String> localDay = GeneratedColumn<String>(
     'local_day',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
+  ).withConverter<LocalDay>($DailyActivityTable.$converterlocalDay);
   static const VerificationMeta _activeSecondsMeta = const VerificationMeta('activeSeconds');
   @override
   late final GeneratedColumn<int> activeSeconds = GeneratedColumn<int>(
@@ -4053,11 +4056,6 @@ class $DailyActivityTable extends DailyActivity with TableInfo<$DailyActivityTab
   VerificationContext validateIntegrity(Insertable<DailyActivityRow> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
-    if (data.containsKey('local_day')) {
-      context.handle(_localDayMeta, localDay.isAcceptableOrUnknown(data['local_day']!, _localDayMeta));
-    } else if (isInserting) {
-      context.missing(_localDayMeta);
-    }
     if (data.containsKey('active_seconds')) {
       context.handle(
         _activeSecondsMeta,
@@ -4082,7 +4080,9 @@ class $DailyActivityTable extends DailyActivity with TableInfo<$DailyActivityTab
   DailyActivityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DailyActivityRow(
-      localDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_day'])!,
+      localDay: $DailyActivityTable.$converterlocalDay.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}local_day'])!,
+      ),
       activeSeconds: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}active_seconds'])!,
       storiesCompleted: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -4096,10 +4096,12 @@ class $DailyActivityTable extends DailyActivity with TableInfo<$DailyActivityTab
   $DailyActivityTable createAlias(String alias) {
     return $DailyActivityTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<LocalDay, String> $converterlocalDay = const LocalDayConverter();
 }
 
 class DailyActivityRow extends DataClass implements Insertable<DailyActivityRow> {
-  final String localDay;
+  final LocalDay localDay;
   final int activeSeconds;
   final int storiesCompleted;
   final int reviewsDone;
@@ -4112,7 +4114,9 @@ class DailyActivityRow extends DataClass implements Insertable<DailyActivityRow>
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['local_day'] = Variable<String>(localDay);
+    {
+      map['local_day'] = Variable<String>($DailyActivityTable.$converterlocalDay.toSql(localDay));
+    }
     map['active_seconds'] = Variable<int>(activeSeconds);
     map['stories_completed'] = Variable<int>(storiesCompleted);
     map['reviews_done'] = Variable<int>(reviewsDone);
@@ -4131,7 +4135,7 @@ class DailyActivityRow extends DataClass implements Insertable<DailyActivityRow>
   factory DailyActivityRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DailyActivityRow(
-      localDay: serializer.fromJson<String>(json['localDay']),
+      localDay: serializer.fromJson<LocalDay>(json['localDay']),
       activeSeconds: serializer.fromJson<int>(json['activeSeconds']),
       storiesCompleted: serializer.fromJson<int>(json['storiesCompleted']),
       reviewsDone: serializer.fromJson<int>(json['reviewsDone']),
@@ -4141,14 +4145,14 @@ class DailyActivityRow extends DataClass implements Insertable<DailyActivityRow>
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
-      'localDay': serializer.toJson<String>(localDay),
+      'localDay': serializer.toJson<LocalDay>(localDay),
       'activeSeconds': serializer.toJson<int>(activeSeconds),
       'storiesCompleted': serializer.toJson<int>(storiesCompleted),
       'reviewsDone': serializer.toJson<int>(reviewsDone),
     };
   }
 
-  DailyActivityRow copyWith({String? localDay, int? activeSeconds, int? storiesCompleted, int? reviewsDone}) =>
+  DailyActivityRow copyWith({LocalDay? localDay, int? activeSeconds, int? storiesCompleted, int? reviewsDone}) =>
       DailyActivityRow(
         localDay: localDay ?? this.localDay,
         activeSeconds: activeSeconds ?? this.activeSeconds,
@@ -4188,7 +4192,7 @@ class DailyActivityRow extends DataClass implements Insertable<DailyActivityRow>
 }
 
 class DailyActivityCompanion extends UpdateCompanion<DailyActivityRow> {
-  final Value<String> localDay;
+  final Value<LocalDay> localDay;
   final Value<int> activeSeconds;
   final Value<int> storiesCompleted;
   final Value<int> reviewsDone;
@@ -4201,7 +4205,7 @@ class DailyActivityCompanion extends UpdateCompanion<DailyActivityRow> {
     this.rowid = const Value.absent(),
   });
   DailyActivityCompanion.insert({
-    required String localDay,
+    required LocalDay localDay,
     this.activeSeconds = const Value.absent(),
     this.storiesCompleted = const Value.absent(),
     this.reviewsDone = const Value.absent(),
@@ -4224,7 +4228,7 @@ class DailyActivityCompanion extends UpdateCompanion<DailyActivityRow> {
   }
 
   DailyActivityCompanion copyWith({
-    Value<String>? localDay,
+    Value<LocalDay>? localDay,
     Value<int>? activeSeconds,
     Value<int>? storiesCompleted,
     Value<int>? reviewsDone,
@@ -4243,7 +4247,7 @@ class DailyActivityCompanion extends UpdateCompanion<DailyActivityRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (localDay.present) {
-      map['local_day'] = Variable<String>(localDay.value);
+      map['local_day'] = Variable<String>($DailyActivityTable.$converterlocalDay.toSql(localDay.value));
     }
     if (activeSeconds.present) {
       map['active_seconds'] = Variable<int>(activeSeconds.value);
@@ -4706,7 +4710,7 @@ typedef $$EventsTableCreateCompanionBuilder = EventsCompanion Function({
   Value<String?> storyId,
   required Map<String, Object?> payload,
   required DateTime occurredAt,
-  required String localDay,
+  required LocalDay localDay,
   required int appBuild,
 });
 typedef $$EventsTableUpdateCompanionBuilder = EventsCompanion Function({
@@ -4717,7 +4721,7 @@ typedef $$EventsTableUpdateCompanionBuilder = EventsCompanion Function({
   Value<String?> storyId,
   Value<Map<String, Object?>> payload,
   Value<DateTime> occurredAt,
-  Value<String> localDay,
+  Value<LocalDay> localDay,
   Value<int> appBuild,
 });
 
@@ -4748,8 +4752,8 @@ class $$EventsTableFilterComposer extends Composer<_$AppDatabase, $EventsTable> 
   ColumnWithTypeConverterFilters<DateTime, DateTime, int> get occurredAt =>
       $composableBuilder(column: $table.occurredAt, builder: (column) => ColumnWithTypeConverterFilters(column));
 
-  ColumnFilters<String> get localDay =>
-      $composableBuilder(column: $table.localDay, builder: (column) => ColumnFilters(column));
+  ColumnWithTypeConverterFilters<LocalDay, LocalDay, String> get localDay =>
+      $composableBuilder(column: $table.localDay, builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<int> get appBuild =>
       $composableBuilder(column: $table.appBuild, builder: (column) => ColumnFilters(column));
@@ -4815,7 +4819,8 @@ class $$EventsTableAnnotationComposer extends Composer<_$AppDatabase, $EventsTab
   GeneratedColumnWithTypeConverter<DateTime, int> get occurredAt =>
       $composableBuilder(column: $table.occurredAt, builder: (column) => column);
 
-  GeneratedColumn<String> get localDay => $composableBuilder(column: $table.localDay, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<LocalDay, String> get localDay =>
+      $composableBuilder(column: $table.localDay, builder: (column) => column);
 
   GeneratedColumn<int> get appBuild => $composableBuilder(column: $table.appBuild, builder: (column) => column);
 }
@@ -4852,7 +4857,7 @@ class $$EventsTableTableManager
                 Value<String?> storyId = const Value.absent(),
                 Value<Map<String, Object?>> payload = const Value.absent(),
                 Value<DateTime> occurredAt = const Value.absent(),
-                Value<String> localDay = const Value.absent(),
+                Value<LocalDay> localDay = const Value.absent(),
                 Value<int> appBuild = const Value.absent(),
               }) => EventsCompanion(
                 id: id,
@@ -4874,7 +4879,7 @@ class $$EventsTableTableManager
                 Value<String?> storyId = const Value.absent(),
                 required Map<String, Object?> payload,
                 required DateTime occurredAt,
-                required String localDay,
+                required LocalDay localDay,
                 required int appBuild,
               }) => EventsCompanion.insert(
                 id: id,
@@ -6438,8 +6443,8 @@ typedef $$LexemeStateTableCreateCompanionBuilder = LexemeStateCompanion Function
   required String course,
   required String lexeme,
   required int box,
-  required String dueDay,
-  Value<String?> lastAskedDay,
+  Value<LocalDay?> dueDay,
+  Value<LocalDay?> lastAskedDay,
   Value<int> tapCount,
   Value<int> wrongCount,
   required String storyId,
@@ -6457,8 +6462,8 @@ typedef $$LexemeStateTableUpdateCompanionBuilder = LexemeStateCompanion Function
   Value<String> course,
   Value<String> lexeme,
   Value<int> box,
-  Value<String> dueDay,
-  Value<String?> lastAskedDay,
+  Value<LocalDay?> dueDay,
+  Value<LocalDay?> lastAskedDay,
   Value<int> tapCount,
   Value<int> wrongCount,
   Value<String> storyId,
@@ -6489,11 +6494,11 @@ class $$LexemeStateTableFilterComposer extends Composer<_$AppDatabase, $LexemeSt
 
   ColumnFilters<int> get box => $composableBuilder(column: $table.box, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get dueDay =>
-      $composableBuilder(column: $table.dueDay, builder: (column) => ColumnFilters(column));
+  ColumnWithTypeConverterFilters<LocalDay?, LocalDay, String> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => ColumnWithTypeConverterFilters(column));
 
-  ColumnFilters<String> get lastAskedDay =>
-      $composableBuilder(column: $table.lastAskedDay, builder: (column) => ColumnFilters(column));
+  ColumnWithTypeConverterFilters<LocalDay?, LocalDay, String> get lastAskedDay =>
+      $composableBuilder(column: $table.lastAskedDay, builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<int> get tapCount =>
       $composableBuilder(column: $table.tapCount, builder: (column) => ColumnFilters(column));
@@ -6599,9 +6604,10 @@ class $$LexemeStateTableAnnotationComposer extends Composer<_$AppDatabase, $Lexe
 
   GeneratedColumn<int> get box => $composableBuilder(column: $table.box, builder: (column) => column);
 
-  GeneratedColumn<String> get dueDay => $composableBuilder(column: $table.dueDay, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<LocalDay?, String> get dueDay =>
+      $composableBuilder(column: $table.dueDay, builder: (column) => column);
 
-  GeneratedColumn<String> get lastAskedDay =>
+  GeneratedColumnWithTypeConverter<LocalDay?, String> get lastAskedDay =>
       $composableBuilder(column: $table.lastAskedDay, builder: (column) => column);
 
   GeneratedColumn<int> get tapCount => $composableBuilder(column: $table.tapCount, builder: (column) => column);
@@ -6660,8 +6666,8 @@ class $$LexemeStateTableTableManager
                 Value<String> course = const Value.absent(),
                 Value<String> lexeme = const Value.absent(),
                 Value<int> box = const Value.absent(),
-                Value<String> dueDay = const Value.absent(),
-                Value<String?> lastAskedDay = const Value.absent(),
+                Value<LocalDay?> dueDay = const Value.absent(),
+                Value<LocalDay?> lastAskedDay = const Value.absent(),
                 Value<int> tapCount = const Value.absent(),
                 Value<int> wrongCount = const Value.absent(),
                 Value<String> storyId = const Value.absent(),
@@ -6698,8 +6704,8 @@ class $$LexemeStateTableTableManager
                 required String course,
                 required String lexeme,
                 required int box,
-                required String dueDay,
-                Value<String?> lastAskedDay = const Value.absent(),
+                Value<LocalDay?> dueDay = const Value.absent(),
+                Value<LocalDay?> lastAskedDay = const Value.absent(),
                 Value<int> tapCount = const Value.absent(),
                 Value<int> wrongCount = const Value.absent(),
                 required String storyId,
@@ -6759,14 +6765,14 @@ typedef $$LexemeStateTableProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $$DailyActivityTableCreateCompanionBuilder = DailyActivityCompanion Function({
-  required String localDay,
+  required LocalDay localDay,
   Value<int> activeSeconds,
   Value<int> storiesCompleted,
   Value<int> reviewsDone,
   Value<int> rowid,
 });
 typedef $$DailyActivityTableUpdateCompanionBuilder = DailyActivityCompanion Function({
-  Value<String> localDay,
+  Value<LocalDay> localDay,
   Value<int> activeSeconds,
   Value<int> storiesCompleted,
   Value<int> reviewsDone,
@@ -6781,8 +6787,8 @@ class $$DailyActivityTableFilterComposer extends Composer<_$AppDatabase, $DailyA
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get localDay =>
-      $composableBuilder(column: $table.localDay, builder: (column) => ColumnFilters(column));
+  ColumnWithTypeConverterFilters<LocalDay, LocalDay, String> get localDay =>
+      $composableBuilder(column: $table.localDay, builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<int> get activeSeconds =>
       $composableBuilder(column: $table.activeSeconds, builder: (column) => ColumnFilters(column));
@@ -6823,7 +6829,8 @@ class $$DailyActivityTableAnnotationComposer extends Composer<_$AppDatabase, $Da
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get localDay => $composableBuilder(column: $table.localDay, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<LocalDay, String> get localDay =>
+      $composableBuilder(column: $table.localDay, builder: (column) => column);
 
   GeneratedColumn<int> get activeSeconds =>
       $composableBuilder(column: $table.activeSeconds, builder: (column) => column);
@@ -6859,7 +6866,7 @@ class $$DailyActivityTableTableManager
           createComputedFieldComposer: () => $$DailyActivityTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
-                Value<String> localDay = const Value.absent(),
+                Value<LocalDay> localDay = const Value.absent(),
                 Value<int> activeSeconds = const Value.absent(),
                 Value<int> storiesCompleted = const Value.absent(),
                 Value<int> reviewsDone = const Value.absent(),
@@ -6873,7 +6880,7 @@ class $$DailyActivityTableTableManager
               ),
           createCompanionCallback:
               ({
-                required String localDay,
+                required LocalDay localDay,
                 Value<int> activeSeconds = const Value.absent(),
                 Value<int> storiesCompleted = const Value.absent(),
                 Value<int> reviewsDone = const Value.absent(),

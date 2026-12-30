@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/app.dart';
+import 'package:litline/core/config/app_version.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed_installer.dart';
@@ -37,6 +38,7 @@ ProviderContainer appContainer(
       dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
       contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
       seedBundleProvider.overrideWithValue(seed ?? SeedBundle()),
+      appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
       databaseProvider.overrideWith((ref) {
         // Otherwise a closed stream leaves a timer behind, which a widget test takes for a mistake.
         final database =

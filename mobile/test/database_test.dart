@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/progress/local_day.dart';
 
 void main() {
   late AppDatabase database;
@@ -20,7 +21,7 @@ void main() {
     course: 'en-tr',
     payload: const {'sentence': 1, 'lexeme': null},
     occurredAt: moment,
-    localDay: '2027-01-02',
+    localDay: const LocalDay.stored('2027-01-02'),
     appBuild: 1,
   );
 
@@ -38,7 +39,7 @@ void main() {
       await database.into(database.events).insert(event('a'));
       final refused = throwsA(predicate((error) => '$error'.contains('an event is never')));
       await expectLater(
-        database.update(database.events).write(const EventsCompanion(localDay: Value('2027-01-03'))),
+        database.update(database.events).write(const EventsCompanion(localDay: Value(LocalDay.stored('2027-01-03')))),
         refused,
       );
       await expectLater(database.delete(database.events).go(), refused);
@@ -149,7 +150,7 @@ void main() {
             course: 'en-tr',
             lexeme: 'bus|NOUN $box',
             box: box,
-            dueDay: '2027-01-03',
+            dueDay: const Value(LocalDay.stored('2027-01-03')),
             storyId: 's',
             sentenceIndex: 0,
             tokenIndex: 4,

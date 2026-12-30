@@ -795,9 +795,9 @@ i1.GeneratedColumn<String> _column_44(String aliasedName) =>
     i1.GeneratedColumn<String>(
       'due_day',
       aliasedName,
-      false,
+      true,
       type: i1.DriftSqlType.string,
-      $customConstraints: 'NOT NULL',
+      $customConstraints: 'NULL',
     );
 i1.GeneratedColumn<String> _column_45(String aliasedName) =>
     i1.GeneratedColumn<String>(

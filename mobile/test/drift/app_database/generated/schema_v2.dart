@@ -3207,10 +3207,10 @@ class LexemeState extends Table with TableInfo<LexemeState, LexemeStateData> {
   late final GeneratedColumn<String> dueDay = GeneratedColumn<String>(
     'due_day',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
+    requiredDuringInsert: false,
+    $customConstraints: 'NULL',
   );
   late final GeneratedColumn<String> lastAskedDay = GeneratedColumn<String>(
     'last_asked_day',
@@ -3355,7 +3355,7 @@ class LexemeState extends Table with TableInfo<LexemeState, LexemeStateData> {
       dueDay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}due_day'],
-      )!,
+      ),
       lastAskedDay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_asked_day'],
@@ -3422,7 +3422,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
   final String course;
   final String lexeme;
   final int box;
-  final String dueDay;
+  final String? dueDay;
   final String? lastAskedDay;
   final int tapCount;
   final int wrongCount;
@@ -3439,7 +3439,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
     required this.course,
     required this.lexeme,
     required this.box,
-    required this.dueDay,
+    this.dueDay,
     this.lastAskedDay,
     required this.tapCount,
     required this.wrongCount,
@@ -3459,7 +3459,9 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
     map['course'] = Variable<String>(course);
     map['lexeme'] = Variable<String>(lexeme);
     map['box'] = Variable<int>(box);
-    map['due_day'] = Variable<String>(dueDay);
+    if (!nullToAbsent || dueDay != null) {
+      map['due_day'] = Variable<String>(dueDay);
+    }
     if (!nullToAbsent || lastAskedDay != null) {
       map['last_asked_day'] = Variable<String>(lastAskedDay);
     }
@@ -3482,7 +3484,9 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
       course: Value(course),
       lexeme: Value(lexeme),
       box: Value(box),
-      dueDay: Value(dueDay),
+      dueDay: dueDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDay),
       lastAskedDay: lastAskedDay == null && nullToAbsent
           ? const Value.absent()
           : Value(lastAskedDay),
@@ -3509,7 +3513,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
       course: serializer.fromJson<String>(json['course']),
       lexeme: serializer.fromJson<String>(json['lexeme']),
       box: serializer.fromJson<int>(json['box']),
-      dueDay: serializer.fromJson<String>(json['dueDay']),
+      dueDay: serializer.fromJson<String?>(json['dueDay']),
       lastAskedDay: serializer.fromJson<String?>(json['lastAskedDay']),
       tapCount: serializer.fromJson<int>(json['tapCount']),
       wrongCount: serializer.fromJson<int>(json['wrongCount']),
@@ -3531,7 +3535,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
       'course': serializer.toJson<String>(course),
       'lexeme': serializer.toJson<String>(lexeme),
       'box': serializer.toJson<int>(box),
-      'dueDay': serializer.toJson<String>(dueDay),
+      'dueDay': serializer.toJson<String?>(dueDay),
       'lastAskedDay': serializer.toJson<String?>(lastAskedDay),
       'tapCount': serializer.toJson<int>(tapCount),
       'wrongCount': serializer.toJson<int>(wrongCount),
@@ -3551,7 +3555,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
     String? course,
     String? lexeme,
     int? box,
-    String? dueDay,
+    Value<String?> dueDay = const Value.absent(),
     Value<String?> lastAskedDay = const Value.absent(),
     int? tapCount,
     int? wrongCount,
@@ -3568,7 +3572,7 @@ class LexemeStateData extends DataClass implements Insertable<LexemeStateData> {
     course: course ?? this.course,
     lexeme: lexeme ?? this.lexeme,
     box: box ?? this.box,
-    dueDay: dueDay ?? this.dueDay,
+    dueDay: dueDay.present ? dueDay.value : this.dueDay,
     lastAskedDay: lastAskedDay.present ? lastAskedDay.value : this.lastAskedDay,
     tapCount: tapCount ?? this.tapCount,
     wrongCount: wrongCount ?? this.wrongCount,
@@ -3689,7 +3693,7 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateData> {
   final Value<String> course;
   final Value<String> lexeme;
   final Value<int> box;
-  final Value<String> dueDay;
+  final Value<String?> dueDay;
   final Value<String?> lastAskedDay;
   final Value<int> tapCount;
   final Value<int> wrongCount;
@@ -3726,7 +3730,7 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateData> {
     required String course,
     required String lexeme,
     required int box,
-    required String dueDay,
+    this.dueDay = const Value.absent(),
     this.lastAskedDay = const Value.absent(),
     this.tapCount = const Value.absent(),
     this.wrongCount = const Value.absent(),
@@ -3743,7 +3747,6 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateData> {
   }) : course = Value(course),
        lexeme = Value(lexeme),
        box = Value(box),
-       dueDay = Value(dueDay),
        storyId = Value(storyId),
        sentenceIndex = Value(sentenceIndex),
        tokenIndex = Value(tokenIndex),
@@ -3797,7 +3800,7 @@ class LexemeStateCompanion extends UpdateCompanion<LexemeStateData> {
     Value<String>? course,
     Value<String>? lexeme,
     Value<int>? box,
-    Value<String>? dueDay,
+    Value<String?>? dueDay,
     Value<String?>? lastAskedDay,
     Value<int>? tapCount,
     Value<int>? wrongCount,

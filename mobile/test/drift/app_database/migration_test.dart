@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/database/database.dart';
-import 'package:litline/core/database/tables.dart' show EventType, StoryState;
+import 'package:litline/core/database/tables.dart' show StoryState;
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
@@ -28,21 +28,20 @@ void main() {
   test('from 1: progress and choices stay; the catalog is put there again with its voices', () async {
     final schema = await verifier.schemaAt(1);
     final old = v1.DatabaseAtV1(schema.newConnection());
+    v1.EventsCompanion event(String type, String payload, int occurredAt) => v1.EventsCompanion.insert(
+      uuid: type,
+      type: type,
+      course: 'en-tr',
+      storyId: const Value('s'),
+      payload: payload,
+      occurredAt: occurredAt,
+      localDay: '2026-12-30',
+      appBuild: 1,
+    );
     await old.batch((batch) {
       batch
-        ..insert(
-          old.events,
-          v1.EventsCompanion.insert(
-            uuid: 'a',
-            type: 'story_opened',
-            course: 'en-tr',
-            storyId: const Value('s'),
-            payload: '{}',
-            occurredAt: 1,
-            localDay: '2026-12-30',
-            appBuild: 1,
-          ),
-        )
+        ..insert(old.events, event('story_opened', '{}', 1))
+        ..insert(old.events, event('story_completed', '{"mode": "listen", "seconds": 60}', 2))
         ..insert(old.storyProgress, v1.StoryProgressCompanion.insert(storyId: 's', state: 'completed'))
         ..insert(old.settings, v1.SettingsCompanion.insert(key: 'theme', value: 'straw'))
         ..insert(
@@ -65,9 +64,10 @@ void main() {
 
     final database = AppDatabase(schema.newConnection());
     addTearDown(database.close);
-    expect((await database.select(database.events).getSingle()).type, EventType.storyOpened);
+    expect(await database.select(database.events).get(), hasLength(2));
+    // Worked out again, with what version 1 did not know.
     final progress = await database.select(database.storyProgress).getSingle();
-    expect((progress.state, progress.openedAt), (StoryState.completed, null));
+    expect((progress.state, progress.openedAt?.millisecondsSinceEpoch), (StoryState.completed, 1));
     expect((await database.select(database.settings).getSingle()).value, 'straw');
     expect(await database.select(database.catalogState).get(), isEmpty);
     expect(await database.select(database.levels).get(), isEmpty);

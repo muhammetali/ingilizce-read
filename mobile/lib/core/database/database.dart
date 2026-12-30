@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/converters.dart';
 import 'package:litline/core/database/database.steps.dart';
 import 'package:litline/core/database/tables.dart';
+import 'package:litline/core/progress/local_day.dart';
+import 'package:litline/core/progress/progress_projector.dart';
 
 part 'database.g.dart';
 
@@ -40,13 +42,20 @@ class AppDatabase extends _$AppDatabase {
         await migrator.deleteTable(schema.downloads.actualTableName);
         await migrator.createTable(schema.downloads);
         await migrator.createTable(schema.remoteConfigState);
-        await migrator.addColumn(schema.storyProgress, schema.storyProgress.openedAt);
+        for (final table in <TableInfo<Table, Object?>>[schema.storyProgress, schema.lexemeState]) {
+          await migrator.deleteTable(table.actualTableName);
+          await migrator.createTable(table);
+        }
       },
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      // Written by an older version, which may have left out what this one reads. It is put there again.
-      if (details.hadUpgrade) await forgetCatalogs();
+      if (details.hadUpgrade) {
+        // Written by an older version, which may have left out what this one reads. The catalog is put there again,
+        // and the progress follows from the events. A step to a new version never has to carry them over.
+        await forgetCatalogs();
+        await ProgressProjector(this).rebuild();
+      }
     },
   );
 

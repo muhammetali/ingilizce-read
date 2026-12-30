@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:litline/core/database/converters.dart';
+import 'package:litline/core/progress/local_day.dart';
 
 // The catalog as this phone last saw it. It can be thrown away and fetched again.
 
@@ -138,7 +139,7 @@ class Events extends Table {
   IntColumn get occurredAt => integer().map(const MomentConverter())();
 
   /// YYYY-MM-DD. A day ends at four in the morning.
-  TextColumn get localDay => text()();
+  TextColumn get localDay => text().map(const LocalDayConverter())();
   IntColumn get appBuild => integer()();
 }
 
@@ -161,6 +162,8 @@ class StoryProgress extends Table {
 
   /// When it was opened last: the story to go on with is the latest of these.
   IntColumn get openedAt => integer().map(const MomentConverter()).nullable()();
+
+  /// Where to go on; null when no sentence is finished yet, and when all of them are.
   IntColumn get lastSentence => integer().nullable()();
   IntColumn get completedCount => integer().withDefault(const Constant(0))();
   RealColumn get bestQuizRatio => real().nullable()();
@@ -178,8 +181,10 @@ class LexemeState extends Table {
   /// 1 to 5; 6 is learned.
   // ignore: recursive_getters, this is how Drift names the column inside its own check
   IntColumn get box => integer().check(box.isBetweenValues(1, 6))();
-  TextColumn get dueDay => text()();
-  TextColumn get lastAskedDay => text().nullable()();
+
+  /// Null when it is learned: then it is not asked any more.
+  TextColumn get dueDay => text().map(const LocalDayConverter()).nullable()();
+  TextColumn get lastAskedDay => text().map(const LocalDayConverter()).nullable()();
   IntColumn get tapCount => integer().withDefault(const Constant(0))();
   IntColumn get wrongCount => integer().withDefault(const Constant(0))();
 
@@ -200,7 +205,7 @@ class LexemeState extends Table {
 
 @DataClassName('DailyActivityRow')
 class DailyActivity extends Table {
-  TextColumn get localDay => text()();
+  TextColumn get localDay => text().map(const LocalDayConverter())();
   IntColumn get activeSeconds => integer().withDefault(const Constant(0))();
   IntColumn get storiesCompleted => integer().withDefault(const Constant(0))();
   IntColumn get reviewsDone => integer().withDefault(const Constant(0))();
