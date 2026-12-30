@@ -6,17 +6,20 @@ import 'package:litline/core/network/failures.dart';
 
 /// Everything about a story but its sound: what it says, its help in the reader's language, and when each word sounds.
 class StoryPack {
-  const StoryPack({required this.base, required this.support, required this.timings, required this.words});
+  /// Throws an [IntegrityFailure] when the four do not belong together.
+  StoryPack.checked({required this.base, required this.support, required this.timings, required this.words}) {
+    _check();
+  }
 
-  /// Reads the four files, in this order. Throws an [IntegrityFailure] when they do not belong together.
+  /// Reads the four files, in this order.
   factory StoryPack.read(List<Uint8List> contents) {
     final [base, support, timings, words] = contents;
-    return StoryPack(
+    return StoryPack.checked(
       base: readPublished('base', base, BaseLayer.fromJson),
       support: readPublished('support', support, SupportLayer.fromJson),
       timings: readPublished('timings', timings, Timings.fromJson),
       words: readPublished('words', words, WordClips.fromJson),
-    ).._check();
+    );
   }
 
   final BaseLayer base;

@@ -1,27 +1,25 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
+import 'package:litline/core/content/catalog_source.dart';
 import 'package:litline/core/content/catalog_store.dart';
 import 'package:litline/core/content/stored_stories.dart';
-import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
 
-/// Brings the catalog of this phone to what is published now. Its value is why that was not possible, or null.
+/// Brings the catalog of this phone to what the course offers now. Its value is why that was not possible, or null.
 /// The catalog that the phone has stays as it is until a new one is complete.
 class CatalogSync extends AsyncNotifier<Failure?> {
   @override
   Future<Failure?> build() async {
-    final client = ref.watch(contentClientProvider);
+    final source = ref.watch(catalogSourceProvider);
     final store = ref.watch(catalogStoreProvider);
     final stored = ref.watch(storedStoriesProvider);
     final course = ref.watch(envProvider).course;
     try {
-      final file = (await client.pointer(course)).manifest;
-      // Another one, not a newer one: the publisher may have gone back to an earlier version.
-      if (file.sha256 != await store.manifestOf(course)) {
-        final catalog = await client.manifest(file);
-        if (catalog.course != course) throw IntegrityFailure(file.path);
-        await store.replace(catalog, manifestSha256: file.sha256, fetchedAt: clock.now());
+      final found = await source.newest(course, known: await store.manifestOf(course));
+      if (found case (:final catalog, :final sha256)) {
+        if (catalog.course != course) throw IntegrityFailure(sha256);
+        await store.replace(catalog, manifestSha256: sha256, fetchedAt: clock.now());
       }
       await stored.removeUnpublished();
       return null;

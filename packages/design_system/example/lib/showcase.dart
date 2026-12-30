@@ -159,6 +159,11 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
       SettingTile(title: 'Günlük hedef', value: '10 dakika', onPressed: () {}),
       SettingTile(title: 'Hakkında', onPressed: () {}),
     ], wide: true),
+    const _Part('AppTextField', [
+      _Field(label: 'Ad'),
+      _Field(label: 'Ad', text: 'Deniz'),
+      _Field(label: 'Jeton', text: 'yanlış', error: 'Jeton geçersiz. Yönetim panelinden yenisini al.'),
+    ]),
     _Part('SegmentedChoice', [
       SegmentedChoice(options: const [(0, 'Yavaş'), (1, 'Normal'), (2, 'Hızlı')], value: 1, onChanged: (_) {}),
       SizedBox(
@@ -374,4 +379,30 @@ class _Bubble extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// One with an [error] is a secret.
+class _Field extends StatefulWidget {
+  const _Field({required this.label, this.text, this.error});
+
+  final String label;
+  final String? text;
+  final String? error;
+
+  @override
+  State<_Field> createState() => _FieldState();
+}
+
+class _FieldState extends State<_Field> {
+  late final _controller = TextEditingController(text: widget.text);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AppTextField(label: widget.label, controller: _controller, error: widget.error, secret: widget.error != null);
 }

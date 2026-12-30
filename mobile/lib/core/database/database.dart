@@ -1,5 +1,6 @@
 import 'package:api_client/api_client.dart';
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/converters.dart';
@@ -29,6 +30,9 @@ part 'database.g.dart';
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'litline'));
+
+  /// Keeps nothing. Its streams end at once, without a timer that would outlive them.
+  AppDatabase.inMemory() : super(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 
   @override
   int get schemaVersion => 2;

@@ -341,6 +341,22 @@ void main() {
     });
   });
 
+  testWidgets('AppTextField keeps a secret from the eye and from the keyboard, and says what is wrong', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    Widget field({bool secret = false, String? error}) =>
+        page(AppTextField(label: 'Jeton', controller: controller, secret: secret, error: error));
+    EditableText text() => tester.widget<EditableText>(find.byType(EditableText));
+    await tester.pumpWidget(field());
+    expect((text().obscureText, text().enableSuggestions, text().autocorrect), (false, true, true));
+    await tester.pumpWidget(field(secret: true, error: 'Jeton geçersiz.'));
+    expect((text().obscureText, text().enableSuggestions, text().autocorrect), (true, false, false));
+    expect(text().enableIMEPersonalizedLearning, isFalse);
+    expect(tester.widget<Text>(find.text('Jeton geçersiz.')).style!.color, AppColors.white.wrong);
+    await tester.enterText(find.byType(AppTextField), 'abc');
+    expect(controller.text, 'abc');
+  });
+
   testWidgets('the typefaces bring their licences', (tester) async {
     registerFontLicenses();
     final entries = (await tester.runAsync(() => LicenseRegistry.licenses.toList()))!;

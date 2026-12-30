@@ -3,6 +3,7 @@ export 'src/components/anchored_bubble.dart';
 export 'src/components/app_button.dart';
 export 'src/components/app_question.dart';
 export 'src/components/app_sheet.dart';
+export 'src/components/app_text_field.dart';
 export 'src/components/app_toast.dart';
 export 'src/components/choice_option.dart';
 export 'src/components/disclosure.dart';

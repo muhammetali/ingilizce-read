@@ -1,10 +1,49 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/app/paths.dart';
 import 'package:litline/app/router.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/preview/application/preview.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// The app, or the preview in its place while that is open.
+class AppRoot extends ConsumerWidget {
+  const AppRoot({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(previewProvider, (_, preview) {
+      // Whoever comes back from the preview is in the library, too.
+      if (preview != null) ref.read(routerProvider).go(Paths.library);
+    });
+    final preview = ref.watch(previewProvider);
+    return preview == null ? const LitlineApp() : _PreviewApp(preview, key: ObjectKey(preview));
+  }
+}
+
+class _PreviewApp extends StatefulWidget {
+  const _PreviewApp(this.container, {super.key});
+
+  final ProviderContainer container;
+
+  @override
+  State<_PreviewApp> createState() => _PreviewAppState();
+}
+
+class _PreviewAppState extends State<_PreviewApp> {
+  @override
+  void dispose() {
+    // Nothing on the screen uses it any more: what is inside goes first.
+    widget.container.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      UncontrolledProviderScope(container: widget.container, child: const LitlineApp());
+}
 
 class LitlineApp extends ConsumerWidget {
   const LitlineApp({super.key});

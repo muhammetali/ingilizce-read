@@ -10,12 +10,15 @@ Future<void> main() async {
   final widgets = WidgetsFlutterBinding.ensureInitialized();
   logUncaughtErrors();
   registerFontLicenses();
-  final container = ProviderContainer(
-    observers: const [ProviderErrors()],
-    overrides: [envProvider.overrideWithValue(Env.ofThisBuild())],
+  final env = Env.ofThisBuild();
+  final container = containerFrom(
+    (overrides) => ProviderContainer(
+      observers: const [ProviderErrors()],
+      overrides: [envProvider.overrideWithValue(env), ...overrides],
+    ),
   );
   await prepare(container);
-  runApp(UncontrolledProviderScope(container: container, child: const LitlineApp()));
+  runApp(UncontrolledProviderScope(container: container, child: const AppRoot()));
   await widgets.endOfFrame;
   askServer(container);
 }

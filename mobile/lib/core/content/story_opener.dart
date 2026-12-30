@@ -39,14 +39,27 @@ class OpenStory {
   final AudioLocation words;
 }
 
-/// Opens stories: from the phone, or from the server when they are not there yet.
-class StoryOpener {
-  StoryOpener(this._ref);
+/// Opens stories.
+abstract interface class StoryOpener {
+  /// [wantedVoice] is a code of the catalog; null leaves the choice to it. Throws a [Failure]. Without a network the
+  /// story opens as well as the phone can: in an earlier version, or with the voice it has.
+  Future<OpenStory> open(String storyId, {String? wantedVoice});
+
+  /// Fetches every file of the story again, whatever lies on the phone, and opens it. Throws a [Failure]; then the
+  /// phone still has what it had.
+  Future<OpenStory> openAnew(String storyId, {String? wantedVoice});
+
+  /// Sees to it that the story can be opened without waiting for the network. Throws a [Failure] like [open].
+  Future<void> bring(String storyId, {String? wantedVoice});
+}
+
+/// From the phone, or from the server when they are not there yet.
+class StoredStoryOpener implements StoryOpener {
+  StoredStoryOpener(this._ref);
 
   final Ref _ref;
 
-  /// [wantedVoice] is a code of the catalog; null leaves the choice to it. Throws a [Failure]. Without a network the
-  /// story opens as well as the phone can: in an earlier version, or with the voice it has.
+  @override
   Future<OpenStory> open(String storyId, {String? wantedVoice}) async {
     final (row, wanted) = await _find(storyId, wantedVoice);
     final (voice, shortfall) = await _bring(row, wanted);
@@ -58,8 +71,7 @@ class StoryOpener {
     }
   }
 
-  /// Fetches every file of the story again, whatever lies on the phone, and opens it. Throws a [Failure]; then the
-  /// phone still has what it had.
+  @override
   Future<OpenStory> openAnew(String storyId, {String? wantedVoice}) async {
     final (row, wanted) = await _find(storyId, wantedVoice);
     return _fetchAnew(row, wanted);
@@ -70,7 +82,7 @@ class StoryOpener {
     return _read(row, wanted, null);
   }
 
-  /// Sees to it that the story can be opened without waiting for the network. Throws a [Failure] like [open].
+  @override
   Future<void> bring(String storyId, {String? wantedVoice}) async {
     final (row, wanted) = await _find(storyId, wantedVoice);
     await _bring(row, wanted);
@@ -128,4 +140,4 @@ class StoryOpener {
   }
 }
 
-final storyOpenerProvider = Provider<StoryOpener>(StoryOpener.new);
+final storyOpenerProvider = Provider<StoryOpener>(StoredStoryOpener.new);

@@ -44,6 +44,65 @@ void main() {
     expect((await client.manifest(pointer.manifest)).course, course);
   });
 
+  group('the staff', () {
+    late List<HttpRequest> asked;
+    late Server staff;
+    final base = Uri(scheme: 'http', host: '127.0.0.1');
+    setUp(() {
+      asked = [];
+      answer = (request) {
+        asked.add(request);
+        request.response.close().ignore();
+      };
+      final dio = Dio();
+      addTearDown(dio.close);
+      staff = Server(dio, base.replace(port: server.port), token: 'secret-of-the-staff');
+    });
+
+    test('brings its token, and the query of an address stays', () async {
+      await staff.get('/v1/preview/stories/one?support=tr&voice=en-us-1');
+      final request = asked.single;
+      expect(request.uri.path, '/v1/preview/stories/one');
+      expect(request.uri.queryParameters, {'support': 'tr', 'voice': 'en-us-1'});
+      expect(request.headers.value('authorization'), 'Bearer secret-of-the-staff');
+    });
+
+    test('alone brings one', () async {
+      final dio = Dio();
+      addTearDown(dio.close);
+      await Server(dio, base.replace(port: server.port)).get('/v1/config');
+      expect(asked.single.headers.value('authorization'), isNull);
+      expect(asked.single.uri.hasQuery, isFalse);
+    });
+
+    test('is not led to another address with it', () async {
+      answer = (request) {
+        asked.add(request);
+        request.response.redirect(Uri.parse('/elsewhere')).ignore();
+      };
+      await expectLater(staff.get('/v1/preview/catalog'), throwsA(isA<ServerFailure>()));
+      expect(asked, hasLength(1));
+    });
+
+    test('finds its token in nothing that is written down', () async {
+      Future<Object> failure() async {
+        try {
+          return await staff.get('/v1/preview/catalog');
+        } on Object catch (error) {
+          return error;
+        }
+      }
+
+      answer = (request) {
+        request.response.statusCode = 401;
+        request.response.close().ignore();
+      };
+      expect(await failure(), isA<ServerFailure>().having((it) => '$it', 'its text', isNot(contains('secret'))));
+      await server.close(force: true);
+      expect(await failure(), isA<OfflineFailure>().having((it) => '$it', 'its text', isNot(contains('secret'))));
+    });
+  });
+
   test('a file that is not there is a failure of the server', () async {
     await expectLater(
       client.pointer('xx-yy'),

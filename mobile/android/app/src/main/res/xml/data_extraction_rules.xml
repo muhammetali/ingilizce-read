@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and newer: the same as backup_rules.xml. A new phone next to the old one gets the stories as well. -->
+<!-- Android 12 and newer: the same as backup_rules.xml. A new phone next to the old one gets the stories as well,
+     but not the secrets. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="content/"/>
+        <exclude domain="sharedpref" path="."/>
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="."/>
+    </device-transfer>
 </data-extraction-rules>

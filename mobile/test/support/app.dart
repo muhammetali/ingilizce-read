@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection, driftRuntimeOptions;
-import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +15,8 @@ import 'package:litline/core/device/screen_light.dart';
 import 'package:litline/core/network/server.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/features/preview/application/preview.dart';
+import 'package:litline/features/preview/application/preview_token.dart';
 
 import 'device.dart';
 import 'fake_content.dart';
@@ -29,41 +30,54 @@ ProviderContainer appContainer(
   MemoryFiles? files,
   SeedBundle? seed,
   FakeDevice? device,
+  MemoryFiles? previewFiles,
+  MemoryToken? token,
+  AppEnvironment environment = AppEnvironment.dev,
 }) {
   final phone = device ?? FakeDevice();
+  final tokens = token ?? MemoryToken();
   // Every test has a database of its own.
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-  final container = ProviderContainer(
-    overrides: [
-      envProvider.overrideWithValue(
-        Env(
-          environment: AppEnvironment.dev,
-          apiBase: Uri.parse('http://server.test'),
-          contentBase: Uri.parse('http://server.test/content'),
-          course: course,
+  var isPreview = false;
+  final container = containerFrom((overrides) {
+    final container = ProviderContainer(
+      overrides: [
+        envProvider.overrideWithValue(
+          Env(
+            environment: environment,
+            apiBase: Uri.parse('http://server.test'),
+            contentBase: Uri.parse('http://server.test/content'),
+            course: course,
+          ),
         ),
-      ),
-      dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
-      contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
-      seedBundleProvider.overrideWithValue(seed ?? SeedBundle()),
-      audioEngineProvider.overrideWithValue(phone.makeEngine),
-      clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
-      screenLightProvider.overrideWithValue(phone.light),
-      appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
-      databaseProvider.overrideWith((ref) {
-        // Otherwise a closed stream leaves a timer behind, which a widget test takes for a mistake.
-        final database =
-            open?.call() ?? AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
-        ref.onDispose(database.close);
-        return database;
-      }),
-    ],
-  );
+        dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
+        seedBundleProvider.overrideWithValue(seed ?? SeedBundle()),
+        audioEngineProvider.overrideWithValue(phone.makeEngine),
+        clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
+        screenLightProvider.overrideWithValue(phone.light),
+        appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
+        previewFilesProvider.overrideWithValue(previewFiles ?? MemoryFiles()),
+        previewTokenProvider.overrideWithValue(tokens),
+        // The preview brings its own.
+        if (!isPreview) ...[
+          contentFilesProvider.overrideWithValue(files ?? MemoryFiles()),
+          databaseProvider.overrideWith((ref) {
+            final database = open?.call() ?? AppDatabase.inMemory();
+            ref.onDispose(database.close);
+            return database;
+          }),
+        ],
+        ...overrides,
+      ],
+    );
+    isPreview = true;
+    return container;
+  });
   addTearDown(container.dispose);
   return container;
 }
 
-Widget appIn(ProviderContainer container) => UncontrolledProviderScope(container: container, child: const LitlineApp());
+Widget appIn(ProviderContainer container) => UncontrolledProviderScope(container: container, child: const AppRoot());
 
 /// Makes a reader of level [level] who has been through the welcome.
 Future<void> welcome(ProviderContainer container, {String level = 'A1', int dailyGoalMinutes = 10}) =>
@@ -77,9 +91,20 @@ Future<ProviderContainer> openApp(
   MemoryFiles? files,
   SeedBundle? seed,
   FakeDevice? device,
+  MemoryFiles? previewFiles,
+  MemoryToken? token,
+  AppEnvironment environment = AppEnvironment.dev,
   bool newcomer = false,
 }) async {
-  final container = appContainer(content, files: files, seed: seed, device: device);
+  final container = appContainer(
+    content,
+    files: files,
+    seed: seed,
+    device: device,
+    previewFiles: previewFiles,
+    token: token,
+    environment: environment,
+  );
   if (!newcomer) await welcome(container);
   await prepare(container);
   await tester.pumpWidget(appIn(container));

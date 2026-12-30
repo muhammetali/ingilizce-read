@@ -76,6 +76,8 @@ void main() {
       test('on Android: $rules', () {
         final xml = File('android/app/src/main/res/xml/$rules.xml').readAsStringSync();
         expect(xml, contains('<exclude domain="file" path="${FolderFiles.folderName}/"/>'));
+        // One for each way out of the phone: the secrets of flutter_secure_storage lie there.
+        expect('<exclude domain="sharedpref" path="."/>'.allMatches(xml), hasLength(rules == 'backup_rules' ? 1 : 2));
         final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
         expect(manifest, contains('"@xml/$rules"'));
       });

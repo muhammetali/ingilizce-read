@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and older. The progress of the reader is backed up. The stories are not: they can be fetched again, and
-     a backup of more than 25 MB is not made at all. -->
+     a backup of more than 25 MB is not made at all. The secrets are not either: their key never leaves this phone, so
+     that no other one could read them. -->
 <full-backup-content>
     <exclude domain="file" path="content/"/>
+    <exclude domain="sharedpref" path="."/>
 </full-backup-content>

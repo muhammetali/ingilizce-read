@@ -522,6 +522,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get about_credits_voices => 'Sesler: Kokoro-82M modeli, Apache License 2.0.';
 
   @override
+  String get preview_title => 'Önizleme kipi';
+
+  @override
+  String get preview_body => 'Yayınlanmamış hikâyeleri açar. Jetonu yönetim panelinden alırsın.';
+
+  @override
+  String get preview_token => 'Jeton';
+
+  @override
+  String get preview_token_wrong => 'Jeton geçersiz. Yönetim panelinden yenisini al.';
+
+  @override
+  String get preview_offline => 'Sunucuya ulaşılamadı. Bağlantını denetleyip yeniden dene.';
+
+  @override
+  String get preview_failed => 'Önizleme açılamadı. Biraz sonra yeniden dene.';
+
+  @override
+  String get preview_open => 'Önizlemeyi aç';
+
+  @override
+  String get preview_opening => 'Önizleme açılıyor';
+
+  @override
   String get update_title => 'Uygulamayı güncelle';
 
   @override

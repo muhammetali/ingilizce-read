@@ -970,6 +970,54 @@ abstract class AppLocalizations {
   /// **'Sesler: Kokoro-82M modeli, Apache License 2.0.'**
   String get about_credits_voices;
 
+  /// The mode in which the staff see stories that are not published
+  ///
+  /// In tr, this message translates to:
+  /// **'Önizleme kipi'**
+  String get preview_title;
+
+  /// What the preview mode is for
+  ///
+  /// In tr, this message translates to:
+  /// **'Yayınlanmamış hikâyeleri açar. Jetonu yönetim panelinden alırsın.'**
+  String get preview_body;
+
+  /// Field for the token of the staff
+  ///
+  /// In tr, this message translates to:
+  /// **'Jeton'**
+  String get preview_token;
+
+  /// The server does not know the token
+  ///
+  /// In tr, this message translates to:
+  /// **'Jeton geçersiz. Yönetim panelinden yenisini al.'**
+  String get preview_token_wrong;
+
+  /// No connection when the preview was to be opened
+  ///
+  /// In tr, this message translates to:
+  /// **'Sunucuya ulaşılamadı. Bağlantını denetleyip yeniden dene.'**
+  String get preview_offline;
+
+  /// The preview could not be opened for another reason
+  ///
+  /// In tr, this message translates to:
+  /// **'Önizleme açılamadı. Biraz sonra yeniden dene.'**
+  String get preview_failed;
+
+  /// Button that opens the preview mode
+  ///
+  /// In tr, this message translates to:
+  /// **'Önizlemeyi aç'**
+  String get preview_open;
+
+  /// Said while the preview mode is being opened
+  ///
+  /// In tr, this message translates to:
+  /// **'Önizleme açılıyor'**
+  String get preview_opening;
+
   /// This version of the app does not work any more
   ///
   /// In tr, this message translates to:

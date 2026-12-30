@@ -38,6 +38,10 @@ class FakeContent implements HttpClientAdapter {
 
   String? _manifestPath;
 
+  /// Lets the staff in. What it opens lies in [_preview], by address and query.
+  String? staffToken;
+  final _preview = <String, List<int>>{};
+
   /// Puts [catalog] up and gives back its hash.
   String publish(Json catalog, {int schema = publishedSchema, String? sha}) {
     final bytes = utf8.encode(jsonEncode(catalog));
@@ -96,6 +100,42 @@ class FakeContent implements HttpClientAdapter {
     return story..addAll({'id': id, 'title': title});
   }
 
+  /// Offers [catalog], made by [stories], in the preview as the API does it, to those who bring [token].
+  void review(Json catalog, {required String token}) {
+    staffToken = token;
+    _preview.clear();
+    final offered = jsonDecode(jsonEncode(catalog)) as Json;
+    for (final story in (offered['stories']! as List<Object?>).cast<Json>()) {
+      final id = story['id']! as String;
+      final parts = story['files']! as Json;
+      Object? read(Object? file) => jsonDecode(utf8.decode(files[(file! as Json)['path']]!));
+      final layers = {
+        for (final layer in ['base', 'support']) layer: read(parts[layer]),
+      };
+      for (final MapEntry(key: voice, :value) in (parts['narrations']! as Json).entries) {
+        final narration = value! as Json;
+        final address = '${previewStoryPath(id)}?support=tr&voice=$voice';
+        final sounds = {'audio': 'audio', 'words_audio': 'words'};
+        final answer = {
+          ...layers,
+          for (final layer in ['timings', 'words']) layer: read(narration[layer]),
+          for (final MapEntry(key: sound, value: name) in sounds.entries)
+            '${sound}_url': '${previewStoryPath(id)}/$voice/$name',
+        };
+        for (final sound in sounds.keys) {
+          final file = narration[sound]! as Json;
+          _preview[answer['${sound}_url']! as String] = files[file['path']]!;
+          file['path'] = answer['${sound}_url'];
+        }
+        _preview[address] = utf8.encode(jsonEncode(answer));
+        for (final layer in [parts['base'], parts['support'], narration['timings'], narration['words']]) {
+          (layer! as Json)['path'] = address;
+        }
+      }
+    }
+    _preview['$previewCatalogPath?course=$course'] = utf8.encode(jsonEncode(offered));
+  }
+
   int get manifestsRead => asked.where((path) => path.contains('/catalog/')).length;
 
   @override
@@ -106,7 +146,9 @@ class FakeContent implements HttpClientAdapter {
     if (broken case final type?) throw DioException(requestOptions: options, type: type);
     final path = options.uri.path.replaceFirst('/content/', '');
     asked.add(path);
-    final file = files[path];
+    final isPreview = path.startsWith('/v1/preview/');
+    if (isPreview && options.headers['authorization'] != 'Bearer $staffToken') return ResponseBody.fromString('', 401);
+    final file = isPreview ? _preview['$path${options.uri.hasQuery ? '?${options.uri.query}' : ''}'] : files[path];
     return file == null ? ResponseBody.fromString('', 404) : ResponseBody.fromBytes(file, 200);
   }
 

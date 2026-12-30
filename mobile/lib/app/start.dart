@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:flutter_riverpod/misc.dart' show Override, ProviderListenable;
 import 'package:litline/core/config/app_version.dart';
 import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/seed_installer.dart';
@@ -9,6 +9,18 @@ import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/error_log.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/preview/application/preview.dart';
+
+typedef NewContainer = ProviderContainer Function(List<Override> overrides);
+
+/// What the app works with, made by [create]. The preview makes the same once more for itself.
+ProviderContainer containerFrom(NewContainer create) => create([
+  startApartProvider.overrideWithValue((changes) async {
+    final apart = create(changes);
+    await prepare(apart);
+    return apart;
+  }),
+]);
 
 /// Reads from the phone what the first picture depends on, so that it is right at once. Nothing here waits for the
 /// network, and nothing that goes wrong here keeps the app closed: the screens say what is missing.

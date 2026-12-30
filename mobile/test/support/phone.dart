@@ -9,6 +9,7 @@ import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed.dart';
 import 'package:litline/core/network/content_client.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/features/preview/application/preview_token.dart';
 
 import 'fake_content.dart';
 
@@ -38,6 +39,22 @@ class MemoryFiles implements ContentFiles {
 
   @override
   Future<void> delete(Iterable<String> names) async => names.forEach(contents.remove);
+}
+
+/// The safe place of the phone for the token of the staff.
+class MemoryToken implements PreviewToken {
+  MemoryToken([this.token]);
+
+  String? token;
+
+  /// When set, the phone refuses.
+  bool broken = false;
+
+  @override
+  Future<String?> read() async => broken ? throw const StorageFailure() : token;
+
+  @override
+  Future<void> write(String token) async => broken ? throw const StorageFailure() : this.token = token;
 }
 
 /// What was built into the app, by the names in the folder of the seed.

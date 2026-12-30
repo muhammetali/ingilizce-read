@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
 import '../test/support/device.dart';
+import 'support.dart';
 
 /// Runs on a phone or simulator that does not have the app yet, against the local server (`make up`, `make
 /// demo-content`): the app starts with its values, the welcome leads to the stories, the tabs work, its database opens,
@@ -34,12 +35,15 @@ void main() {
 
   testWidgets('the app starts', (tester) async {
     late JustAudioClipPlayer words;
-    final container = ProviderContainer(
-      overrides: [
-        envProvider.overrideWithValue(Env.ofThisBuild()),
-        audioEngineProvider.overrideWithValue(() => JustAudioEngine(volume: 0)),
-        clipPlayerProvider.overrideWithValue(() => words = JustAudioClipPlayer(volume: 0)),
-      ],
+    final container = containerFrom(
+      (overrides) => ProviderContainer(
+        overrides: [
+          envProvider.overrideWithValue(Env.ofThisBuild()),
+          audioEngineProvider.overrideWithValue(() => JustAudioEngine(volume: 0)),
+          clipPlayerProvider.overrideWithValue(() => words = JustAudioClipPlayer(volume: 0)),
+          ...overrides,
+        ],
+      ),
     );
     addTearDown(container.dispose);
     final watch = Stopwatch()..start();
@@ -47,7 +51,7 @@ void main() {
     debugPrint('ready after ${watch.elapsedMilliseconds} ms');
     // An app without stories inside has to fetch the catalog first.
     expect(await container.read(catalogSyncProvider.future), isNull);
-    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const LitlineApp()));
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const AppRoot()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Başla'));
     await tester.pumpAndSettle();
@@ -87,13 +91,6 @@ void main() {
   });
 }
 
-Future<void> waitFor(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-  expect(finder, findsWidgets);
-}
-
 /// Opens the first story and lets it be read, looks a word up, changes the voice and leaves.
 Future<void> _read(WidgetTester tester, JustAudioClipPlayer Function() words) async {
   const moment = Duration(milliseconds: 600);
@@ -107,7 +104,7 @@ Future<void> _read(WidgetTester tester, JustAudioClipPlayer Function() words) as
 
   // The marker moves word by word, stops after the sentence and goes on.
   await tester.tap(find.byTooltip('Oynat'));
-  final seen = await _follow(tester, const Duration(seconds: 7));
+  final seen = await follow(tester, const Duration(seconds: 7));
   final places = [for (final ref in seen) ref.sentence * 100 + ref.token];
   expect(places, orderedEquals([...places]..sort()), reason: 'the marker went backwards: $seen');
   expect(seen.where((ref) => ref.sentence == 0).length, greaterThanOrEqualTo(4), reason: '$seen');
@@ -146,7 +143,7 @@ Future<void> _read(WidgetTester tester, JustAudioClipPlayer Function() words) as
   }
   expect(controller.story, isNot(same(before)));
   expect(controller.currentSentence, greaterThanOrEqualTo(sentence));
-  final more = await _follow(tester, const Duration(seconds: 3));
+  final more = await follow(tester, const Duration(seconds: 3));
   expect(more.length, greaterThan(2), reason: 'the new voice does not move the marker');
   await tester.tapAt(const Offset(200, 80));
   await tester.pump(moment);
@@ -188,16 +185,4 @@ Future<void> _answer(WidgetTester tester, JustAudioClipPlayer Function() player)
   expect(find.text('Hepsi doğru.'), findsOneWidget);
   await tester.tap(find.text('Kütüphaneye dön'));
   await tester.pumpAndSettle();
-}
-
-/// The words that the marker visits while the story plays for [time].
-Future<List<TokenRef>> _follow(WidgetTester tester, Duration time) async {
-  final seen = <TokenRef>[];
-  final watch = Stopwatch()..start();
-  while (watch.elapsed < time) {
-    await tester.pump(const Duration(milliseconds: 40));
-    final token = readerOf(tester).activeToken.value;
-    if (token != null && (seen.isEmpty || seen.last != token)) seen.add(token);
-  }
-  return seen;
 }

@@ -1,5 +1,4 @@
 import 'package:api_client/api_client.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/start.dart';
@@ -14,7 +13,7 @@ import 'support/fake_content.dart';
 void main() {
   test('what the reader chose is known before the first picture, and the server was not asked', () async {
     final server = FakeContent();
-    final database = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    final database = AppDatabase.inMemory();
     await database.into(database.settings).insert(SettingsCompanion.insert(key: 'theme', value: 'night'));
     final container = appContainer(server, open: () => database);
     await prepare(container);

@@ -11,25 +11,35 @@ typedef Json = Map<String, Object?>;
 
 /// Asks one address for files and answers. Everything that goes wrong comes out as a [Failure].
 class Server {
-  Server(this._dio, this._base);
+  Server(this._dio, this._base, {this._token});
 
   final Dio _dio;
   final Uri _base;
 
-  /// [onReceived] hears how many bytes have come so far. When [cancelled] ends, the request is given up.
+  /// Of the staff, for what is not open to everybody.
+  final String? _token;
+
+  /// [path] may bring a query along. [onReceived] hears how many bytes have come so far. When [cancelled] ends, the request is given up.
   Future<Uint8List> get(String path, {void Function(int bytes)? onReceived, Future<void>? cancelled}) async {
     final token = CancelToken();
     unawaited(cancelled?.then((_) => token.cancel()));
+    final wanted = Uri.parse(path);
     final address = _base.replace(
       pathSegments: [
-        for (final part in [..._base.pathSegments, ...path.split('/')])
+        for (final part in [..._base.pathSegments, ...wanted.pathSegments])
           if (part.isNotEmpty) part,
       ],
+      query: wanted.hasQuery ? wanted.query : null,
     );
     try {
       final response = await _dio.getUri<Uint8List>(
         address,
-        options: Options(responseType: ResponseType.bytes),
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {if (_token case final token?) HttpHeaders.authorizationHeader: 'Bearer $token'},
+          // The token is for this address alone.
+          followRedirects: _token == null,
+        ),
         onReceiveProgress: (received, _) => onReceived?.call(received),
         cancelToken: token,
       );

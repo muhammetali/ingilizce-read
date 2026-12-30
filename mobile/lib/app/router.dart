@@ -10,6 +10,9 @@ import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/onboarding/presentation/goal_screen.dart';
 import 'package:litline/features/onboarding/presentation/level_screen.dart';
 import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
+import 'package:litline/features/preview/application/preview.dart';
+import 'package:litline/features/preview/presentation/preview_sheet.dart';
+import 'package:litline/features/preview/presentation/preview_strip.dart';
 import 'package:litline/features/progress/presentation/progress_screen.dart';
 import 'package:litline/features/quiz/presentation/quiz_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
@@ -19,6 +22,7 @@ import 'package:litline/features/settings/presentation/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final changes = _Changes();
+  final isPreview = ref.watch(leavePreviewProvider) != null;
   ref
     ..listen(savedReaderProfileProvider, (_, _) => changes.happened())
     ..listen(updateRequiredProvider, (_, _) => changes.happened());
@@ -74,7 +78,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Paths.about,
-        builder: (context, state) => AboutScreen(onBack: () => _leave(context)),
+        builder: (context, state) =>
+            AboutScreen(onBack: () => _leave(context), onPreview: isPreview ? null : () => showPreviewSheet(context)),
       ),
       GoRoute(path: Paths.updateRequired, builder: (context, state) => const UpdateScreen()),
       // Every tab keeps its own place while another one is open.
@@ -85,13 +90,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Paths.library,
-                builder: (context, state) => LibraryScreen(
-                  onProgress: () => context.go(Paths.progress),
-                  onStory: (id, {required fromStart}) {
-                    // A story can be long on its way; by then the reader may be somewhere else.
-                    if (GoRouter.of(context).state.matchedLocation != Paths.library) return;
-                    context.push(Paths.toReader(id, fromStart: fromStart));
-                  },
+                builder: (context, state) => PreviewStrip(
+                  child: LibraryScreen(
+                    onProgress: () => context.go(Paths.progress),
+                    onStory: (id, {required fromStart}) {
+                      // A story can be long on its way; by then the reader may be somewhere else.
+                      if (GoRouter.of(context).state.matchedLocation != Paths.library) return;
+                      context.push(Paths.toReader(id, fromStart: fromStart));
+                    },
+                  ),
                 ),
               ),
             ],
