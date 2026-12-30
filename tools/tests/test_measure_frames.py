@@ -64,6 +64,14 @@ def test_the_normal_app_comes_back_when_measuring_fails(phone):
     assert phone == ["serial", "build", "measure", "restore"]
 
 
+def test_measuring_leaves_the_data_of_the_app_on_the_iphone(monkeypatch):
+    commands = []
+    monkeypatch.setattr(measure, "run", lambda *command, **_: commands.append(command))
+    measure.IPhone("udid").measure()
+    # Without it `flutter drive` removes the app when it is done, and what the reader did with it.
+    assert "--keep-app-running" in commands[0]
+
+
 def test_a_command_that_hangs_is_stopped_with_its_children(monkeypatch, tmp_path):
     monkeypatch.setattr(measure, "APP_DIR", tmp_path)
     started = time.monotonic()

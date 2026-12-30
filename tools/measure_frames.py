@@ -153,6 +153,8 @@ class IPhone:
             "drive",
             "--profile",
             "--no-dds",
+            # Otherwise the app is removed at the end, together with the progress of the reader.
+            "--keep-app-running",
             f"--driver={DRIVER}",
             f"--target={TARGET}",
             "-d",
