@@ -76,11 +76,35 @@ void main() {
     expect(File('android/app/src/main/AndroidManifest.xml').readAsStringSync(), contains('android:label="Litline"'));
   });
 
+  test('the app has the same identity on both platforms', () {
+    String all(RegExp pattern, String path) =>
+        {for (final match in pattern.allMatches(File(path).readAsStringSync())) match.group(1)!}.single;
+    final ios = all(
+      RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+?)(?:\.RunnerTests)?;'),
+      'ios/Runner.xcodeproj/project.pbxproj',
+    );
+    const gradle = 'android/app/build.gradle.kts';
+    expect(ios, 'com.fixmob.litline');
+    expect(all(RegExp('applicationId = "(.+)"'), gradle), ios);
+    expect(all(RegExp('namespace = "(.+)"'), gradle), ios);
+  });
+
   test('the icon and launch settings use the colours of the drawing and the themes', () {
     expect(File('flutter_launcher_icons.yaml').readAsStringSync(), contains('"$brandNavy"'));
     final splash = File('flutter_native_splash.yaml').readAsStringSync();
     expect(splash, contains('color: "${hex(AppColors.white.paper)}"'));
     expect(splash, contains('color_dark: "${hex(AppColors.night.paper)}"'));
+  });
+
+  testWidgets('the wordmark takes its place before its image is there, so that nothing below it moves', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColors.white),
+        home: const Center(child: Wordmark()),
+      ),
+    );
+    final image = readPng('../packages/design_system/assets/brand/wordmark.png');
+    expect(tester.getSize(find.byType(Wordmark)), Size(image.width.toDouble(), image.height.toDouble()));
   });
 
   testWidgets('the wordmark follows the theme and both of its images are bundled', (tester) async {
