@@ -77,6 +77,13 @@ class MetWord {
   final int tokenStart;
   final int tokenEnd;
 
+  /// The word as it stands in the sentence, without the capital that only the beginning of a sentence gives it.
+  String get word {
+    final word = sentenceText.substring(tokenStart, tokenEnd);
+    final isSmall = lexeme[0] == lexeme[0].toLowerCase();
+    return isSmall ? word[0].toLowerCase() + word.substring(1) : word;
+  }
+
   /// What it means in this sentence.
   final String contextGloss;
 
@@ -151,6 +158,7 @@ sealed class ProgressEvent {
           correct: payload['correct']! as bool,
         ),
         EventType.activeTime => ActiveTime(
+          storyId: storyId,
           seconds: payload['seconds']! as int,
           screen: _coded(ActiveScreen.values, payload['screen']),
         ),
@@ -308,7 +316,8 @@ class ReviewAnswered extends ProgressEvent {
 }
 
 class ActiveTime extends ProgressEvent {
-  const ActiveTime({required this.seconds, required this.screen});
+  /// With the story that it was spent on, if there is one.
+  const ActiveTime({required this.seconds, required this.screen, super.storyId});
 
   final int seconds;
   final ActiveScreen screen;

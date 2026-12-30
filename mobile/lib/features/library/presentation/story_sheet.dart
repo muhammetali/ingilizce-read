@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/library/application/library.dart';
 import 'package:litline/features/library/application/story_words.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
@@ -75,34 +76,7 @@ class _Words extends ConsumerWidget {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     return switch (ref.watch(storyWordsProvider(storyId))) {
-      AsyncData(value: final words) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(texts.library_words_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-          ),
-          for (final (:word, :gloss) in words)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s3),
-              child: MergeSemantics(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(word, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
-                    ),
-                    const SizedBox(width: Space.s4),
-                    Expanded(
-                      child: Text(gloss, style: AppText.body.copyWith(color: colors.pen)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+      AsyncData(value: final words) => WordList(title: texts.library_words_title, words: words),
       AsyncError() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

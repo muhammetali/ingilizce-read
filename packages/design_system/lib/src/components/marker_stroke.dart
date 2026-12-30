@@ -10,7 +10,7 @@ RRect markerAround(Rect text) =>
     RRect.fromLTRBR(text.left - 3, text.top - 1, text.right + 3, text.bottom + 1, const Radius.circular(Radii.marker));
 
 /// Text with the highlighter behind it, line by line: a finished story.
-class MarkerStroke extends StatelessWidget {
+class MarkerStroke extends StatefulWidget {
   const MarkerStroke({
     super.key,
     required this.text,
@@ -27,19 +27,46 @@ class MarkerStroke extends StatelessWidget {
   /// How much of the text is marked, from 0 to 1. A change is drawn like a stroke of the pen.
   final double progress;
 
-  /// Draw the stroke when the text appears. Only for the end of a story.
+  /// Draw the stroke once the page or the sheet with the text has arrived. Only for the end of a story.
   final bool drawIn;
 
   @override
+  State<MarkerStroke> createState() => _MarkerStrokeState();
+}
+
+class _MarkerStrokeState extends State<MarkerStroke> {
+  late bool _isHeldBack = widget.drawIn;
+  Animation<double>? _arrival;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_isHeldBack) return;
+    _arrival?.removeStatusListener(_onArrival);
+    _arrival = ModalRoute.of(context)?.animation?..addStatusListener(_onArrival);
+    _isHeldBack = !(_arrival?.isCompleted ?? true);
+  }
+
+  @override
+  void dispose() {
+    _arrival?.removeStatusListener(_onArrival);
+    super.dispose();
+  }
+
+  void _onArrival(AnimationStatus status) {
+    if (status.isCompleted && _isHeldBack) setState(() => _isHeldBack = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = AppColors.of(context).markerFill(marker);
+    final color = AppColors.of(context).markerFill(widget.marker);
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: drawIn ? 0 : progress, end: progress),
+      tween: Tween(begin: widget.drawIn ? 0 : widget.progress, end: _isHeldBack ? 0 : widget.progress),
       duration: Motion.of(context, Motion.slow * 2),
       curve: Motion.curve,
       builder: (context, value, child) => _Marked(color: color, progress: value, child: child! as RichText),
       child: RichText(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: widget.text, style: widget.style),
         textScaler: MediaQuery.textScalerOf(context),
       ),
     );

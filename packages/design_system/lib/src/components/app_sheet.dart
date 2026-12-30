@@ -4,7 +4,9 @@ import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The bottom sheet used everywhere: raised paper, a grip, and a dimmed page. It lies over the tabs as well.
-Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
+///
+/// With a [footer] it is as high as it can be, and the footer stays at its lower end.
+Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder, WidgetBuilder? footer}) {
   final screen = MediaQuery.sizeOf(Navigator.of(context, rootNavigator: true).context);
   return showModalBottomSheet<T>(
     context: context,
@@ -19,15 +21,16 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
     backgroundColor: Colors.transparent,
     elevation: 0,
     barrierColor: AppColors.of(context).scrim,
-    builder: (context) => _SheetPaper(builder: builder),
+    builder: (context) => _SheetPaper(builder: builder, footer: footer),
   );
 }
 
 /// Reads the colours while showing, so a theme picked in the sheet applies to it.
 class _SheetPaper extends StatelessWidget {
-  const _SheetPaper({required this.builder});
+  const _SheetPaper({required this.builder, required this.footer});
 
   final WidgetBuilder builder;
+  final WidgetBuilder? footer;
 
   static const _corners = BorderRadius.vertical(top: Radius.circular(Radii.sheet));
 
@@ -43,7 +46,7 @@ class _SheetPaper extends StatelessWidget {
         borderRadius: _corners,
         clipBehavior: Clip.antiAlias,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: footer == null ? MainAxisSize.min : MainAxisSize.max,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Outside the scrolling part, so that a long sheet can still be pulled down.
@@ -56,11 +59,17 @@ class _SheetPaper extends StatelessWidget {
               ),
             ),
             Flexible(
+              fit: footer == null ? FlexFit.loose : FlexFit.tight,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, Space.s6 + below),
+                padding: EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, footer == null ? Space.s6 + below : 0),
                 child: builder(context),
               ),
             ),
+            if (footer case final footer?)
+              Padding(
+                padding: EdgeInsets.fromLTRB(Space.screen, Space.s4, Space.screen, Space.s4 + below),
+                child: footer(context),
+              ),
           ],
         ),
       ),

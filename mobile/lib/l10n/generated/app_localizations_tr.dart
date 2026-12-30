@@ -205,6 +205,30 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_back_to_reading => 'Okunan yere dön';
 
   @override
+  String get story_end_finished => 'Bitti.';
+
+  @override
+  String story_end_summary(int minutes, int words) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes dakika dinledin',
+      zero: 'Bir dakikadan kısa dinledin',
+    );
+    String _temp1 = intl.Intl.pluralLogic(words, locale: localeName, other: ', $words kelimeye baktın.', zero: '.');
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String get story_end_words => 'Baktığın kelimeler';
+
+  @override
+  String get story_end_reread => 'Çevirisiz tekrar oku';
+
+  @override
+  String get back_to_library => 'Kütüphaneye dön';
+
+  @override
   String get reader_open_sentence => 'Cümleyi aç';
 
   @override

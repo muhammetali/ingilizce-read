@@ -162,6 +162,37 @@ void main() {
       expect(tester.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('waits until the sheet with the text is there, and stays when that goes', (tester) async {
+      await tester.pumpWidget(
+        page(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppSheet<void>(
+                context,
+                builder: (_) =>
+                    MarkerStroke(text: text, style: AppText.storyTitle, marker: MarkerColor.yellow, drawIn: true),
+              ),
+              child: const Text('aç'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pump();
+      while (ModalRoute.of(tester.element(painted))!.animation!.isAnimating) {
+        expect(pathOf(tester).getBounds().width, 0);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      final whole = pathOf(tester).getBounds().width;
+      expect(whole, greaterThan(100));
+      Navigator.pop(tester.element(painted));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(pathOf(tester).getBounds().width, whole);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('is simply there when the phone reduces motion', (tester) async {
       await tester.pumpWidget(stroke(1, drawIn: true, reduceMotion: true));
       await tester.pump();
@@ -445,6 +476,35 @@ void main() {
     testWidgets('keeps its content above the keyboard', (tester) async {
       await open(tester, const Text('en alttaki satır'), keyboard: 300);
       expect(tester.getBottomLeft(find.text('en alttaki satır')).dy, lessThanOrEqualTo(500));
+    });
+
+    testWidgets('has its full height and a fixed end when there is a footer', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+      for (final lines in [1, 60]) {
+        await tester.pumpWidget(
+          page(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAppSheet<void>(
+                  context,
+                  builder: (_) => Column(children: [for (var i = 0; i < lines; i++) Text('satır $i')]),
+                  footer: (_) => const Text('son'),
+                ),
+                child: const Text('aç'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('aç'));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(find.text('satır 0')).dy, closeTo(Space.tapTarget + 28, 1), reason: '$lines');
+        expect(tester.getBottomLeft(find.text('son')).dy, 800 - Space.s4, reason: '$lines');
+        await tester.tapAt(const Offset(200, Space.tapTarget / 2));
+        await tester.pumpAndSettle();
+        expect(find.text('son'), findsNothing);
+      }
     });
 
     testWidgets('leaves room above it to touch, however long it is', (tester) async {

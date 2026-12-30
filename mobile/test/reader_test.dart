@@ -15,6 +15,7 @@ import 'package:litline/core/database/tables.dart' show EventType, StoryState;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
@@ -140,13 +141,13 @@ void main() {
     testWidgets('is finished once with its last sentence, however often that is heard', (tester) async {
       final container = await openStory(tester);
       await hearAll(tester);
-      expect(readerOf(tester).phase, ReaderPhase.finished);
-      await tester.tap(find.byTooltip('Önceki cümle'));
-      await tester.pump();
-      await tester.tap(find.byTooltip('Oynat'));
+      final controller = readerOf(tester);
+      expect(controller.phase, ReaderPhase.finished);
+      // Before the end of the story is on the screen.
+      unawaited(controller.playFromSentence(1));
       await tester.pump();
       await hear(tester, 5200);
-      expect(readerOf(tester).phase, ReaderPhase.finished);
+      expect(controller.phase, ReaderPhase.finished);
       await tester.pumpAndSettle();
       expect(await written(container, EventType.sentenceFinished), hasLength(3));
       expect(await written(container, EventType.storyCompleted), [
@@ -155,6 +156,7 @@ void main() {
       final database = container.read(databaseProvider);
       final progress = await database.select(database.storyProgress).getSingle();
       expect((progress.state, progress.completedCount), (StoryState.completed, 1));
+      expect(find.text('Bitti.'), findsOneWidget);
     });
 
     testWidgets('tells only a newcomer how it works', (tester) async {
@@ -285,6 +287,147 @@ void main() {
       expect(await written(container, EventType.translationRevealed), [
         {'sentence': 0},
       ]);
+    });
+  });
+
+  group('the end of a story', () {
+    testWidgets('says how long it was read and which words were looked up, each once', (tester) async {
+      await openStory(
+        tester,
+        // From another day.
+        before: const [ActiveTime(seconds: 100, screen: ActiveScreen.reader, storyId: 'story-1')],
+      );
+      // A name, two words, and one of them again.
+      for (final (sentence, token) in [(0, 0), (1, 0), (0, 1), (1, 0)]) {
+        await tester.tapAt(wordAt(tester, sentence, token));
+        await tester.pump(const Duration(seconds: 10));
+        // The bubble lies over other words.
+        await tester.tapAt(tester.getBottomRight(find.byType(SingleChildScrollView)) - const Offset(20, 20));
+        await tester.pumpAndSettle();
+      }
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(MarkerStroke), findsOneWidget);
+      expect(find.text('Bitti.'), findsOneWidget);
+      expect(find.text('2 dakika dinledin, 2 kelimeye baktın.'), findsOneWidget);
+      expect(find.text('Baktığın kelimeler'), findsOneWidget);
+      expect(find.byType(WordList), findsOneWidget);
+      expect(tester.widget<WordList>(find.byType(WordList)).words, [
+        (word: 'this', gloss: 'bu'),
+        (word: 'gets', gloss: 'biner'),
+      ]);
+    });
+
+    testWidgets('has nothing to say about words when none was looked up', (tester) async {
+      await openStory(tester);
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Bir dakikadan kısa dinledin.'), findsOneWidget);
+      expect(find.text('Baktığın kelimeler'), findsNothing);
+    });
+
+    testWidgets('leads back to the library, also when it is only pulled away', (tester) async {
+      final container = await openStory(tester);
+      for (final leaveEnd in [
+        () => tester.tap(find.text('Kütüphaneye dön')),
+        () => tester.fling(find.text('Bitti.'), const Offset(0, 500), 3000),
+        () => tester.tapAt(const Offset(200, 20)),
+      ]) {
+        await hearAll(tester);
+        await tester.pumpAndSettle();
+        await leaveEnd();
+        await tester.pumpAndSettle();
+        expect(find.byType(LibraryScreen), findsOneWidget);
+        expect(find.byType(ReaderScreen), findsNothing);
+        unawaited(container.read(routerProvider).push(Paths.toReader('story-1')));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('waits until the settings are closed', (tester) async {
+      await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Sonraki cümle'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Okuma ayarları'));
+      await pumpAFewTimes(tester);
+      await hear(tester, 5200);
+      await tester.pumpAndSettle();
+      expect(find.text('Yazı boyutu'), findsOneWidget);
+      expect(find.text('Bitti.'), findsNothing);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Bitti.'), findsOneWidget);
+    });
+
+    testWidgets('lets the screen go dark, until the story is read again', (tester) async {
+      await openStory(tester);
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      expect(device.stayOn, [true, false]);
+      await tester.tap(find.text('Çevirisiz tekrar oku'));
+      await tester.pumpAndSettle();
+      expect(device.stayOn, [true, false, true]);
+    });
+  });
+
+  group('the second round', () {
+    Future<ProviderContainer> readAgain(WidgetTester tester) async {
+      final container = await openStory(tester);
+      await tester.tapAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      // Looking at the end is not reading.
+      await tester.pump(const Duration(minutes: 3));
+      await tester.tap(find.text('Çevirisiz tekrar oku'));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('begins at the beginning, silent and without the translations', (tester) async {
+      await readAgain(tester);
+      final controller = readerOf(tester);
+      expect((controller.currentSentence, controller.finishedSentences), (0, 0));
+      expect((controller.phase, device.engine.playing), (ReaderPhase.paused, false));
+      expect(find.text('Deniz otobüse biner.'), findsNothing);
+      expect(find.bySemanticsLabel('Çeviri kapalı'), findsOneWidget);
+      expect(find.text(hint), findsNothing);
+    });
+
+    testWidgets('can show the translations, which changes nothing for the next story', (tester) async {
+      final container = await readAgain(tester);
+      await tester.tap(find.bySemanticsLabel('Çeviri kapalı'));
+      await tester.pumpAndSettle();
+      expect(find.text('Deniz otobüse biner.'), findsOneWidget);
+      expect(await container.read(databaseProvider).select(container.read(databaseProvider).settings).get(), isEmpty);
+      await leave(tester);
+      unawaited(container.read(routerProvider).push(Paths.toReader('story-2')));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Çeviri açık'), findsOneWidget);
+    });
+
+    testWidgets('is a round of its own and the last one that is offered', (tester) async {
+      final container = await readAgain(tester);
+      await tester.tapAt(wordAt(tester, 0, 4));
+      await tester.pumpAndSettle();
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Bir dakikadan kısa dinledin, 1 kelimeye baktın.'), findsOneWidget);
+      expect(find.text('Çevirisiz tekrar oku'), findsNothing);
+      expect(find.text('Kütüphaneye dön'), findsOneWidget);
+      expect(
+        [for (final event in await written(container, EventType.storyCompleted)) event['mode']],
+        ['listen', 'reread'],
+      );
+      expect(
+        [for (final event in await written(container, EventType.sentenceFinished)) event['mode']],
+        ['listen', 'listen', 'reread', 'reread'],
+      );
+      final database = container.read(databaseProvider);
+      expect((await database.select(database.storyProgress).getSingle()).completedCount, 2);
+      expect((await database.select(database.dailyActivity).getSingle()).storiesCompleted, 1);
     });
   });
 
@@ -519,6 +662,22 @@ void main() {
       await tester.pump();
       await hear(tester, 1300);
       await expectGoodScreen(tester, container, 'reader_playing');
+    });
+
+    testOnPhones('at the end', (tester) async {
+      final container = await openStory(tester);
+      for (final (sentence, token) in [(0, 1), (0, 4), (1, 3), (1, 5)]) {
+        await tester.tapAt(wordAt(tester, sentence, token));
+        await tester.pumpAndSettle();
+      }
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_end');
+      await tester.tap(find.text('Çevirisiz tekrar oku'));
+      await tester.pumpAndSettle();
+      await hearAll(tester);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_end_again');
     });
 
     testOnPhones('with its sheets', (tester) async {

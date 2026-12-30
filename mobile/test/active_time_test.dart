@@ -65,16 +65,6 @@ void main() {
     });
   });
 
-  meter('knows the time since its beginning, whatever was taken', (meter, wait) {
-    meter.sound(on: true);
-    wait(40);
-    meter.take();
-    wait(5);
-    expect(meter.total, const Duration(seconds: 45));
-    expect(meter.take(), 5);
-    expect(meter.total, const Duration(seconds: 45));
-  });
-
   group('a screen', () {
     late ProviderContainer container;
     late AppDatabase database;
@@ -98,13 +88,17 @@ void main() {
     testWidgets('writes its time down when it goes', (tester) async {
       final sound = ValueNotifier(true);
       addTearDown(sound.dispose);
-      await show(tester, ActiveTimeScope(screen: ActiveScreen.reader, sound: sound, child: const SizedBox.expand()));
+      await show(
+        tester,
+        ActiveTimeScope(screen: ActiveScreen.reader, storyId: 'story', sound: sound, child: const SizedBox.expand()),
+      );
       await tester.pump(const Duration(seconds: 90));
       await show(tester, const SizedBox());
       await tester.pumpAndSettle();
       expect(await written(), [
         {'seconds': 90, 'screen': 'reader'},
       ]);
+      expect((await database.select(database.events).getSingle()).storyId, 'story');
     });
 
     testWidgets('writes it when the app is left, and goes on when it is back', (tester) async {

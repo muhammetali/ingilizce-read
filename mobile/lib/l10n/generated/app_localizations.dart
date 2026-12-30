@@ -442,6 +442,36 @@ abstract class AppLocalizations {
   /// **'Okunan yere dön'**
   String get reader_back_to_reading;
 
+  /// Under the title of the story that has just been finished
+  ///
+  /// In tr, this message translates to:
+  /// **'Bitti.'**
+  String get story_end_finished;
+
+  /// How long the story was read and how many words were looked up
+  ///
+  /// In tr, this message translates to:
+  /// **'{minutes, plural, =0{Bir dakikadan kısa dinledin} other{{minutes} dakika dinledin}}{words, plural, =0{.} other{, {words} kelimeye baktın.}}'**
+  String story_end_summary(int minutes, int words);
+
+  /// Above the words that were looked up in the story
+  ///
+  /// In tr, this message translates to:
+  /// **'Baktığın kelimeler'**
+  String get story_end_words;
+
+  /// Begins the second round of the story, without the translations
+  ///
+  /// In tr, this message translates to:
+  /// **'Çevirisiz tekrar oku'**
+  String get story_end_reread;
+
+  /// Leaves for the list of the stories
+  ///
+  /// In tr, this message translates to:
+  /// **'Kütüphaneye dön'**
+  String get back_to_library;
+
   /// What a long press on a sentence does, said by a screen reader
   ///
   /// In tr, this message translates to:

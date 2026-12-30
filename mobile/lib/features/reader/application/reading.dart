@@ -13,6 +13,7 @@ import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/met_word.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/story_places.dart';
+import 'package:litline/core/progress/story_round.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:reader/reader.dart';
 
@@ -27,6 +28,9 @@ class Reading {
     required this.isPlaying,
     required this.time,
     required this.isFirst,
+    this.mode = ReadingMode.listen,
+    this.translation,
+    this.finished,
   });
 
   final OpenStory opened;
@@ -40,9 +44,35 @@ class Reading {
 
   /// Whether the reader has never opened a story before.
   final bool isFirst;
+  final ReadingMode mode;
 
-  Reading _having(OpenStory opened) =>
-      Reading(opened: opened, controller: controller, isPlaying: isPlaying, time: time, isFirst: isFirst);
+  /// How the translations are shown in this round alone. Null when that is as the reader always wants it.
+  final TranslationMode? translation;
+
+  /// What the reader did, once the last sentence has been heard.
+  final StoryRound? finished;
+
+  Reading _having({OpenStory? opened, TranslationMode? translation, StoryRound? finished}) => Reading(
+    opened: opened ?? this.opened,
+    controller: controller,
+    isPlaying: isPlaying,
+    time: time,
+    isFirst: isFirst,
+    mode: mode,
+    translation: translation ?? this.translation,
+    finished: finished ?? this.finished,
+  );
+
+  /// The second round, with the text alone.
+  Reading _again() => Reading(
+    opened: opened,
+    controller: controller,
+    isPlaying: isPlaying,
+    time: time,
+    isFirst: false,
+    mode: ReadingMode.reread,
+    translation: TranslationMode.hidden,
+  );
 }
 
 /// Opens a story where it was left, keeps its sound as the reader wants it, and writes down what the reader does.
@@ -53,7 +83,8 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
 
   /// Of several wishes for another voice the last one counts.
   Object? _lastWish;
-  bool _isCompleted = false;
+  bool _isFinished = false;
+  ProviderSubscription<void>? _light;
 
   String get _storyId => _which.storyId;
 
@@ -83,8 +114,8 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
       pauseMode: preferences.pause,
       speed: preferences.speedFor(level).rate,
       onSentenceFinished: (sentence) =>
-          _write(SentenceFinished(_storyId, sentence: sentence, mode: ReadingMode.listen)),
-      onCompleted: () => _complete(time),
+          _write(SentenceFinished(_storyId, sentence: sentence, mode: state.requireValue.mode)),
+      onCompleted: () => unawaited(_finish()),
     );
     final isPlaying = ValueNotifier(false);
     controller.addListener(() => isPlaying.value = controller.isRunning);
@@ -93,11 +124,11 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
         controller.dispose();
         isPlaying.dispose();
       })
-      ..watch(litScreenProvider)
       ..listen(remoteConfigProvider, (_, config) => controller.highlightLead = config.highlightLead)
       ..listen(preferencesProvider.select((now) => now.pause), (_, pause) => controller.setPauseMode(pause))
       ..listen(preferencesProvider.select((now) => now.speedFor(level)), (_, speed) => controller.setSpeed(speed.rate))
       ..listen(preferencesProvider.select((now) => now.voice), (_, voice) => _changeVoice(voice));
+    _keepLit();
     return Reading(opened: opened, controller: controller, isPlaying: isPlaying, time: time, isFirst: isFirst);
   }
 
@@ -133,7 +164,7 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     final opened = await open(ref.read(storyOpenerProvider));
     final before = state.value;
     if (!ref.mounted || before == null || !identical(wish, _lastWish)) return;
-    final reading = before._having(opened);
+    final reading = before._having(opened: opened);
     state = AsyncData(reading);
     // A file is called by what is in it.
     if (!always && opened.audio.path == before.opened.audio.path) return;
@@ -152,12 +183,43 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
 
   void revealTranslation(int sentence) => _write(TranslationRevealed(_storyId, sentence: sentence));
 
-  /// Going back from the end and hearing it again does not finish the story a second time.
-  void _complete(ActiveTimeMeter time) {
-    if (_isCompleted) return;
-    _isCompleted = true;
-    _write(StoryCompleted(_storyId, mode: ReadingMode.listen, seconds: time.total.inSeconds));
+  /// In the second round the choice holds only until its end.
+  void showTranslation(TranslationMode mode) {
+    final reading = state.requireValue;
+    if (reading.translation == null) {
+      unawaited(ref.read(preferencesStoreProvider).choose(Choice.translation, mode));
+    } else {
+      state = AsyncData(reading._having(translation: mode));
+    }
   }
+
+  /// Begins the story once more, without its translations.
+  Future<void> reread() async {
+    final reading = state.requireValue._again();
+    // What passed at the end of the story was not spent on reading.
+    reading.time.resume();
+    state = AsyncData(reading);
+    _isFinished = false;
+    _keepLit();
+    await _load(reading, startSentence: 0, finishedSentences: 0);
+  }
+
+  /// Hearing the end a second time does not finish the story again.
+  Future<void> _finish() async {
+    if (_isFinished) return;
+    _isFinished = true;
+    // Whoever has fallen asleep does not need the light.
+    _light?.close();
+    final Reading(:mode, :time) = state.requireValue;
+    final log = ref.read(eventLogProvider);
+    final rounds = ref.read(storyRoundsProvider);
+    await time.write(log, screen: ActiveScreen.reader, storyId: _storyId);
+    final round = await rounds.current(_storyId);
+    await log.append(StoryCompleted(_storyId, mode: mode, seconds: round.time.inSeconds));
+    if (ref.mounted) state = AsyncData(state.requireValue._having(finished: round));
+  }
+
+  void _keepLit() => _light = ref.listen(litScreenProvider, (_, _) {});
 
   void _write(ProgressEvent event) => unawaited(ref.read(eventLogProvider).append(event));
 }

@@ -6,75 +6,112 @@ import 'package:litline/core/content/story_downloads.dart';
 import 'package:litline/core/network/failures.dart';
 import 'package:litline/core/progress/active_time.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/progress/story_round.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/reading_settings.dart';
 import 'package:litline/core/widgets/story_failure_text.dart';
 import 'package:litline/features/reader/application/reading.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
+import 'package:litline/features/reader/presentation/story_end.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
 
-class ReaderScreen extends ConsumerWidget {
+class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key, required this.storyId, this.fromStart = false, required this.onClose});
 
   final String storyId;
   final bool fromStart;
   final VoidCallback onClose;
 
-  StoryToRead get _which => (storyId: storyId, fromStart: fromStart);
+  @override
+  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  /// Ends when the sheet with the settings is gone.
+  Future<void> _settings = Future.value();
+
+  StoryToRead get _which => (storyId: widget.storyId, fromStart: widget.fromStart);
+
+  ReadingNotifier get _notifier => ref.read(readingProvider(_which).notifier);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(readingProvider(_which))) {
-    AsyncValue(value: final reading?) => _reader(context, ref, reading),
-    AsyncError(isLoading: false, :final error) => _BeforeStory(
-      onClose: onClose,
-      child: _NotOpened(error: error, onRetry: () => ref.invalidate(readingProvider(_which))),
-    ),
-    _ => _BeforeStory(
-      onClose: onClose,
-      child: Center(child: CircularProgressIndicator(semanticsLabel: AppLocalizations.of(context).reader_loading)),
-    ),
-  };
+  Widget build(BuildContext context) {
+    ref.listen(readingProvider(_which).select((reading) => reading.value?.finished), (_, round) {
+      if (round != null) unawaited(_end(round));
+    });
+    return switch (ref.watch(readingProvider(_which))) {
+      AsyncValue(value: final reading?) => _reader(reading),
+      AsyncError(isLoading: false, :final error) => _BeforeStory(
+        onClose: widget.onClose,
+        child: _NotOpened(error: error, onRetry: () => ref.invalidate(readingProvider(_which))),
+      ),
+      _ => _BeforeStory(
+        onClose: widget.onClose,
+        child: Center(child: CircularProgressIndicator(semanticsLabel: AppLocalizations.of(context).reader_loading)),
+      ),
+    };
+  }
 
-  Widget _reader(BuildContext context, WidgetRef ref, Reading reading) {
+  Widget _reader(Reading reading) {
     final texts = AppLocalizations.of(context);
     final level = reading.opened.row.levelCode;
     final preferences = ref.watch(preferencesProvider);
-    final notifier = ref.read(readingProvider(_which).notifier);
     return ActiveTimeScope(
       screen: ActiveScreen.reader,
+      storyId: widget.storyId,
       meter: reading.time,
       sound: reading.isPlaying,
       child: ReaderView(
+        // Another round begins at the top, with nothing opened.
+        key: ValueKey(reading.mode),
         controller: reading.controller,
         strings: readerStrings(texts),
         readingStep: preferences.readingStep,
         marker: preferences.marker,
-        translationMode: preferences.translationFor(level),
-        onTranslationModeChanged: (mode) =>
-            unawaited(ref.read(preferencesStoreProvider).choose(Choice.translation, mode)),
-        onClose: onClose,
-        onSettings: () => unawaited(
-          showReadingSettings(
-            context,
-            level: level,
-            voiceNote: _VoiceNote(which: _which),
-          ),
+        translationMode: reading.translation ?? preferences.translationFor(level),
+        onTranslationModeChanged: _notifier.showTranslation,
+        onClose: widget.onClose,
+        onSettings: () => _settings = showReadingSettings(
+          context,
+          level: level,
+          voiceNote: _VoiceNote(which: _which),
         ),
-        onRetryAudio: () => unawaited(_fetchAnew(context, notifier)),
-        onWordTapped: notifier.lookUp,
-        onTranslationRevealed: notifier.revealTranslation,
+        onRetryAudio: () => unawaited(_fetchAnew()),
+        onWordTapped: _notifier.lookUp,
+        onTranslationRevealed: _notifier.revealTranslation,
         hint: reading.isFirst ? texts.reader_hint : null,
       ),
     );
   }
 
-  Future<void> _fetchAnew(BuildContext context, ReadingNotifier notifier) async {
+  Future<void> _fetchAnew() async {
     try {
-      await notifier.fetchAnew();
+      await _notifier.fetchAnew();
     } on Failure catch (failure) {
-      if (context.mounted) showAppToast(context, storyFailureText(AppLocalizations.of(context), failure));
+      if (mounted) showAppToast(context, storyFailureText(AppLocalizations.of(context), failure));
+    }
+  }
+
+  Future<void> _end(StoryRound round) async {
+    // The story may end behind the settings; they are not taken away from the reader.
+    await _settings;
+    if (!mounted) return;
+    final reading = ref.read(readingProvider(_which)).requireValue;
+    final next = await showStoryEnd(
+      context,
+      title: reading.opened.story.title,
+      marker: ref.read(preferencesProvider).marker,
+      round: round,
+      offersReread: reading.mode == ReadingMode.listen,
+    );
+    if (!mounted) return;
+    switch (next) {
+      case AfterStory.reread:
+        await _notifier.reread();
+      case AfterStory.library || null:
+        widget.onClose();
     }
   }
 }

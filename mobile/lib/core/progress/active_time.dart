@@ -15,7 +15,6 @@ class ActiveTimeMeter {
   /// Not the time of day, which the reader or the network can put right in between.
   final _running = clock.stopwatch()..start();
   Duration _counted = Duration.zero;
-  Duration _total = Duration.zero;
   Duration _until = Duration.zero;
   Duration _lastSign = Duration.zero;
   bool _sound = false;
@@ -32,18 +31,18 @@ class ActiveTimeMeter {
     _sound = on;
   }
 
-  /// All of it since the beginning, whatever has been taken.
-  Duration get total {
-    _count();
-    return _total;
-  }
-
   /// The whole seconds since the last time. What is left over stays for the next one.
   int take() {
     _count();
     final seconds = _counted.inSeconds;
     _counted -= Duration(seconds: seconds);
     return seconds;
+  }
+
+  /// Writes down what [take] gives.
+  Future<void> write(EventLog log, {required ActiveScreen screen, String? storyId}) async {
+    final seconds = take();
+    if (seconds > 0) await log.append(ActiveTime(seconds: seconds, screen: screen, storyId: storyId));
   }
 
   /// Goes on from here; what was in between does not count.
@@ -54,21 +53,21 @@ class ActiveTimeMeter {
   void _count() {
     final now = _running.elapsed;
     final end = _sound || now < _lastSign + patience ? now : _lastSign + patience;
-    if (end > _until) {
-      _counted += end - _until;
-      _total += end - _until;
-    }
+    if (end > _until) _counted += end - _until;
     _until = now;
   }
 }
 
 /// Counts the time that [child] is used and writes it down when the screen goes or the app is left.
 class ActiveTimeScope extends ConsumerStatefulWidget {
-  const ActiveTimeScope({super.key, required this.screen, this.meter, this.sound, required this.child});
+  const ActiveTimeScope({super.key, required this.screen, this.storyId, this.meter, this.sound, required this.child});
 
   final ActiveScreen screen;
 
-  /// For a screen that wants to know the time itself.
+  /// The story that the time is spent on.
+  final String? storyId;
+
+  /// For a screen that also writes the time down itself.
   final ActiveTimeMeter? meter;
 
   /// Whether something is being played.
@@ -112,10 +111,7 @@ class _ActiveTimeScopeState extends ConsumerState<ActiveTimeScope> {
 
   void _onSound() => _meter.sound(on: widget.sound?.value ?? false);
 
-  void _write() {
-    final seconds = _meter.take();
-    if (seconds > 0) unawaited(_log.append(ActiveTime(seconds: seconds, screen: widget.screen)));
-  }
+  void _write() => unawaited(_meter.write(_log, screen: widget.screen, storyId: widget.storyId));
 
   @override
   Widget build(BuildContext context) => Listener(
