@@ -4666,6 +4666,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DailyActivityTable dailyActivity = $DailyActivityTable(this);
   late final $RemoteConfigStateTable remoteConfigState = $RemoteConfigStateTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final Index eventsByType = Index('events_by_type', 'CREATE INDEX events_by_type ON events (type)');
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
@@ -4684,6 +4685,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyActivity,
     remoteConfigState,
     settings,
+    eventsByType,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([

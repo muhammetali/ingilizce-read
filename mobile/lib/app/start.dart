@@ -1,16 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:litline/app/errors.dart';
 import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/error_log.dart';
+import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/core/settings/preferences.dart';
 
 /// Reads from the phone what the first picture depends on, so that it is right at once. Nothing here waits for the
 /// network, and nothing that goes wrong here keeps the app closed: the screens say what is missing.
 Future<void> prepare(ProviderContainer container) async {
-  await Future.wait([_ready(container, savedPreferencesProvider), _ready(container, savedRemoteConfigProvider)]);
+  await Future.wait([
+    _ready(container, savedPreferencesProvider),
+    _ready(container, savedRemoteConfigProvider),
+    _ready(container, savedReaderProfileProvider),
+  ]);
   try {
     await container.read(storedStoriesProvider).reconcile();
     await container.read(seedProvider.future);

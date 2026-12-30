@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/catalog_sync.dart';
 import 'package:litline/core/network/failures.dart';
+import 'package:litline/core/widgets/catalog_missing.dart';
 import 'package:litline/features/library/application/library.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,28 +27,15 @@ class LibraryScreen extends ConsumerWidget {
         AsyncData(value: _?) => [
           _Below(StateMessage(title: texts.library_empty_title, body: texts.library_empty_body)),
         ],
-        // Without a catalog there is only something to say when the search for one has ended.
-        AsyncData() when !sync.isLoading => [
-          _Below(
-            sync.value is UnsupportedSchemaFailure
-                ? StateMessage(title: texts.library_failed_title, body: texts.library_update_app)
-                : StateMessage(
-                    title: texts.library_failed_title,
-                    body: texts.library_failed_body,
-                    actionLabel: texts.library_failed_action,
-                    onAction: again,
-                  ),
-          ),
-        ],
-        AsyncError() => [_Below(StateMessage(title: texts.library_failed_title, body: texts.library_unreadable_body))],
-        _ => [_Below(Center(child: CircularProgressIndicator(semanticsLabel: texts.library_loading)))],
+        AsyncError() => const [_Below(CatalogMissing(unreadable: true))],
+        _ => const [_Below(CatalogMissing())],
       },
     );
   }
 
   static String? _remark(AppLocalizations texts, Failure? failure) => switch (failure) {
     OfflineFailure() || TimeoutFailure() => texts.library_offline,
-    UnsupportedSchemaFailure() => texts.library_update_app,
+    UnsupportedSchemaFailure() => texts.catalog_update_app,
     // Nothing that the reader could do; the next look may find it repaired.
     ServerFailure() || IntegrityFailure() || CancelledFailure() || StorageFailure() || null => null,
   };

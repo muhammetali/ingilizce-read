@@ -88,6 +88,78 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('tr')];
 
+  /// Which step of the welcome this is, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'3 adımdan {step}.'**
+  String onboarding_step(int step);
+
+  /// Arrow to the step before
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri'**
+  String get onboarding_back;
+
+  /// First step: what the app is for
+  ///
+  /// In tr, this message translates to:
+  /// **'Kısa hikâyeler oku, dinle, satır satır anla.'**
+  String get onboarding_welcome_title;
+
+  /// Button of the first step
+  ///
+  /// In tr, this message translates to:
+  /// **'Başla'**
+  String get onboarding_welcome_action;
+
+  /// Second step: the reader chooses the text that is easy to read
+  ///
+  /// In tr, this message translates to:
+  /// **'Hangisini rahat okuyorsun?'**
+  String get onboarding_level_title;
+
+  /// Second step, below the question
+  ///
+  /// In tr, this message translates to:
+  /// **'Emin değilsen kolay olanı seç. Sonra değiştirebilirsin.'**
+  String get onboarding_level_body;
+
+  /// Button of the second step
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam et'**
+  String get onboarding_level_action;
+
+  /// Third step: the daily goal
+  ///
+  /// In tr, this message translates to:
+  /// **'Günde kaç dakika ayırırsın?'**
+  String get onboarding_goal_title;
+
+  /// Third step, below the question
+  ///
+  /// In tr, this message translates to:
+  /// **'Az ama her gün, çok ama arada bir okumaktan iyidir.'**
+  String get onboarding_goal_body;
+
+  /// One of the daily goals
+  ///
+  /// In tr, this message translates to:
+  /// **'{minutes} dakika'**
+  String onboarding_goal_choice(int minutes);
+
+  /// Button of the third step
+  ///
+  /// In tr, this message translates to:
+  /// **'Okumaya başla'**
+  String get onboarding_goal_action;
+
+  /// Shortly shown when the phone could not write down what the reader chose
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydedilemedi. Yeniden dene.'**
+  String get save_failed;
+
   /// Tab and title of the list of stories
   ///
   /// In tr, this message translates to:
@@ -98,7 +170,7 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Hikâyeler yükleniyor'**
-  String get library_loading;
+  String get catalog_loading;
 
   /// How long a story is
   ///
@@ -122,7 +194,7 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Yeni hikâyeler için uygulamayı güncelle.'**
-  String get library_update_app;
+  String get catalog_update_app;
 
   /// The level has no stories
   ///
@@ -140,25 +212,25 @@ abstract class AppLocalizations {
   ///
   /// In tr, this message translates to:
   /// **'Hikâyeler yüklenemedi'**
-  String get library_failed_title;
+  String get catalog_failed_title;
 
   /// There is no catalog on the phone and none could be fetched
   ///
   /// In tr, this message translates to:
   /// **'İnternet bağlantını denetleyip yeniden dene.'**
-  String get library_failed_body;
+  String get catalog_failed_body;
 
   /// Button that looks for the catalog again
   ///
   /// In tr, this message translates to:
   /// **'Yeniden dene'**
-  String get library_failed_action;
+  String get catalog_failed_action;
 
   /// The database of the phone could not be read
   ///
   /// In tr, this message translates to:
   /// **'Uygulamayı kapatıp yeniden aç.'**
-  String get library_unreadable_body;
+  String get catalog_unreadable_body;
 
   /// Tab and title of the word review
   ///

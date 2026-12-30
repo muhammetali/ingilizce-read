@@ -17,6 +17,9 @@ void main() {
   final content = FakeContent();
   late void Function(HttpRequest request) answer;
 
+  // Tests with widgets have no network at all.
+  setUpAll(() => HttpOverrides.global = null);
+
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     answer = (request) {

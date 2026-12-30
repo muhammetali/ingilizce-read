@@ -4,6 +4,7 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/app/start.dart';
 import 'package:litline/core/database/database.dart' show StoryProgressCompanion, databaseProvider;
 import 'package:litline/core/database/tables.dart' show StoryState;
 import 'package:material_ui/material_ui.dart';
@@ -164,6 +165,8 @@ void main() {
   testWidgets('a database that cannot be read is said, not hidden', (tester) async {
     final content = FakeContent()..publish(catalog());
     final container = appContainer(content);
+    await welcome(container);
+    await prepare(container);
     await container.read(databaseProvider).customStatement('DROP TABLE stories');
     await tester.pumpWidget(appIn(container));
     await tester.pumpAndSettle();

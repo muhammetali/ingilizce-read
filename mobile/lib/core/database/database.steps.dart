@@ -23,6 +23,7 @@ final class Schema2 extends i0.VersionedSchema {
     dailyActivity,
     remoteConfigState,
     settings,
+    eventsByType,
   ];
   late final Shape0 events = Shape0(
     source: i0.VersionedTable(
@@ -241,6 +242,10 @@ final class Schema2 extends i0.VersionedSchema {
       attachedDatabase: database,
     ),
     alias: null,
+  );
+  final i1.Index eventsByType = i1.Index(
+    'events_by_type',
+    'CREATE INDEX events_by_type ON events (type)',
   );
 }
 

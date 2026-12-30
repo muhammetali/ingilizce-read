@@ -129,6 +129,7 @@ enum EventType implements Coded {
 }
 
 @DataClassName('EventRow')
+@TableIndex(name: 'events_by_type', columns: {#type})
 class Events extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get uuid => text().unique()();

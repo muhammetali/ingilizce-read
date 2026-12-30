@@ -42,6 +42,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.deleteTable(schema.downloads.actualTableName);
         await migrator.createTable(schema.downloads);
         await migrator.createTable(schema.remoteConfigState);
+        await migrator.createIndex(schema.eventsByType);
         for (final table in <TableInfo<Table, Object?>>[schema.storyProgress, schema.lexemeState]) {
           await migrator.deleteTable(table.actualTableName);
           await migrator.createTable(table);

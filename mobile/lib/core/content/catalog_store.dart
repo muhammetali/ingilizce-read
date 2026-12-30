@@ -20,6 +20,22 @@ class CatalogStore {
   Future<StoryRow?> story(String id) =>
       (_database.select(_database.stories)..where((row) => row.id.equals(id))).getSingleOrNull();
 
+  /// The story that a course begins with.
+  Future<StoryRow?> firstStory(String course) async {
+    final AppDatabase(:stories, :units, :levels) = _database;
+    final query =
+        _database.select(stories).join([
+            innerJoin(units, units.id.equalsExp(stories.unitId)),
+            innerJoin(levels, levels.course.equalsExp(stories.course) & levels.code.equalsExp(stories.levelCode)),
+          ])
+          ..where(stories.course.equals(course))
+          ..orderBy([
+            for (final order in [levels.sortOrder, units.sortOrder, stories.sortOrder]) OrderingTerm(expression: order),
+          ])
+          ..limit(1);
+    return (await query.getSingleOrNull())?.readTable(stories);
+  }
+
   /// The voice that reads the stories of a course to those who have not chosen one.
   Future<String?> standardVoice(String course) async {
     final query = _database.select(_database.voices)..where((row) => row.course.equals(course) & row.isDefault);

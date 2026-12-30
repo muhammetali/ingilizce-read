@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -164,6 +164,10 @@ showcase: mobile-get ## Open the page with every component in Chrome
 
 pictures: ## Take new pictures of the components; look at them before committing
 	tools/pictures.sh --update
+
+screens: mobile-get ## Take pictures of the screens of the app on every paper: mobile/build/screens
+	rm -rf mobile/build/screens
+	cd mobile && $(FLUTTER) test --no-pub --dart-define=SCREENS=true test
 
 pictures-check: ## The components look like their pictures
 	tools/pictures.sh

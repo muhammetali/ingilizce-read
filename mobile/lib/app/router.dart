@@ -1,15 +1,50 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/tabs.dart';
+import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/onboarding/presentation/goal_screen.dart';
+import 'package:litline/features/onboarding/presentation/level_screen.dart';
+import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
 import 'package:litline/features/progress/presentation/progress_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
 
+const _levelParameter = 'level';
+
 final routerProvider = Provider<GoRouter>((ref) {
+  final changes = _Changes();
+  ref.listen(savedReaderProfileProvider, (_, _) => changes.happened());
   final router = GoRouter(
     initialLocation: Paths.library,
+    refreshListenable: changes,
+    redirect: (context, state) {
+      // Not known, because the database cannot be read: the library says so.
+      final profile = ref.read(savedReaderProfileProvider).value;
+      if (profile == null) return null;
+      final isWelcome = state.matchedLocation.startsWith(Paths.onboarding);
+      if (profile.isWelcomed) return isWelcome ? Paths.library : null;
+      return isWelcome ? null : Paths.onboarding;
+    },
     routes: [
+      GoRoute(
+        path: Paths.onboarding,
+        builder: (context, state) => WelcomeScreen(onContinue: () => context.push(Paths.onboardingLevel)),
+      ),
+      GoRoute(
+        path: Paths.onboardingLevel,
+        builder: (context, state) => LevelScreen(
+          onContinue: (level) =>
+              context.push(Uri(path: Paths.onboardingGoal, queryParameters: {_levelParameter: level}).toString()),
+        ),
+      ),
+      GoRoute(
+        path: Paths.onboardingGoal,
+        redirect: (context, state) =>
+            state.uri.queryParameters.containsKey(_levelParameter) ? null : Paths.onboardingLevel,
+        builder: (context, state) => GoalScreen(level: state.uri.queryParameters[_levelParameter]!),
+      ),
       // Every tab keeps its own place while another one is open.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Tabs(shell: shell),
@@ -27,6 +62,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref
+    ..onDispose(router.dispose)
+    ..onDispose(changes.dispose);
   return router;
 });
+
+/// Tells the router to look again where the reader belongs.
+class _Changes extends ChangeNotifier {
+  void happened() => notifyListeners();
+}

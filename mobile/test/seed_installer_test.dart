@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:api_client/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,19 +15,6 @@ import 'package:litline/core/network/failures.dart';
 import 'support/app.dart';
 import 'support/fake_content.dart';
 import 'support/phone.dart';
-
-/// What `make seed` would have put into the app when [catalog] was published.
-SeedBundle seedFrom(FakeContent content, Json catalog) {
-  content.publish(catalog);
-  List<int> published(FileRef file) => content.files[file.path]!;
-  final pointer = CatalogPointer.fromJson(jsonDecode(utf8.decode(content.files[catalogPointerPath(course)]!)) as Json);
-  final needed = seedOf(CatalogManifest.fromJson(catalog)).values.expand((files) => files);
-  return SeedBundle({
-    seedPointer: utf8.encode(jsonEncode(pointer.toJson())),
-    fileName(pointer.manifest): published(pointer.manifest),
-    for (final (kind: _, voice: _, :file) in needed) fileName(file): published(file),
-  });
-}
 
 void main() {
   late FakeContent content;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/semantics.dart';
@@ -158,6 +159,28 @@ void main() {
       expect(pathOf(tester).getBounds().width, greaterThan(100));
       expect(tester.hasRunningAnimations, isFalse);
     });
+  });
+
+  testWidgets('StepLine fills the steps so far and says the step', (tester) async {
+    await tester.pumpWidget(page(const StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')));
+    expect([for (final part in tester.widgetList<ProgressLine>(find.byType(ProgressLine))) part.value], [1, 1, 0]);
+    expect(find.bySemanticsLabel('3 adımdan 2.'), findsOneWidget);
+  });
+
+  testWidgets('SelectBox says that it is chosen, and keeps its text in place', (tester) async {
+    var pressed = 0;
+    Widget box({required bool selected}) =>
+        page(SelectBox(selected: selected, onPressed: () => pressed++, child: const Text('10 dakika')));
+    await tester.pumpWidget(box(selected: false));
+    final place = tester.getRect(find.text('10 dakika'));
+    SemanticsFlags flags() => tester.getSemantics(find.byType(SelectBox)).getSemanticsData().flagsCollection;
+    expect(flags().isSelected, Tristate.isFalse);
+    expect(flags().isInMutuallyExclusiveGroup, isTrue);
+    await tester.tap(find.byType(SelectBox));
+    expect(pressed, 1);
+    await tester.pumpWidget(box(selected: true));
+    expect(flags().isSelected, Tristate.isTrue);
+    expect(tester.getRect(find.text('10 dakika')), place);
   });
 
   group('StoryRow', () {

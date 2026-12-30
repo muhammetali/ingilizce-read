@@ -5,12 +5,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/app.dart';
+import 'package:litline/app/start.dart';
 import 'package:litline/core/config/app_version.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed_installer.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/network/server.dart';
+import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/progress_event.dart';
 
 import 'fake_content.dart';
 import 'phone.dart';
@@ -54,9 +57,22 @@ ProviderContainer appContainer(
 
 Widget appIn(ProviderContainer container) => UncontrolledProviderScope(container: container, child: const LitlineApp());
 
-/// Starts the app and waits until nothing moves any more, unless the server holds its answer back.
-Future<ProviderContainer> openApp(WidgetTester tester, FakeContent content) async {
-  final container = appContainer(content);
+/// Makes a reader of level [level] who has been through the welcome.
+Future<void> welcome(ProviderContainer container, {String level = 'A1', int dailyGoalMinutes = 10}) =>
+    container.read(eventLogProvider).append(OnboardingCompleted(level: level, dailyGoalMinutes: dailyGoalMinutes));
+
+/// Starts the app as main.dart does, for a reader who knows it, or a [newcomer]. Waits until nothing moves any more,
+/// unless the server holds its answer back.
+Future<ProviderContainer> openApp(
+  WidgetTester tester,
+  FakeContent content, {
+  MemoryFiles? files,
+  SeedBundle? seed,
+  bool newcomer = false,
+}) async {
+  final container = appContainer(content, files: files, seed: seed);
+  if (!newcomer) await welcome(container);
+  await prepare(container);
   await tester.pumpWidget(appIn(container));
   content.hold == null ? await tester.pumpAndSettle() : await tester.pump();
   return container;

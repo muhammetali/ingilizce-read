@@ -1,7 +1,6 @@
-import 'dart:developer';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/error_log.dart';
 
 /// The one place where errors end that nobody handled. They stay on the phone.
 void logUncaughtErrors() {
@@ -25,7 +24,3 @@ final class ProviderErrors extends ProviderObserver {
   void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) =>
       logError(error, stackTrace);
 }
-
-/// Writes an error down. Nobody but the owner of the phone can read it.
-void logError(Object error, StackTrace? stack) =>
-    log('uncaught error', name: 'litline', error: error, stackTrace: stack, level: 1000);

@@ -100,6 +100,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
       ProgressLine(value: 5 / 12, marker: MarkerColor.yellow, semanticLabel: '5 / 12'),
       ProgressLine(value: 1, marker: MarkerColor.blue, semanticLabel: '12 / 12'),
     ]),
+    const _Part('StepLine', [StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')]),
     const _Part('UnitHeader ve StoryRow', [_Stories()], wide: true),
     _Part('ChoiceOption', [
       ChoiceOption(text: 'To the city center', english: true, onPressed: () {}),
@@ -118,6 +119,18 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         onPressed: null,
       ),
       const ChoiceOption(text: 'Şehir merkezine', state: ChoiceState.other, onPressed: null),
+    ]),
+    _Part('SelectBox', [
+      SelectBox(
+        selected: true,
+        onPressed: () {},
+        child: Text('This is Deniz. Deniz is new here.', style: _ink(context, AppText.bodyEnglish)),
+      ),
+      SelectBox(
+        selected: false,
+        onPressed: () {},
+        child: Text('10 dakika', style: _ink(context, AppText.body)),
+      ),
     ]),
     _Part('SegmentedChoice', [
       SegmentedChoice(options: const [(0, 'Yavaş'), (1, 'Normal'), (2, 'Hızlı')], value: 1, onChanged: (_) {}),

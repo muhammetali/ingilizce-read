@@ -1,0 +1,52 @@
+import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// One of several boxes of which exactly one can be chosen, such as a level.
+class SelectBox extends StatelessWidget {
+  const SelectBox({super.key, required this.selected, required this.onPressed, required this.child});
+
+  final bool selected;
+  final VoidCallback onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        inMutuallyExclusiveGroup: true,
+        selected: selected,
+        child: Material(
+          type: MaterialType.transparency,
+          shape: RoundedRectangleBorder(
+            side: selected ? BorderSide(color: colors.pen, width: 2) : BorderSide(color: colors.rule),
+            borderRadius: BorderRadius.circular(Radii.control),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Space.choice),
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: Row(
+                  children: [
+                    // The empty circle keeps the place of the tick, so that nothing moves.
+                    Icon(
+                      selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                      color: selected ? colors.pen : colors.rule,
+                    ),
+                    const SizedBox(width: Space.s3),
+                    Expanded(child: child),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

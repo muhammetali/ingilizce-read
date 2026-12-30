@@ -4621,6 +4621,10 @@ class DatabaseAtV2 extends GeneratedDatabase {
   late final DailyActivity dailyActivity = DailyActivity(this);
   late final RemoteConfigState remoteConfigState = RemoteConfigState(this);
   late final Settings settings = Settings(this);
+  late final Index eventsByType = Index(
+    'events_by_type',
+    'CREATE INDEX events_by_type ON events (type)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4640,6 +4644,7 @@ class DatabaseAtV2 extends GeneratedDatabase {
     dailyActivity,
     remoteConfigState,
     settings,
+    eventsByType,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
