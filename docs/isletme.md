@@ -63,6 +63,17 @@ ssh SUNUCU 'systemctl --user status litline-backup.service'             # son ge
 
 Yedekte panel kullanıcılarının parola özetleri vardır: depoya, karta ya da herkese açık bir yere konmaz.
 
+## Site çökünce gelen haber
+
+GitHub siteyi on dakikada bir yoklar (`.github/workflows/watch.yml`): API, veritabanı ve yayınlanan hikâyeler. İki dakika boyunca yanıt gelmezse denetim kalır ve GitHub e-posta atar; site dönene kadar her yoklamada bir daha. GitHub yoğunken yoklama gecikebilir.
+
+```sh
+gh workflow run watch.yml -f drill=true  # tatbikat: olmayan bir siteyi yoklar, e-posta gelmeli
+gh workflow enable watch.yml             # depoya altmış gün hiçbir şey gönderilmezse GitHub yoklamayı kapatır
+```
+
+Yoklanan adresler deponun gizli ayarlarındadır: `API_BASE_URL` ve `CONTENT_BASE_URL`.
+
 ## Dokunulmayacaklar
 
 Sunucuda başka projeler de çalışır. Yalnızca `~/litline` klasörüne, `litline-` ile başlayan kaplara ve Litline'ın nginx dosyasına dokunulur. Docker ya da nginx yeniden başlatılmaz, `docker system prune` çalıştırılmaz.

@@ -1,0 +1,37 @@
+name: Live site
+
+# Asks the live site whether it answers. When it does not, this run fails, and GitHub writes an e-mail to whoever last
+# changed the times below. docs/isletme.md says what to do then.
+on:
+  schedule:
+    # Not at the full hour, when GitHub is late most often.
+    - cron: "4-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      drill:
+        description: Ask a site that does not exist, to see the e-mail arrive
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-site
+
+jobs:
+  answers:
+    name: It answers
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Ask
+        # The addresses are kept in the settings of the repository, as in mobile/env.
+        env:
+          API_BASE_URL: ${{ inputs.drill && 'https://drill.invalid' || secrets.API_BASE_URL }}
+          CONTENT_BASE_URL: ${{ secrets.CONTENT_BASE_URL }}
+        run: python3 tools/ask_live.py
