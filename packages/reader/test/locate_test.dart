@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reader/reader.dart';
 
@@ -9,6 +12,28 @@ void main() {
   void expectAt(int ms, int? sentence, int? token) {
     expect(locate(sentences, ms), (sentence: sentence, token: token), reason: '$ms ms');
   }
+
+  test('the app and the review page of the panel find the same word', () {
+    final sample =
+        jsonDecode(File('../../contracts/behaviour/positions.json').readAsStringSync()) as Map<String, Object?>;
+    final timed = [
+      for (final entry in (sample['sentences']! as List).cast<Map<String, Object?>>())
+        ReaderSentence(
+          index: entry['index']! as int,
+          text: '',
+          startMs: entry['start_ms']! as int,
+          endMs: entry['end_ms']! as int,
+          tokens: [
+            for (final [index as int, start as int, end as int] in (entry['tokens']! as List).cast<List<Object?>>())
+              ReaderToken(index: index, start: 0, end: 0, startMs: start, endMs: end, clip: noClip, lemma: '', pos: ''),
+          ],
+        ),
+    ];
+    for (final example in (sample['cases']! as List).cast<Map<String, Object?>>()) {
+      final found = locate(timed, example['at_ms']! as int);
+      expect(found, (sentence: example['sentence'], token: example['token']), reason: '${example['because']}');
+    }
+  });
 
   test('nothing is read before the first word', () {
     expectAt(0, null, null);

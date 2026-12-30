@@ -61,9 +61,35 @@ def replace_sentences(story: Story, drafts: Sequence[SentenceDraft]) -> None:
         for token_index, token in enumerate(draft.tokens):
             token.sentence, token.index = sentence, token_index
         Token.objects.bulk_create(draft.tokens)
-    story.sentence_count = len(drafts)
-    story.word_count = sum(len(draft.tokens) for draft in drafts)
-    story.save(update_fields=("sentence_count", "word_count", "updated_at"))
+    _count(story)
+
+
+@transaction.atomic
+def replace_sentence(sentence: Sentence, text: str, tokens: Sequence[Token]) -> None:
+    """Write one sentence anew. What explained the old one goes away; the other sentences keep everything."""
+    check_open(sentence.story)
+    _check_text(text)
+    _check_tokens(text, tokens)
+    for explanation in (sentence.chunks, sentence.translations, sentence.notes, sentence.tokens):
+        explanation.all().delete()
+    sentence.text = text
+    sentence.save(update_fields=("text", "updated_at"))
+    for index, token in enumerate(tokens):
+        token.sentence, token.index = sentence, index
+    Token.objects.bulk_create(tokens)
+    _count(sentence.story)
+
+
+@transaction.atomic
+def remove_chunk(chunk: Chunk) -> None:
+    """Take away a chunk that is none; the others of its sentence keep their meanings."""
+    sentence = chunk.sentence
+    check_open(sentence.story)
+    chunk.delete()
+    for index, other in enumerate(sentence.chunks.order_by("index")):
+        if other.index != index:
+            other.index = index
+            other.save(update_fields=("index", "updated_at"))
 
 
 @transaction.atomic
@@ -81,6 +107,12 @@ def replace_chunks(sentence: Sentence, chunks: Sequence[Chunk]) -> None:
         chunk.sentence, chunk.index = sentence, index
     sentence.chunks.all().delete()
     Chunk.objects.bulk_create(chunks)
+
+
+def _count(story: Story) -> None:
+    story.sentence_count = story.sentences.count()
+    story.word_count = Token.objects.filter(sentence__story=story).count()
+    story.save(update_fields=("sentence_count", "word_count", "updated_at"))
 
 
 def _locked(story: Story) -> Story:

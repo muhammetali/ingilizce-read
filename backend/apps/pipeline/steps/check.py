@@ -1,13 +1,14 @@
 """What the checks say about the written story. A story that does not pass goes on: its reviewer decides."""
 
+import hashlib
+import json
 from collections.abc import Sequence
 from dataclasses import asdict
 
 from django.conf import settings
-from django.forms.models import model_to_dict
 
 from apps.assessment.models import Question
-from apps.content.models import SentenceTranslation, Story
+from apps.content.models import SentenceTranslation, Story, Token
 from apps.curriculum.models import Language, Level
 from apps.pipeline.language.tokenize import tokenize
 from apps.pipeline.language.words import word_forms
@@ -35,12 +36,41 @@ def check_story(story: Story, parser: Parser) -> ValidationReport:
             translations=_translations(story),
         )
     )
+    earlier = story.validation_reports.first()
+    accepted = {_identity(issue): issue["accepted"] for issue in (earlier.issues if earlier else ())}
+    issues = [
+        asdict(issue) | {"sentence": "" if issue.sentence_index is None else sentences[issue.sentence_index].text}
+        for issue in findings.issues
+    ]
+    for issue in issues:
+        # What a person has accepted stays accepted as long as it says the same about the same sentence.
+        issue["accepted"] = accepted.get(_identity(issue))
     return ValidationReport.objects.create(
         story=story,
-        passed=findings.passed,
+        passed=not open_errors(issues),
         metrics=findings.metrics,
-        issues=[asdict(issue) for issue in findings.issues],
+        issues=issues,
+        input_hash=text_hash(story),
     )
+
+
+def text_hash(story: Story) -> str:
+    """What the errors of a report depend on. With another hash than its story a report is out of date."""
+    words = Token.objects.filter(sentence__story=story).order_by("sentence__index", "index")
+    values = [
+        *(_rules(story), list(story.sentences.values_list("text", flat=True))),
+        [list(word) for word in words.values_list("lemma", "pos", "lexeme__lemma", "lexeme__level__code")],
+    ]
+    return hashlib.sha256(json.dumps(values).encode()).hexdigest()
+
+
+def open_errors(issues: list[dict]) -> list[dict]:
+    """The errors that nobody has accepted: with one of them the story cannot be approved."""
+    return [issue for issue in issues if issue["severity"] == Severity.ERROR and not issue["accepted"]]
+
+
+def _identity(issue: dict) -> tuple[str, str, str]:
+    return issue["code"], issue["message"], issue["sentence"]
 
 
 def subject_of(story: Story, sentences: Sequence[CheckedSentence], **values: object) -> Subject:
@@ -88,14 +118,17 @@ def _run(context: Context) -> None:
     context.log(f"{severities.count(Severity.ERROR)} hata, {severities.count(Severity.WARNING)} uyarı")
 
 
+def _rules(story: Story) -> list:
+    """What the text is measured against."""
+    names = [field.name for field in Level._meta.fields if field.editable]
+    level = Level.objects.values_list(*names).get(pk=story.unit.level_id)
+    return [[str(value) for value in level], sorted(lexeme.key for lexeme in story.target_lexemes.all())]
+
+
 def _inputs(job: Job) -> object:
     story = job.story
-    rules = {name: str(value) for name, value in model_to_dict(story.unit.level).items()}
-    targets = sorted(lexeme.key for lexeme in story.target_lexemes.all())
-    return [
-        *(settings.PARSER_PROVIDER, rules, targets, list(story.sentences.values_list("text", flat=True))),
-        *(_question_texts(story), [text for _, text in _translations(story)]),
-    ]
+    texts = [_question_texts(story), [text for _, text in _translations(story)]]
+    return [settings.PARSER_PROVIDER, text_hash(story), *texts]
 
 
 STEP = Step("check", _run, _inputs)

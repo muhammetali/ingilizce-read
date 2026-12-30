@@ -1,0 +1,14 @@
+{# One box of the review page; its script puts it into a dialog. #}
+<form method="post" action="{{ request.path }}">
+  {% csrf_token %}
+  {% if is_rewriting %}
+    <p class="warning">Bu cümle yeniden bölünecek, açıklanacak ve seslendirilecek. Çevirisi, notu, öbekleri ve kelime anlamları yeniden yazılır; sorular değişmez.</p>
+  {% endif %}
+  {% for part in parts %}{{ part.as_div }}{% endfor %}
+  <p class="problem" role="alert" hidden></p>
+  <div class="buttons">
+    <button type="submit" class="default">{% if is_rewriting %}Cümleyi değiştir{% else %}Kaydet{% endif %}</button>
+    <button type="button" data-close>Vazgeç</button>
+    {% if is_chunk %}<button type="submit" class="remove" formnovalidate formaction="{% url 'admin:review_remove_chunk' story.pk record %}">Öbek değil, kaldır</button>{% endif %}
+  </div>
+</form>

@@ -2,6 +2,7 @@
 
 import hashlib
 from collections.abc import Callable
+from typing import NamedTuple
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -56,21 +57,43 @@ def speak_story(
     log(f"{voice}: {new_sentences} cümle ve {new_words} kelime seslendirildi")
 
 
+def unspoken(story: Story, voice: Voice) -> list[int]:
+    """The numbers of the sentences that this voice has not spoken yet the way they are now."""
+    known = dict(SentenceAudio.objects.filter(sentence__story=story, voice=voice).values_list("sentence", "input_hash"))
+    return [
+        sentence.index
+        for sentence in story.sentences.prefetch_related("tokens")
+        if known.get(sentence.pk) != _script(sentence, voice).input_hash
+    ]
+
+
 def voice_hash(voice: Voice, *texts: str) -> str:
     """What a sound depends on. The same hash means it need not be made again."""
     values = [str(VERSION), voice.provider, voice.provider_voice, voice.accent, f"{voice.rate:.2f}", *texts]
     return hashlib.sha256("\0".join(values).encode()).hexdigest()
 
 
+class _Script(NamedTuple):
+    """What a voice is given to say."""
+
+    text: str
+    words: list[str]
+    input_hash: str
+
+
+def _script(sentence: Sentence, voice: Voice) -> _Script:
+    tokens, code = sentence.tokens.all(), voice.language.code
+    respelled = [(token.start, token.end, token.spoken_as) for token in tokens if token.spoken_as]
+    text = speech_text(sentence.text, respelled, code)
+    words = [token.spoken_as or speech_form(token.text, code) for token in tokens]
+    return _Script(text, words, voice_hash(voice, text, *words))
+
+
 def _speak_sentence(
     sentence: Sentence, voice: Voice, tts: TtsProvider, log: Callable[[str], None]
 ) -> tuple[SentenceAudio, bool]:
     """The sound, and whether it is new."""
-    tokens, code = list(sentence.tokens.all()), voice.language.code
-    respelled = [(token.start, token.end, token.spoken_as) for token in tokens if token.spoken_as]
-    text = speech_text(sentence.text, respelled, code)
-    words = [token.spoken_as or speech_form(token.text, code) for token in tokens]
-    input_hash = voice_hash(voice, text, *words)
+    tokens, (text, words, input_hash) = list(sentence.tokens.all()), _script(sentence, voice)
     known = sentence.audios.filter(voice=voice).first()
     if known and known.input_hash == input_hash:
         return known, False

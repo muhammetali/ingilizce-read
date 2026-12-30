@@ -1,3 +1,4 @@
+import json
 import sys
 
 import pytest
@@ -32,13 +33,15 @@ def test_the_fake_model_writes_the_story_the_note_asks_for(sample):
 
 @sample_stories
 def test_the_fake_model_explains_the_story_it_is_shown(sample):
+    asked = [{"index": index, "text": text, "tokens": []} for index, (text, _) in enumerate(sample.words)]
+    request = json.dumps({"sentences": asked[1:], "lexemes": ["and|CCONJ", "dragon|NOUN"]}, ensure_ascii=False)
     explanation, questions = (
-        llm_provider()
-        .generate(system="", user=sample.words[0][0], schema=schema, purpose=LlmCall.Purpose.ANNOTATION)
-        .parsed
+        llm_provider().generate(system="", user=request, schema=schema, purpose=LlmCall.Purpose.ANNOTATION).parsed
         for schema in (Explanation, Questions)
     )
-    assert len(explanation.sentences) == len(sample.words)
+    assert [sentence.index for sentence in explanation.sentences] == list(range(1, len(sample.words)))
+    assert explanation.sentences[0].translation == sample.annotation["sentences"][1]["translation"]
+    assert [entry.gloss for entry in explanation.lexemes] == ["ve", "dragon"]
     assert questions.title == sample.annotation["title"]
 
 
@@ -65,7 +68,7 @@ def test_the_fake_model_has_nothing_better_when_it_is_asked_to_repair():
     assert first == repaired
 
 
-def test_the_fake_parser_knows_the_sentences_of_the_samples_only():
+def test_the_fake_parser_knows_the_words_of_the_samples_only():
     sentence, forms = SAMPLES[0].words[0]
     [parsed] = parser().parse([sentence], "en")
     assert [[token.lemma, token.pos] for token in parsed] == forms

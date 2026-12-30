@@ -47,28 +47,8 @@ class AnnotationError(ProductionError):
 
 def annotate_story(story: Story, language: Language, model: ModelCalls) -> None:
     """Explain the story again, or for the first time. What a person corrected stays."""
-    sentences = list(story.sentences.prefetch_related("tokens__lexeme"))
-    # A dictionary word keeps the meaning that it got with an earlier story.
-    waiting = {key: lexeme for key, lexeme in _lexemes(sentences).items() if not _has_gloss(lexeme, language)}
-    explained: list[SentenceAnswer] = []
-    meanings: dict[str, str] = {}
-    for part in _parts(sentences):
-        wanted = sorted(_lexemes(part).keys() & waiting.keys() - meanings.keys())
-        answer = _ask(
-            model,
-            Explanation,
-            lambda problems, part=part, wanted=wanted: prompts.fill(
-                "explain_story",
-                **_languages(story, language),
-                story=_numbered(sentences),
-                request=json.dumps(_request(part, wanted), ensure_ascii=False),
-                problems=problems,
-            ),
-            lambda answer, part=part, wanted=wanted: explanation_problems(part, wanted, answer),
-        )
-        explained += answer.sentences
-        given = {entry.lexeme: entry.gloss for entry in answer.lexemes}
-        meanings |= {key: given[key] for key in wanted}
+    sentences = _sentences(story)
+    explained, meanings = _explain(story, language, model, sentences, sentences)
     test = _ask(
         model,
         Questions,
@@ -87,12 +67,51 @@ def annotate_story(story: Story, language: Language, model: ModelCalls) -> None:
         _forget(story, language)
         if not story.texts.filter(language=language).exists():
             StoryText.objects.create(story=story, language=language, title=test.title)
-        for sentence, part in zip(sentences, explained, strict=True):
-            _write_sentence(sentence, part, language)
+        _write_explained(sentences, explained, meanings, language)
         _write_questions(story, language, test.questions)
-        LexemeGloss.objects.bulk_create(
-            [LexemeGloss(lexeme=waiting[key], language=language, gloss=gloss) for key, gloss in meanings.items()]
+
+
+def explain_new_sentences(story: Story, language: Language, model: ModelCalls) -> None:
+    """Explain only the sentences that have no translation, such as one that was written anew."""
+    sentences = _sentences(story)
+    known = SentenceTranslation.objects.filter(sentence__story=story, language=language).values_list("sentence")
+    new = [sentence for sentence in sentences if (sentence.pk,) not in set(known)]
+    if new:
+        explained, meanings = _explain(story, language, model, sentences, new)
+        with transaction.atomic():
+            _write_explained(new, explained, meanings, language)
+
+
+def _sentences(story: Story) -> list[Sentence]:
+    return list(story.sentences.prefetch_related("tokens__lexeme"))
+
+
+def _explain(
+    story: Story, language: Language, model: ModelCalls, sentences: list[Sentence], wanted: list[Sentence]
+) -> tuple[list[SentenceAnswer], dict[Lexeme, str]]:
+    """What the model says about the wanted sentences, and the general meanings of words that had none."""
+    # A dictionary word keeps the meaning that it got with an earlier story.
+    waiting = {key: lexeme for key, lexeme in _lexemes(wanted).items() if not _has_gloss(lexeme, language)}
+    explained: list[SentenceAnswer] = []
+    meanings: dict[str, str] = {}
+    for part in _parts(wanted):
+        lexemes = sorted(_lexemes(part).keys() & waiting.keys() - meanings.keys())
+        answer = _ask(
+            model,
+            Explanation,
+            lambda problems, part=part, lexemes=lexemes: prompts.fill(
+                "explain_story",
+                **_languages(story, language),
+                story=_numbered(sentences),
+                request=json.dumps(_request(part, lexemes), ensure_ascii=False),
+                problems=problems,
+            ),
+            lambda answer, part=part, lexemes=lexemes: explanation_problems(part, lexemes, answer),
         )
+        explained += answer.sentences
+        given = {entry.lexeme: entry.gloss for entry in answer.lexemes}
+        meanings |= {key: given[key] for key in lexemes}
+    return explained, {waiting[key]: gloss for key, gloss in meanings.items()}
 
 
 def _ask[T: BaseModel](
@@ -229,6 +248,16 @@ def _forget(story: Story, language: Language) -> None:
     TokenGloss.objects.filter(token__sentence__story=story, **produced).delete()
 
 
+def _write_explained(
+    sentences: list[Sentence], explained: list[SentenceAnswer], meanings: dict[Lexeme, str], language: Language
+) -> None:
+    for sentence, part in zip(sentences, explained, strict=True):
+        _write_sentence(sentence, part, language)
+    LexemeGloss.objects.bulk_create(
+        [LexemeGloss(lexeme=lexeme, language=language, gloss=gloss) for lexeme, gloss in meanings.items()]
+    )
+
+
 def _write_sentence(sentence: Sentence, part: SentenceAnswer, language: Language) -> None:
     if not sentence.translations.filter(language=language).exists():
         SentenceTranslation.objects.create(sentence=sentence, language=language, text=part.translation)
@@ -305,7 +334,7 @@ def _inputs(job: Job) -> object:
     """Not the request itself: that one lacks the dictionary words which this step has explained before."""
     story = job.story
     language, level = _language_of(story), story.unit.level
-    sentences = list(story.sentences.prefetch_related("tokens__lexeme"))
+    sentences = _sentences(story)
     return [
         *(settings.LLM_PROVIDER, settings.LLM_MODEL, settings.LLM_EFFORT),
         *(prompts.text_of("explain_story"), prompts.text_of("ask_questions")),
@@ -314,4 +343,16 @@ def _inputs(job: Job) -> object:
     ]
 
 
+def _run_new(context: Context) -> None:
+    story = context.job.story
+    explain_new_sentences(story, _language_of(story), ModelCalls(llm_provider(), context.job, context.beat))
+
+
+def _new_inputs(job: Job) -> object:
+    """Once the step is done, no sentence is left here and running it again does nothing."""
+    language = _language_of(job.story)
+    return list(job.story.sentences.exclude(translations__language=language).values_list("text", flat=True))
+
+
 STEP = Step("annotate", _run, _inputs)
+NEW_SENTENCES = Step("explain", _run_new, _new_inputs)

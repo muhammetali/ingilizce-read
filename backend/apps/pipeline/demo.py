@@ -12,7 +12,8 @@ from apps.publishing.services import publish_course
 from .models import Job, ValidationReport
 from .providers.base import ProviderMisconfigured
 from .samples import Sample, load_samples
-from .services import approve_story
+from .services import accept_error, approve_story
+from .validators import Severity
 from .worker import run_now
 
 
@@ -51,5 +52,12 @@ def _produce(course: Course, unit: Unit, sample: Sample) -> None:
         run_now(Job.Kind.PRODUCE_STORY, story)
         story.refresh_from_db()
     if story.status == Story.Status.IN_REVIEW:
-        ValidationReport.objects.create(story=story, passed=True, metrics={"source": "sample"})
+        _accept_all_errors(story.validation_reports.latest())
         approve_story(story)
+
+
+def _accept_all_errors(report: ValidationReport) -> None:
+    """The samples are known to be fine; without a graded word list the checks cannot know it."""
+    for number, issue in enumerate(report.issues):
+        if issue["severity"] == Severity.ERROR:
+            accept_error(report, number, ValidationReport.Acceptance.TOLERATED)

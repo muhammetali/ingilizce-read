@@ -4,7 +4,14 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from apps.content.models import Chunk, Story, Token
-from apps.content.services import SentenceDraft, change_status, replace_chunks, replace_sentences
+from apps.content.services import (
+    SentenceDraft,
+    change_status,
+    remove_chunk,
+    replace_chunks,
+    replace_sentence,
+    replace_sentences,
+)
 
 from .factories import make_draft, make_story
 
@@ -128,3 +135,33 @@ def test_the_text_of_an_approved_story_does_not_change(status):
         replace_sentences(story, [make_draft("Another text.")])
     with pytest.raises(ValidationError, match="incelemeye geri alın"):
         replace_chunks(story.sentences.get(), [chunk(0, 1)])
+
+
+def test_a_sentence_is_replaced_and_its_neighbours_are_not():
+    story = make_story("The bus stops.", "Deniz gets off.")
+    first, second = story.sentences.all()
+    replace_chunks(first, [chunk(0, 1)])
+    kept = list(second.tokens.values_list("pk", flat=True))
+    draft = make_draft("The old bus stops here.")
+    replace_sentence(first, draft.text, draft.tokens)
+    story.refresh_from_db()
+    assert list(story.sentences.values_list("text", flat=True)) == ["The old bus stops here.", "Deniz gets off."]
+    assert [token.text for token in story.sentences.first().tokens.all()] == ["The", "old", "bus", "stops", "here"]
+    assert not first.chunks.exists()
+    assert list(second.tokens.values_list("pk", flat=True)) == kept
+    assert (story.sentence_count, story.word_count) == (2, 8)
+
+
+def test_a_sentence_with_words_that_are_not_its_own_is_refused():
+    sentence = make_story("The bus stops.").sentences.get()
+    with pytest.raises(ValueError, match="is not at"):
+        replace_sentence(sentence, "The tram stops.", make_draft("The bus stops.").tokens)
+    sentence.refresh_from_db()
+    assert sentence.text == "The bus stops."
+
+
+def test_the_chunks_after_a_removed_one_move_up():
+    sentence = make_story("Deniz gets on the big bus.").sentences.get()
+    replace_chunks(sentence, [chunk(0, 1), chunk(2, 3), chunk(4, 5)])
+    remove_chunk(sentence.chunks.get(index=1))
+    assert list(sentence.chunks.values_list("index", "start_token")) == [(0, 0), (1, 4)]

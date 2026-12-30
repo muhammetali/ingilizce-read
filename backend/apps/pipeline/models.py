@@ -12,6 +12,8 @@ from apps.core.models import TimeStampedModel
 class Job(TimeStampedModel):
     class Kind(models.TextChoices):
         PRODUCE_STORY = "produce_story", "hikâye üretimi"
+        REWRITE_SENTENCE = "rewrite_sentence", "cümle düzeltme"
+        CHECK_STORY = "check_story", "denetim"
         ANNOTATE_STORY = "annotate_story", "açıklama"
         SYNTHESIZE_STORY = "synthesize_story", "seslendirme"
         SAMPLE_VOICE = "sample_voice", "ses örneği"
@@ -114,11 +116,19 @@ class LlmCall(TimeStampedModel):
 class ValidationReport(TimeStampedModel):
     """What the checks said about a story. Each run adds one; the newest counts."""
 
+    class Acceptance(models.TextChoices):
+        FALSE_ALARM = "false_alarm", "yanlış alarm"
+        TOLERATED = "tolerated", "kabul"
+
     story = models.ForeignKey(Story, models.CASCADE, related_name="validation_reports", verbose_name="hikâye")
-    passed = models.BooleanField("geçti")
+    passed = models.BooleanField("geçti", help_text="Kabul edilmemiş hata yok.")
+    input_hash = models.CharField("girdi özeti", max_length=64, blank=True)
     metrics = models.JSONField("ölçümler", default=dict, blank=True)
     issues = models.JSONField(
-        "sorunlar", default=list, blank=True, help_text="Her biri: code, severity, sentence_index, message."
+        "sorunlar",
+        default=list,
+        blank=True,
+        help_text="Her biri: code, severity, message, sentence_index, sentence, accepted.",
     )
 
     class Meta:

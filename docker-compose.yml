@@ -65,6 +65,23 @@ services:
     # The step at hand is finished first; what takes longer is done again by the next worker.
     stop_grace_period: 1m
 
+  # Only for `make browser-test`; `make up` does not start it.
+  browser:
+    extends: web
+    profiles: [test]
+    build:
+      context: backend
+      dockerfile: ../infra/docker/browser.Dockerfile
+      target: browser
+      additional_contexts:
+        web: service:web
+    image: litline-browser
+    environment:
+      # The driver of the browser has an event loop in the thread of the test, and Django would refuse its queries.
+      DJANGO_ALLOW_ASYNC_UNSAFE: "true"
+    healthcheck:
+      disable: true
+
   caddy:
     image: caddy:2-alpine
     user: "10001:10001"

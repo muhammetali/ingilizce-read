@@ -4,16 +4,26 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from apps.audio.selectors import required_voices, silent_sentence_count
-from apps.content.models import Story
+from apps.audio.selectors import required_voices
+from apps.content.models import Sentence, Story
 from apps.content.services import change_status, check_open
+from apps.curriculum.selectors import support_languages
+from apps.publishing.packages import PackageError, build_story
 
 from . import queue
-from .models import Job
+from .language.sentences import split_sentences
+from .language.text import normalize_text
+from .language.tokenize import tokenize
+from .models import Job, ValidationReport
+from .steps.assemble import is_assembled
+from .steps.check import open_errors, text_hash
+from .steps.speak import unspoken
+
+type User = AbstractBaseUser | None
 
 
 @transaction.atomic
-def start_production(story: Story, user: AbstractBaseUser | None = None) -> Job:
+def start_production(story: Story, user: User = None) -> Job:
     """Have the worker write, explain and speak the story. A text that is there already will be replaced."""
     check_open(story)
     if not story.brief.strip():
@@ -21,22 +31,90 @@ def start_production(story: Story, user: AbstractBaseUser | None = None) -> Job:
     return queue.enqueue(Job.Kind.PRODUCE_STORY, story, created_by=user)
 
 
-def approval_problems(story: Story) -> list[str]:
-    """Why the story cannot be approved yet, in words for the panel. Empty when it can."""
-    problems = []
-    report = story.validation_reports.first()
-    if report is None:
-        problems.append("Hikâye henüz denetlenmedi.")
-    elif not report.passed:
-        problems.append("Denetim raporunda açık hata var.")
-    if not story.sentences.exists():
-        problems.append("Hikâyenin metni yok.")
-    voices = required_voices(story)
+@transaction.atomic
+def start_rewriting(sentence: Sentence, text: str, user: User = None) -> Job:
+    """Put another text in place of a sentence. The worker cuts, explains and speaks it; the others stay."""
+    story = sentence.story
+    check_open(story)
+    text, code = normalize_text(text), story.language.code
+    if text == sentence.text:
+        raise ValidationError("Cümle değişmedi.")
+    if not tokenize(text, code):
+        raise ValidationError("Cümlede kelime yok.")
+    if len(split_sentences(text, code, story.unit.level.max_sentence_words)) != 1:
+        raise ValidationError("Bu bir cümleden uzun; her cümle kendi yerinde düzeltilir.")
+    payload = {"sentence": sentence.index, "text": text}
+    return queue.enqueue(Job.Kind.REWRITE_SENTENCE, story, payload=payload, created_by=user)
+
+
+@transaction.atomic
+def start_speaking(story: Story, user: User = None) -> Job:
+    """Speak what has no sound yet or was corrected, and put the story together again."""
+    check_open(story)
+    return queue.enqueue(Job.Kind.SYNTHESIZE_STORY, story, created_by=user)
+
+
+@transaction.atomic
+def start_checking(story: Story, user: User = None) -> Job:
+    check_open(story)
+    return queue.enqueue(Job.Kind.CHECK_STORY, story, created_by=user)
+
+
+@transaction.atomic
+def accept_error(report: ValidationReport, number: int, reason: ValidationReport.Acceptance | None) -> None:
+    """Let an error of the newest report pass, or with None not any more. Later reports remember it."""
+    check_open(report.story)
+    if report != report.story.validation_reports.first():
+        raise ValidationError("Bu arada yeni bir denetim yapıldı; sorunlara yeniden bakın.")
+    if not 0 <= number < len(report.issues):
+        raise ValidationError("Raporda böyle bir sorun yok.")
+    report.issues[number]["accepted"] = reason
+    report.passed = not open_errors(report.issues)
+    report.save(update_fields=("issues", "passed", "updated_at"))
+
+
+def sound_problems(story: Story) -> list[str]:
+    """Which sounds are missing, or were made before the last correction."""
+    problems, voices = [], required_voices(story)
     if not voices:
         problems.append("Bu dilin etkin bir sesi yok.")
     for voice in voices:
-        if missing := silent_sentence_count(story, voice):
-            problems.append(f"{missing} cümlenin {voice} sesi eksik.")
+        if waiting := unspoken(story, voice):
+            problems.append(f"{len(waiting)} cümlenin {voice} sesi eksik ya da eski.")
+        elif not is_assembled(story, voice):
+            problems.append(f"Hikâyenin {voice} sesi eksik ya da eski.")
+    return problems
+
+
+def approval_problems(story: Story) -> list[str]:
+    """Why the story cannot be approved yet, in words for the panel. Empty when it can."""
+    if not story.sentences.exists():
+        return ["Hikâyenin metni yok."]
+    problems = []
+    if job := story.jobs.filter(status__in=Job.ACTIVE).first():
+        problems.append(f"Bitmemiş bir iş var: {job}.")
+    report = story.validation_reports.first()
+    if report is None:
+        problems.append("Hikâye henüz denetlenmedi.")
+    elif report.input_hash != text_hash(story):
+        problems.append("Hikâye son denetimden sonra değişti; yeniden denetleyin.")
+    elif not report.passed:
+        problems.append("Denetim raporunda açık hata var.")
+    problems += sound_problems(story)
+    # The last word has the code that will publish it. With the wrong sounds it has nothing new to say.
+    return problems or _package_problems(story)
+
+
+def _package_problems(story: Story) -> list[str]:
+    languages = support_languages(story.language)
+    if not languages:
+        return ["Bu dilin kursu yok."]
+    problems = []
+    for language in languages:
+        try:
+            build_story(story, language, required_voices(story))
+        except PackageError as error:
+            problems.append(str(error))
     return problems
 
 

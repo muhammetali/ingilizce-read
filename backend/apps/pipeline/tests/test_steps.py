@@ -1,9 +1,13 @@
 import pytest
 
 from apps.content.models import Story
+from apps.content.services import replace_sentence
+from apps.content.tests.factories import make_draft
 from apps.curriculum.models import BannedTerm, Lexeme
+from apps.pipeline.models import ValidationReport
 from apps.pipeline.providers.fake import FakeParser
 from apps.pipeline.samples import load_samples
+from apps.pipeline.services import accept_error
 from apps.pipeline.steps.check import check_story
 
 from .factories import make_written_story
@@ -63,3 +67,21 @@ def test_only_active_terms_are_banned(written):
     banned = [issue for issue in check_story(written, FakeParser()).issues if issue["code"] == "banned_terms"]
     assert banned
     assert all("bus" in issue["message"].lower() for issue in banned)
+
+
+def test_what_was_accepted_stays_accepted_until_the_sentence_changes(written):
+    BannedTerm.objects.create(language=written.language, term="bus")
+    report = check_story(written, FakeParser())
+    banned = [number for number, issue in enumerate(report.issues) if issue["code"] == "banned_terms"]
+    assert banned
+    accept_error(report, banned[0], ValidationReport.Acceptance.FALSE_ALARM)
+    again = check_story(written, FakeParser())
+    assert [issue["accepted"] for issue in again.issues] == [issue["accepted"] for issue in report.issues]
+    assert again.issues[banned[0]]["accepted"] == "false_alarm"
+
+    sentence = written.sentences.get(index=again.issues[banned[0]]["sentence_index"])
+    draft = make_draft(sentence.text.replace("bus", "old bus"))
+    replace_sentence(sentence, draft.text, draft.tokens)
+    changed = [issue for issue in check_story(written, FakeParser()).issues if issue["code"] == "banned_terms"]
+    assert changed
+    assert {issue["accepted"] for issue in changed if issue["sentence_index"] == sentence.index} == {None}

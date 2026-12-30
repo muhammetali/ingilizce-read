@@ -17,6 +17,8 @@ from apps.core.admin import ReadOnlyMixin, change_each
 from apps.pipeline.models import Job, ValidationReport
 from apps.pipeline.services import start_production
 
+from .views import urls
+
 
 class StoryTextInline(ReadOnlyMixin, admin.TabularInline):
     model = StoryText
@@ -27,15 +29,27 @@ class StoryTextInline(ReadOnlyMixin, admin.TabularInline):
 class StoryAdmin(admin.ModelAdmin):
     """Lives here and not in `content`, which knows nothing about jobs and reports."""
 
-    list_display = ("__str__", "unit", "order", "status", "word_count", "check_result", "last_job")
+    list_display = ("__str__", "unit", "order", "status", "word_count", "check_result", "last_job", "review_link")
     list_filter = ("status", "unit__level", "unit")
     list_select_related = ("unit",)
     search_fields = ("title", "brief")
     autocomplete_fields = ("target_lexemes",)
     fields = ("unit", "order", "brief", "target_lexemes", "review_notes")
-    written_fields = ("title", "summary", "status", "word_count", "sentence_count", "check_result", "last_job")
+    written_fields = (
+        "title",
+        "summary",
+        "status",
+        "word_count",
+        "sentence_count",
+        "check_result",
+        "last_job",
+        "review_link",
+    )
     readonly_fields = (*written_fields, "public_id")
     actions = ("produce", "archive")
+
+    def get_urls(self):
+        return [*urls(), *super().get_urls()]
 
     def get_fields(self, request, obj=None):
         return (*self.fields, *self.readonly_fields) if obj else self.fields
@@ -56,6 +70,12 @@ class StoryAdmin(admin.ModelAdmin):
                 job_status=Subquery(jobs.values("status")[:1]),
             )
         )
+
+    @admin.display(description="İnceleme")
+    def review_link(self, story):
+        if not story.sentence_count:
+            return None
+        return format_html('<a href="{}">İnceleme sayfasını aç</a>', reverse("admin:review_story", args=[story.pk]))
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)

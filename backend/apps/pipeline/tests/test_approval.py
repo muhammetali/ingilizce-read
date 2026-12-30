@@ -1,23 +1,35 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from apps.audio.tests.factories import make_sentence_audio, make_voice
+from apps.audio.tests.factories import make_voice
+from apps.content.models import Token, TokenGloss
 from apps.content.tests.factories import make_story
-from apps.pipeline.models import ValidationReport
-from apps.pipeline.services import approval_problems, approve_story
+from apps.curriculum.models import Course
+from apps.pipeline.models import Job, ValidationReport
+from apps.pipeline.providers.fake import FakeTts
+from apps.pipeline.samples import load_samples
+from apps.pipeline.services import accept_error, approval_problems, approve_story
+from apps.pipeline.steps.assemble import assemble_story
+from apps.pipeline.steps.check import text_hash
+from apps.pipeline.steps.speak import speak_story
+
+from .factories import make_finished_story
 
 pytestmark = pytest.mark.django_db
+ERROR = {"code": "level", "severity": "error", "message": "Too hard.", "sentence_index": None, "sentence": ""}
 
 
 @pytest.fixture
 def story():
-    """In review, checked, and spoken by the only voice of its language."""
-    story = make_story("The bus stops.", "Deniz gets on.", status="in_review")
-    voice = make_voice(language=story.language)
-    for sentence in story.sentences.all():
-        make_sentence_audio(sentence, voice)
-    ValidationReport.objects.create(story=story, passed=True)
+    """As the worker leaves it, without an error."""
+    story = make_finished_story(load_samples()[0])
+    add_report(story)
     return story
+
+
+def add_report(story, *issues):
+    issues = [ERROR | {"accepted": None} | issue for issue in issues]
+    return ValidationReport.objects.create(story=story, passed=not issues, issues=issues, input_hash=text_hash(story))
 
 
 def refuses(story, reason):
@@ -41,29 +53,81 @@ def test_a_story_that_was_never_checked_cannot(story):
 
 
 def test_the_newest_report_counts(story):
-    ValidationReport.objects.create(story=story, passed=False)
+    add_report(story, {})
     refuses(story, "açık hata")
-    ValidationReport.objects.create(story=story, passed=True)
+    add_report(story)
     approve_story(story)
 
 
-def test_every_active_voice_must_have_spoken_every_sentence(story):
+def test_a_report_from_before_a_correction_does_not_count(story):
+    Token.objects.filter(sentence=story.sentences.first(), index=0).update(lemma="late", pos="NOUN")
+    refuses(story, "son denetimden sonra değişti")
+    add_report(story)
+    approve_story(story)
+
+
+def test_an_error_passes_once_a_person_has_accepted_it(story):
+    report = add_report(story, {}, {"message": "Too long."})
+    accept_error(report, 0, ValidationReport.Acceptance.FALSE_ALARM)
+    refuses(story, "açık hata")
+    accept_error(report, 1, ValidationReport.Acceptance.TOLERATED)
+    assert approval_problems(story) == []
+    accept_error(report, 0, None)
+    refuses(story, "açık hata")
+
+
+def test_only_an_error_of_the_newest_report_can_be_accepted(story):
+    old, new = add_report(story, {}), add_report(story, {})
+    with pytest.raises(ValidationError, match="yeni bir denetim"):
+        accept_error(old, 0, ValidationReport.Acceptance.TOLERATED)
+    with pytest.raises(ValidationError, match="böyle bir sorun yok"):
+        accept_error(new, 1, ValidationReport.Acceptance.TOLERATED)
+
+
+def test_every_active_voice_must_have_spoken_the_story(story):
     second = make_voice(language=story.language)
-    refuses(story, f"2 cümlenin {second} sesi eksik")
-    make_sentence_audio(story.sentences.first(), second)
-    refuses(story, f"1 cümlenin {second} sesi eksik")
+    count = story.sentences.count()
+    refuses(story, f"{count} cümlenin {second} sesi eksik")
+    speak_story(story, second, FakeTts())
+    refuses(story, f"Hikâyenin {second} sesi eksik")
+    assemble_story(story, second)
+    approve_story(story)
+
+
+def test_a_sound_from_before_a_correction_does_not_count(story):
+    """The word is said otherwise now, but the number of sentences and words is the same."""
+    voice = story.narrations.get().voice
+    Token.objects.filter(sentence=story.sentences.first(), index=0).update(spoken_as="lasst")
+    refuses(story, f"1 cümlenin {voice} sesi eksik ya da eski")
+    speak_story(story, voice, FakeTts())
+    refuses(story, f"Hikâyenin {voice} sesi eksik ya da eski")
+    assemble_story(story, voice)
+    approve_story(story)
 
 
 def test_a_language_without_a_voice_has_no_finished_story(story):
-    story.sentences.first().audios.get().voice.__class__.objects.update(is_active=False)
+    voice = story.narrations.get().voice
+    type(voice).objects.update(is_active=False, is_default=False)
     refuses(story, "etkin bir sesi yok")
 
 
+def test_a_story_that_could_not_be_published_cannot(story):
+    TokenGloss.objects.filter(token__sentence=story.sentences.first(), token__index=0).delete()
+    refuses(story, "eksik: 1 kelime anlamı")
+
+
+def test_a_story_that_belongs_to_no_course_cannot(story):
+    Course.objects.all().delete()
+    refuses(story, "kursu yok")
+
+
+def test_a_story_waits_for_its_job(story):
+    Job.objects.create(kind=Job.Kind.SYNTHESIZE_STORY, story=story)
+    refuses(story, "Bitmemiş bir iş var: seslendirme")
+
+
 def test_a_story_without_a_text_cannot():
-    story = make_story(status="in_review")
-    make_voice(language=story.language)
-    ValidationReport.objects.create(story=story, passed=True)
-    refuses(story, "metni yok")
+    refuses(make_story(status="in_review"), "metni yok")
 
 
 def test_a_complete_draft_still_goes_through_review(story):

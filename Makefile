@@ -12,7 +12,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -99,18 +99,24 @@ source-check: env
 	git ls-files -z --cached --others --exclude-standard | $(REPO_RUN) python tools/ssot_check.py
 
 test: database ## Tests of the backend
-	$(WEB_RUN) pytest -q -n 4 -m "not worker"
+	$(WEB_RUN) pytest -q -n 4 -m "not worker and not browser"
 
 worker-test: database ## Tests that need the packages of the worker
 	$(WORKER_RUN) pytest -q -m worker
 
+browser-test: database ## Tests of the review page in a real browser
+	$(COMPOSE) run --rm -T --build --quiet-build browser
+
 tools-test: env ## Tests of the scripts in tools/ and spike/
 	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools spike
+
+panel-test: ## Tests of the script of the review page
+	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo node:26-alpine node --test backend/apps/review/tests/review.test.mjs
 
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test worker-test tools-test caddy-test mobile-check pictures-check ## Run every check and every test
+check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test mobile-check pictures-check ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 

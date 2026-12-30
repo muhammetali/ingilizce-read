@@ -53,21 +53,45 @@ class Joined(NamedTuple):
     """Where every part starts, in milliseconds."""
 
 
-def assemble_story(story: Story, voice: Voice) -> Narration:
-    """Put the story together from its recordings, unless that was done with the same ones."""
+class Sources(NamedTuple):
+    """What the sound of a story is made from."""
+
+    paragraphs: list[int]
+    audios: list[SentenceAudio]
+    recordings: dict[str, WordRecording]
+    """In the order of the clips in the file of the words."""
+    input_hash: str
+
+
+def _sources(story: Story, voice: Voice) -> Sources:
     sentences = list(story.sentences.all())
     audios = list(SentenceAudio.objects.filter(sentence__story=story, voice=voice).order_by("sentence__index"))
     if not sentences or [audio.sentence_id for audio in audios] != [sentence.pk for sentence in sentences]:
         raise AssemblyError(f"{voice} has recorded {len(audios)} of the {len(sentences)} sentences.")
-    forms = {form: index for index, form in enumerate(dict.fromkeys(f for a in audios for f in a.pronunciations))}
-    recordings = {
+    forms = dict.fromkeys(form for audio in audios for form in audio.pronunciations)
+    known = {
         recording.pronunciation: recording
         for recording in WordRecording.objects.filter(voice=voice, pronunciation__in=forms)
     }
-    if missing := forms.keys() - recordings.keys():
+    if missing := forms.keys() - known.keys():
         raise AssemblyError(f"{voice} has not recorded these words: {', '.join(sorted(missing))}.")
     paragraphs = [sentence.paragraph_index for sentence in sentences]
-    input_hash = _hash(paragraphs, audios, [recordings[form] for form in forms])
+    recordings = {form: known[form] for form in forms}
+    return Sources(paragraphs, audios, recordings, _hash(paragraphs, audios, list(recordings.values())))
+
+
+def is_assembled(story: Story, voice: Voice) -> bool:
+    """Whether the sound of the story is made from the recordings that its sentences have now."""
+    try:
+        sources = _sources(story, voice)
+    except AssemblyError:
+        return False
+    return story.narrations.filter(voice=voice, input_hash=sources.input_hash).exists()
+
+
+def assemble_story(story: Story, voice: Voice) -> Narration:
+    """Put the story together from its recordings, unless that was done with the same ones."""
+    paragraphs, audios, recordings, input_hash = _sources(story, voice)
     known = story.narrations.filter(voice=voice).first()
     if known and known.input_hash == input_hash:
         return known
@@ -79,23 +103,27 @@ def assemble_story(story: Story, voice: Voice) -> Narration:
     _check(whole, story_file, _silences(timings, whole), [(entry["start_ms"], entry["end_ms"]) for entry in timings])
 
     words = join(
-        [_part(recordings[form]) for form in forms], [WORD_GAP_MS] * (len(forms) - 1), WORD_GAP_MS, WORD_GAP_MS
+        [_part(recording) for recording in recordings.values()],
+        [WORD_GAP_MS] * (len(recordings) - 1),
+        WORD_GAP_MS,
+        WORD_GAP_MS,
     )
     clips = [
-        [place - CLIP_MARGIN_MS, place + recordings[form].duration_ms + CLIP_MARGIN_MS]
-        for form, place in zip(forms, words.places, strict=True)
+        [place - CLIP_MARGIN_MS, place + recording.duration_ms + CLIP_MARGIN_MS]
+        for recording, place in zip(recordings.values(), words.places, strict=True)
     ]
     words_file = sound.to_m4a(words.samples, words.rate)
     edges = [edge for start, end in clips for edge in ((start, start + SMEAR_MS), (end - SMEAR_MS, end))]
     _check(words, words_file, edges, clips)
 
+    clip_of = {form: index for index, form in enumerate(recordings)}
     narration = known or Narration(story=story, voice=voice)
     narration.input_hash = input_hash
     narration.duration_ms, narration.timings = sound.length_ms(whole.samples, whole.rate), timings
     narration.words = {
         "duration_ms": sound.length_ms(words.samples, words.rate),
         "clips": clips,
-        "sentences": [[forms[form] for form in audio.pronunciations] for audio in audios],
+        "sentences": [[clip_of[form] for form in audio.pronunciations] for audio in audios],
     }
     folder = f"stories/{story.public_id}/{voice.code}"
     narration.file.save(f"{folder}/story.m4a", ContentFile(story_file), save=False)

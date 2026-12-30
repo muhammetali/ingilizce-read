@@ -1,0 +1,151 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "review/review.css" %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script type="module" src="{% static "review/review.js" %}"></script>{% endblock %}
+
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+  <li><a href="{% url "admin:index" %}">Giriş</a></li>
+  <li><a href="{% url "admin:content_story_changelist" %}">Hikâyeler</a></li>
+  <li><a href="{% url "admin:content_story_change" story.pk %}">{{ story }}</a></li>
+  <li aria-current="page">İnceleme</li>
+</ol>
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block content %}
+{# The script draws the parts with data-live again after every change; everything else stays as it is. #}
+<div class="review">
+  <div class="review-story">
+    <header id="heading" data-live>
+      <h1 lang="{{ story.language.code }}">{{ story }}</h1>
+      <p class="translation">{{ text.title|default:"Çevirisi yok" }}
+        {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_edit" story.pk "title" story.pk %}">Düzelt</button>{% endif %}
+      </p>
+      <p class="facts">{{ story.unit.level.code }}, {{ story.unit }}, {{ story.word_count }} kelime, {{ story.sentence_count }} cümle</p>
+    </header>
+
+    <div class="player">
+      <audio controls preload="metadata"></audio>
+      <span id="voices" data-live>
+        {% for narration in narrations %}
+          <label><input type="radio" name="voice" value="{{ narration.voice.code }}"{% if forloop.first %} checked{% endif %}> {{ narration.voice.display_name }}</label>
+        {% empty %}
+          Dinlenecek ses yok.
+        {% endfor %}
+        {{ sounds|json_script:"sounds" }}
+      </span>
+    </div>
+
+    <div id="lines" data-live>
+      {% for paragraph in paragraphs %}
+      <ol class="paragraph">
+        {% for line in paragraph %}
+        <li id="sentence-{{ line.sentence.index }}">
+          <button type="button" class="play" data-play="{{ line.sentence.index }}" aria-label="{{ line.sentence.index|add:1 }}. cümleyi dinle">▶</button>
+          <div>
+            <p class="text" lang="{{ story.language.code }}">{% for word in line.words %}{{ word.before }}<button type="button" class="word" data-word="{{ line.sentence.index }}:{{ word.token.index }}"{% if can_change %} data-edit="{% url "admin:review_edit" story.pk "word" word.token.pk %}"{% endif %}><span>{{ word.token.text }}</span><small{% if not word.gloss %} class="missing"{% endif %} lang="{{ language.code }}">{{ word.gloss.gloss|default:"anlamı yok" }}</small></button>{% endfor %}{{ line.after }}
+              {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_rewrite" story.pk line.sentence.pk %}">Cümleyi değiştir</button>{% endif %}
+            </p>
+            <p class="translation{% if not line.translation %} missing{% endif %}">{{ line.translation.text|default:"Çevirisi yok" }}
+              {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_edit" story.pk "sentence" line.sentence.pk %}">Çeviriyi ve notu düzelt</button>{% endif %}
+            </p>
+            {% if line.note %}<p class="note">{{ line.note.text }}</p>{% endif %}
+            {% for phrase in line.phrases %}
+              <p class="phrase"><b lang="{{ story.language.code }}">{{ phrase.text }}</b> ({{ phrase.chunk.get_kind_display }}): {{ phrase.gloss.gloss|default:"anlamı yok" }}{% if phrase.gloss.note %}, {{ phrase.gloss.note }}{% endif %}
+                {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_edit" story.pk "chunk" phrase.chunk.pk %}">Düzelt</button>{% endif %}
+              </p>
+            {% endfor %}
+            {% for voice in line.unspoken %}<p class="mark">{{ voice.display_name }} bu cümleyi son hâliyle okumadı.</p>{% endfor %}
+            {% for voice in line.listen %}<p class="mark">{{ voice.display_name }} okuyuşundan emin değil; dikkatle dinleyin.</p>{% endfor %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% empty %}
+      <p>Hikâyenin metni henüz yok.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside>
+    <section id="state" data-live{% if is_working %} data-working{% endif %}>
+      <h2>Durum: {{ story.get_status_display }}</h2>
+      {% if job %}
+        <p>Son iş: <a href="{% url "admin:pipeline_job_change" job.pk %}">{{ job.get_kind_display }}</a>, {{ job.get_status_display }}{% if is_working %}. Sayfa iş bitince yenilenir.{% endif %}</p>
+        {% if job.status == "failed" %}<p class="problem">{{ job.error }}</p>{% endif %}
+      {% endif %}
+      {% for problem in sound_problems %}<p class="mark">{{ problem }}</p>{% endfor %}
+      {% if can_change %}
+        <form method="post" action="{% url "admin:review_job" story.pk "speak" %}" data-quiet>{% csrf_token %}<button type="submit"{% if sound_problems %} class="default"{% endif %}>Eksik ve eski sesleri üret</button></form>
+        <form method="post" action="{% url "admin:review_job" story.pk "check" %}" data-quiet>{% csrf_token %}<button type="submit">Yeniden denetle</button></form>
+      {% endif %}
+    </section>
+
+    <section id="report" data-live>
+      <h2>Denetim raporu</h2>
+      {% if report %}
+        <p><a href="{% url "admin:pipeline_validationreport_change" report.pk %}">{{ report.created_at|date:"j F H:i" }}</a>: {% if report.passed %}açık hata yok{% else %}açık hata var{% endif %}</p>
+        <ul>
+          {% for issue in issues %}
+          <li class="{% if issue.is_error and not issue.accepted %}problem{% else %}mark{% endif %}">
+            {% if issue.sentence_index is not None %}<a href="#sentence-{{ issue.sentence_index }}">{{ issue.sentence_index|add:1 }}. cümle</a>: {% endif %}{{ issue.message }}
+            {% if issue.is_error %}
+              {% if issue.accepted %}({{ issue.accepted_as }}){% endif %}
+              {% if can_change %}
+              <form method="post" action="{% url "admin:review_accept" story.pk report.pk issue.number %}" data-quiet>
+                {% csrf_token %}
+                {% if issue.accepted %}
+                  <button type="submit" name="reason" value="">Geri al</button>
+                {% else %}
+                  <button type="submit" name="reason" value="{{ Acceptance.FALSE_ALARM }}">Yanlış alarm</button>
+                  <button type="submit" name="reason" value="{{ Acceptance.TOLERATED }}">Kabul</button>
+                {% endif %}
+              </form>
+              {% endif %}
+            {% else %}(uyarı){% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Hikâye henüz denetlenmedi.</p>
+      {% endif %}
+    </section>
+
+    <section id="questions" data-live>
+      <h2>Sorular</h2>
+      <ol>
+        {% for entry in questions %}
+        <li>
+          <p><span lang="{{ story.language.code }}">{{ entry.question.prompt }}</span><br><span class="translation">{{ entry.text.prompt|default:"Çevirisi yok" }}</span></p>
+          <ul>{% for option in entry.options %}<li{% if option.is_answer %} class="answer"{% endif %}><span lang="{{ story.language.code }}">{{ option.text }}</span> <span class="translation">{{ option.support }}</span>{% if option.is_answer %} (doğru){% endif %}</li>{% endfor %}</ul>
+          <p class="note">{{ entry.text.explanation }}<br>Dayandığı cümle: <span lang="{{ story.language.code }}">{{ entry.evidence }}</span></p>
+          {% if can_change %}<button type="button" class="edit" data-edit="{% url "admin:review_edit" story.pk "question" entry.question.pk %}">Düzelt</button>{% endif %}
+        </li>
+        {% empty %}<li>Soru yok.</li>{% endfor %}
+      </ol>
+    </section>
+
+    <section>
+      <form method="post" action="{% url "admin:review_decide" story.pk %}" class="decision">
+        {% csrf_token %}
+        {% if story.status == Status.IN_REVIEW %}
+          <h2>{{ checklist.done.label }}</h2>
+          {{ checklist.done }}
+          <div id="problems" data-live>{% for problem in problems %}<p class="problem">{{ problem }}</p>{% endfor %}</div>
+          <button type="submit" name="status" value="{{ Status.APPROVED }}" class="default">Onayla</button>
+          <button type="submit" name="status" value="{{ Status.DRAFT }}">Taslağa gönder</button>
+        {% elif story.status == Status.ARCHIVED %}
+          <p>Arşivdeki hikâye değiştirilemez.</p>
+        {% else %}
+          <button type="submit" name="status" value="{{ Status.IN_REVIEW }}" class="default">İncelemeye al</button>
+        {% endif %}
+      </form>
+    </section>
+  </aside>
+</div>
+<p class="review-message problem" role="alert" hidden></p>
+<dialog class="review-box"></dialog>
+{% endblock %}

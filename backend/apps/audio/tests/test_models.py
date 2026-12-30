@@ -4,7 +4,7 @@ import pytest
 from django.db import IntegrityError, transaction
 
 from apps.audio.models import SentenceAudio, WordRecording
-from apps.audio.selectors import required_voices, silent_sentence_count
+from apps.audio.selectors import required_voices
 from apps.content.tests.factories import make_story
 
 from .factories import make_sentence_audio, make_voice
@@ -48,9 +48,6 @@ def test_a_story_needs_every_active_voice_of_its_language():
     make_voice(language=story.language, is_active=False)
     make_voice()
     assert required_voices(story) == [first]
-    assert silent_sentence_count(story, first) == 2
-    make_sentence_audio(story.sentences.first(), first)
-    assert silent_sentence_count(story, first) == 1
 
 
 def test_sounds_are_kept_in_the_working_folder(settings):

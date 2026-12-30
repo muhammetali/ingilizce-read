@@ -1,0 +1,19 @@
+{
+  "sentences": [
+    {"index": 0, "start_ms": 200, "end_ms": 1000, "tokens": [[0, 200, 500], [1, 600, 1000]]},
+    {"index": 1, "start_ms": 1300, "end_ms": 2100, "tokens": [[0, 1300, 1600], [1, 1700, 2100]]},
+    {"index": 2, "start_ms": 2400, "end_ms": 2700, "tokens": [[0, 2400, 2700]]}
+  ],
+  "cases": [
+    {"at_ms": 0, "sentence": null, "token": null, "because": "nothing is read before the first word"},
+    {"at_ms": 199, "sentence": null, "token": null, "because": "nothing is read before the first word"},
+    {"at_ms": 200, "sentence": 0, "token": 0, "because": "a word begins at its start"},
+    {"at_ms": 550, "sentence": 0, "token": 0, "because": "a word keeps the marker until the next one starts"},
+    {"at_ms": 600, "sentence": 0, "token": 1, "because": "a word begins at its start"},
+    {"at_ms": 1150, "sentence": 0, "token": 1, "because": "between sentences the last word stays"},
+    {"at_ms": 1300, "sentence": 1, "token": 0, "because": "a sentence begins with its first word"},
+    {"at_ms": 2399, "sentence": 1, "token": 1, "because": "between sentences the last word stays"},
+    {"at_ms": 2400, "sentence": 2, "token": 0, "because": "a sentence may have one word"},
+    {"at_ms": 60000, "sentence": 2, "token": 0, "because": "after the end the last word of the story stays"}
+  ]
+}

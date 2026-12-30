@@ -3,7 +3,13 @@
 import tempfile
 from pathlib import Path
 
+from config import env
+
 from .base import *  # noqa: F403
+from .base import DATABASES
+
+# An image whose tests run next to the others brings a database of its own.
+DATABASES["default"]["TEST"] = {"NAME": env.optional("TEST_DATABASE", "test_litline")}
 
 LLM_PROVIDER = LLM_MODEL = "fake"
 LLM_EFFORT = ""

@@ -33,7 +33,7 @@ def enqueue(kind: Job.Kind, story: Story | None = None, **values: object) -> Job
     if story:
         # Two people who press the button together: the second one waits here and then finds the job of the first.
         Story.objects.select_for_update().get(pk=story.pk)
-        _check_free(story)
+        check_free(story)
     return Job.objects.create(kind=kind, story=story, **values)
 
 
@@ -111,7 +111,7 @@ def retry(job: Job) -> None:
     if job.status not in {Status.FAILED, Status.CANCELLED}:
         raise ValidationError(f"{job}: yalnızca hata vermiş ya da iptal edilmiş iş yeniden denenir.")
     if job.story:
-        _check_free(job.story)
+        check_free(job.story)
     job.status, job.attempts, job.run_after = Status.QUEUED, 0, timezone.now()
     job.finished_at, job.locked_by, job.locked_at = None, "", None
     job.save()
@@ -126,6 +126,7 @@ def _update_own(job: Job, **values: object) -> None:
         setattr(job, name, value)
 
 
-def _check_free(story: Story) -> None:
+def check_free(story: Story) -> None:
+    """Raises while a job works on the story or waits to."""
     if active := story.jobs.filter(status__in=Job.ACTIVE).first():
         raise ValidationError(f"“{story}” hikâyesinin bitmemiş bir işi var: {active}.")
