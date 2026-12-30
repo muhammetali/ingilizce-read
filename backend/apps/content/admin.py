@@ -34,19 +34,3 @@ class UnitAdmin(admin.ModelAdmin):
     @admin.display(description="hikâye sayısı", ordering="story_count")
     def story_count(self, unit):
         return unit.story_count
-
-
-class StoryTextInline(admin.TabularInline):
-    model = models.StoryText
-    extra = 0
-
-
-@admin.register(models.Story)
-class StoryAdmin(admin.ModelAdmin):
-    list_display = ("title", "unit", "order", "status", "word_count")
-    list_filter = ("status", "unit__level", "unit")
-    list_select_related = ("unit",)
-    search_fields = ("title",)
-    autocomplete_fields = ("target_lexemes",)
-    readonly_fields = ("public_id", "status", "word_count", "sentence_count")
-    inlines = (StoryTextInline,)

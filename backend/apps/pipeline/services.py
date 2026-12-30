@@ -1,11 +1,24 @@
 """What the panel and the worker may ask of the production line."""
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.audio.selectors import required_voices, silent_sentence_count
 from apps.content.models import Story
-from apps.content.services import change_status
+from apps.content.services import change_status, check_open
+
+from . import queue
+from .models import Job
+
+
+@transaction.atomic
+def start_production(story: Story, user: AbstractBaseUser | None = None) -> Job:
+    """Have the worker write, explain and speak the story. A text that is there already will be replaced."""
+    check_open(story)
+    if not story.brief.strip():
+        raise ValidationError(f"“{story}” hikâyesinin konu notu boş; model ne yazacağını bilemez.")
+    return queue.enqueue(Job.Kind.PRODUCE_STORY, story, created_by=user)
 
 
 def approval_problems(story: Story) -> list[str]:

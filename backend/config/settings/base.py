@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.audio",
     "apps.pipeline",
     "apps.publishing",
+    "apps.review",
     "apps.remote_config",
     "apps.api",
 ]

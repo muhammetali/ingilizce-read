@@ -1,11 +1,11 @@
 from django.contrib import admin, messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 
 from apps.audio.models import Voice
-from apps.core.admin import ReadOnlyMixin
+from apps.core.admin import ReadOnlyMixin, change_each
 from apps.core.files import sound_response
 
 from . import models, queue
@@ -66,20 +66,11 @@ class JobAdmin(ReadOnlyMixin, admin.ModelAdmin):
 
     @admin.action(description="Yeniden dene", permissions=("manage",))
     def retry(self, request, jobs):
-        self._for_each(request, jobs, queue.retry, "yeniden sıraya alındı")
+        change_each(request, jobs, queue.retry, "yeniden sıraya alındı")
 
     @admin.action(description="İptal et", permissions=("manage",))
     def cancel(self, request, jobs):
-        self._for_each(request, jobs, queue.cancel, "iptal edildi")
-
-    def _for_each(self, request, jobs, change, done):
-        for job in jobs:
-            try:
-                change(job)
-            except ValidationError as error:
-                self.message_user(request, " ".join(error.messages), messages.ERROR)
-            else:
-                self.message_user(request, f"{job} {done}.", messages.SUCCESS)
+        change_each(request, jobs, queue.cancel, "iptal edildi")
 
     @admin.display(description="süre")
     def duration(self, job):

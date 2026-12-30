@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Şu hikâyelerin metni var. Yeniden üretilirse metin, açıklamalar ve elle yapılan düzeltmeler silinir:</p>
+<ul>{% for story in written %}<li>{{ story }} ({{ story.unit }})</li>{% endfor %}</ul>
+<form method="post">
+  {% csrf_token %}
+  {% for story in stories %}<input type="hidden" name="{{ checkbox }}" value="{{ story.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="produce">
+  <input type="submit" name="confirmed" value="Sil ve baştan üret">
+  <a href="{% url 'admin:content_story_changelist' %}" class="button cancel-link">Vazgeç</a>
+</form>
+{% endblock %}

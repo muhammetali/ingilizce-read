@@ -34,8 +34,8 @@ class Job(TimeStampedModel):
     attempts = models.PositiveSmallIntegerField("deneme", default=0)
     max_attempts = models.PositiveSmallIntegerField("en çok deneme", default=3)
     run_after = models.DateTimeField("en erken başlama", default=timezone.now)
-    locked_by = models.CharField("işçi", max_length=100, blank=True)
-    locked_at = models.DateTimeField("işçinin son sinyali", null=True, blank=True)
+    locked_by = models.CharField("İşçi", max_length=100, blank=True)
+    locked_at = models.DateTimeField("İşçinin son sinyali", null=True, blank=True)
     started_at = models.DateTimeField("başlangıç", null=True, blank=True)
     finished_at = models.DateTimeField("bitiş", null=True, blank=True)
     error = models.TextField("hata", blank=True)
@@ -44,8 +44,8 @@ class Job(TimeStampedModel):
     )
 
     class Meta:
-        verbose_name = "iş"
-        verbose_name_plural = "işler"
+        verbose_name = "İş"
+        verbose_name_plural = "İşler"
         ordering = ("-created_at", "-id")
         indexes = (models.Index(fields=("run_after",), condition=Q(status="queued"), name="job_queue"),)
         constraints = (
@@ -64,7 +64,7 @@ class StepRun(TimeStampedModel):
         SUCCEEDED = "succeeded", "bitti"
         FAILED = "failed", "hata verdi"
 
-    job = models.ForeignKey(Job, models.CASCADE, related_name="steps", verbose_name="iş")
+    job = models.ForeignKey(Job, models.CASCADE, related_name="steps", verbose_name="İş")
     step = models.CharField("adım", max_length=40)
     status = models.CharField("durum", max_length=10, choices=Status, default=Status.RUNNING)
     input_hash = models.CharField("girdi özeti", max_length=64, blank=True)
@@ -90,7 +90,7 @@ class LlmCall(TimeStampedModel):
         REPAIR = "repair", "onarım"
         ANNOTATION = "annotation", "açıklama"
 
-    job = models.ForeignKey(Job, models.PROTECT, related_name="llm_calls", verbose_name="iş")
+    job = models.ForeignKey(Job, models.PROTECT, related_name="llm_calls", verbose_name="İş")
     purpose = models.CharField("amaç", max_length=10, choices=Purpose)
     provider = models.CharField("sağlayıcı", max_length=20)
     model = models.CharField("model", max_length=60)
@@ -99,7 +99,7 @@ class LlmCall(TimeStampedModel):
     cache_read_tokens = models.PositiveIntegerField("önbellekten okunan belirteç", default=0)
     stop_reason = models.CharField("bitiş nedeni", max_length=40, blank=True)
     duration_ms = models.PositiveIntegerField("süre (ms)", default=0)
-    request = models.JSONField("istek")
+    request = models.JSONField("İstek")
     response = models.JSONField("yanıt", null=True, blank=True)
 
     class Meta:

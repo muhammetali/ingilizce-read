@@ -128,4 +128,4 @@ def _update_own(job: Job, **values: object) -> None:
 
 def _check_free(story: Story) -> None:
     if active := story.jobs.filter(status__in=Job.ACTIVE).first():
-        raise ValidationError(f"“{story.title}” hikâyesinin bitmemiş bir işi var: {active}.")
+        raise ValidationError(f"“{story}” hikâyesinin bitmemiş bir işi var: {active}.")

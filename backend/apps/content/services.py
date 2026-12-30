@@ -44,7 +44,7 @@ def change_status(story: Story, target: Story.Status) -> None:
 @transaction.atomic
 def replace_sentences(story: Story, drafts: Sequence[SentenceDraft]) -> None:
     """Write the whole text of a story in place of the old one, and count its words."""
-    _check_open(story)
+    check_open(story)
     paragraph = 0
     for index, draft in enumerate(drafts):
         if draft.paragraph_index not in ({0} if index == 0 else {paragraph, paragraph + 1}):
@@ -69,7 +69,7 @@ def replace_sentences(story: Story, drafts: Sequence[SentenceDraft]) -> None:
 @transaction.atomic
 def replace_chunks(sentence: Sentence, chunks: Sequence[Chunk]) -> None:
     """Write the chunks of a sentence, unsaved and in reading order, in place of the old ones."""
-    _check_open(sentence.story)
+    check_open(sentence.story)
     word_count, free_from = sentence.tokens.count(), 0
     for index, chunk in enumerate(chunks):
         if not free_from <= chunk.start_token <= chunk.end_token < word_count:
@@ -88,9 +88,10 @@ def _locked(story: Story) -> Story:
     return Story.objects.select_for_update().get(pk=story.pk)
 
 
-def _check_open(story: Story) -> None:
+def check_open(story: Story) -> None:
+    """Raises when the text of the story may not change."""
     if _locked(story).status not in OPEN_FOR_CHANGES:
-        raise ValidationError(f"“{story.title}” hikâyesinin metni değiştirilemez; önce incelemeye geri alın.")
+        raise ValidationError(f"“{story}” hikâyesinin metni değiştirilemez; önce incelemeye geri alın.")
 
 
 def _check_text(text: str) -> None:

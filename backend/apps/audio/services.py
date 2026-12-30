@@ -31,10 +31,10 @@ def seed_voices(file: Path = SEED_FILE) -> int:
 
 
 def delete_unused_files(story: Story) -> None:
-    """Delete the sounds of earlier texts and voices of the story, which no record names any more."""
+    """Delete the sounds of the story that no record names any more: all of them once the story is deleted."""
     storage, folder = work_storage(), f"stories/{story.public_id}"
-    used = set(SentenceAudio.objects.filter(sentence__story=story).values_list("file", flat=True))
-    for names in Narration.objects.filter(story=story).values_list("file", "words_file"):
+    used = set(SentenceAudio.objects.filter(sentence__story__public_id=story.public_id).values_list("file", flat=True))
+    for names in Narration.objects.filter(story__public_id=story.public_id).values_list("file", "words_file"):
         used.update(names)
     if not storage.exists(folder):
         return
@@ -42,3 +42,7 @@ def delete_unused_files(story: Story) -> None:
         for name in storage.listdir(f"{folder}/{voice}")[1]:
             if (path := f"{folder}/{voice}/{name}") not in used:
                 storage.delete(path)
+    if not used:
+        for voice in storage.listdir(folder)[0]:
+            storage.delete(f"{folder}/{voice}")
+        storage.delete(folder)

@@ -1,0 +1,111 @@
+"""The stories in the panel: from the note on a story to its approval."""
+
+from functools import partial
+
+from django.contrib import admin
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.db import transaction
+from django.db.models import Max, OuterRef, Subquery
+from django.template.response import TemplateResponse
+from django.urls import reverse
+from django.utils.html import format_html
+
+from apps.audio.services import delete_unused_files
+from apps.content.models import Story, StoryText
+from apps.content.services import change_status
+from apps.core.admin import ReadOnlyMixin, change_each
+from apps.pipeline.models import Job, ValidationReport
+from apps.pipeline.services import start_production
+
+
+class StoryTextInline(ReadOnlyMixin, admin.TabularInline):
+    model = StoryText
+    fields = ("language", "title")
+
+
+@admin.register(Story)
+class StoryAdmin(admin.ModelAdmin):
+    """Lives here and not in `content`, which knows nothing about jobs and reports."""
+
+    list_display = ("__str__", "unit", "order", "status", "word_count", "check_result", "last_job")
+    list_filter = ("status", "unit__level", "unit")
+    list_select_related = ("unit",)
+    search_fields = ("title", "brief")
+    autocomplete_fields = ("target_lexemes",)
+    fields = ("unit", "order", "brief", "target_lexemes", "review_notes")
+    written_fields = ("title", "summary", "status", "word_count", "sentence_count", "check_result", "last_job")
+    readonly_fields = (*written_fields, "public_id")
+    actions = ("produce", "archive")
+
+    def get_fields(self, request, obj=None):
+        return (*self.fields, *self.readonly_fields) if obj else self.fields
+
+    def get_inlines(self, request, obj):
+        return (StoryTextInline,) if obj else ()
+
+    def get_queryset(self, request):
+        reports = ValidationReport.objects.filter(story=OuterRef("pk"))
+        jobs = Job.objects.filter(story=OuterRef("pk"))
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                passed=Subquery(reports.values("passed")[:1]),
+                job_id=Subquery(jobs.values("pk")[:1]),
+                job_kind=Subquery(jobs.values("kind")[:1]),
+                job_status=Subquery(jobs.values("status")[:1]),
+            )
+        )
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if order := form.base_fields.get("order"):
+            order.required = False
+            order.help_text = "Ünite içinde. Boş bırakılırsa sona eklenir."
+        return form
+
+    def save_model(self, request, obj, form, change):
+        if obj.order is None:
+            obj.order = 1 + (obj.unit.stories.exclude(pk=obj.pk).aggregate(last=Max("order"))["last"] or 0)
+        super().save_model(request, obj, form, change)
+
+    def delete_model(self, request, obj):
+        self.delete_queryset(request, Story.objects.filter(pk=obj.pk))
+
+    def delete_queryset(self, request, queryset):
+        stories = list(queryset)
+        super().delete_queryset(request, queryset)
+        for story in stories:
+            transaction.on_commit(partial(delete_unused_files, story))
+
+    @admin.display(description="denetim", boolean=True)
+    def check_result(self, story):
+        return story.passed
+
+    @admin.display(description="son iş")
+    def last_job(self, story):
+        if story.job_id is None:
+            return None
+        address = reverse("admin:pipeline_job_change", args=[story.job_id])
+        kind, status = Job.Kind(story.job_kind).label, Job.Status(story.job_status).label
+        return format_html('<a href="{}">{}: {}</a>', address, kind, status)
+
+    @admin.action(description="Üret", permissions=("change",))
+    def produce(self, request, stories):
+        written = [story for story in stories if story.sentence_count]
+        if written and "confirmed" not in request.POST:
+            context = {
+                **self.admin_site.each_context(request),
+                "title": "Baştan üretilsin mi?",
+                "opts": self.opts,
+                "stories": stories,
+                "written": written,
+                "checkbox": ACTION_CHECKBOX_NAME,
+            }
+            return TemplateResponse(request, "review/confirm_production.html", context)
+        change_each(request, stories, lambda story: start_production(story, request.user), "üretim sırasında")
+        return None
+
+    @admin.action(description="Arşivle", permissions=("change",))
+    def archive(self, request, stories):
+        change_each(request, stories, lambda story: change_status(story, Story.Status.ARCHIVED), "arşivlendi")

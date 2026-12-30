@@ -207,10 +207,10 @@ def test_the_panel_cancels_and_retries_and_says_what_was_not_possible(admin_clie
     finished, waiting = running(), queue.enqueue(KIND)
     queue.succeed(finished)
     page = act(admin_client, "cancel", waiting, finished)
-    assert f"#{waiting.pk} iptal edildi." in page
+    assert f"#{waiting.pk}” iptal edildi." in page
     assert f"#{finished.pk}: yalnızca sıradaki ya da çalışan iş iptal edilir." in page
     assert (stored(waiting).status, stored(finished).status) == (Status.CANCELLED, Status.SUCCEEDED)
-    assert f"#{waiting.pk} yeniden sıraya alındı." in act(admin_client, "retry", waiting)
+    assert f"#{waiting.pk}” yeniden sıraya alındı." in act(admin_client, "retry", waiting)
     assert stored(waiting).status == Status.QUEUED
 
 

@@ -18,7 +18,7 @@ class Story(PublicModel):
 
     unit = models.ForeignKey(Unit, models.PROTECT, related_name="stories", verbose_name="ünite")
     order = models.PositiveSmallIntegerField("sıra", validators=[MinValueValidator(1)], help_text="Ünite içinde.")
-    title = models.CharField("başlık", max_length=80, help_text="Öğrenilen dilde.")
+    title = models.CharField("başlık", max_length=80, blank=True, help_text="Öğrenilen dilde; üretimle gelir.")
     brief = models.TextField("konu notu", blank=True, help_text="Hikâyede ne olacağı. Hikâye yazımına girdi olur.")
     summary = models.TextField(
         "özet",
@@ -35,7 +35,7 @@ class Story(PublicModel):
     status = models.CharField("durum", max_length=10, choices=Status, default=Status.DRAFT, editable=False)
     word_count = models.PositiveIntegerField("kelime sayısı", default=0, editable=False)
     sentence_count = models.PositiveIntegerField("cümle sayısı", default=0, editable=False)
-    review_notes = models.TextField("inceleme notları", blank=True)
+    review_notes = models.TextField("İnceleme notları", blank=True)
 
     class Meta:
         verbose_name = "hikâye"
@@ -44,7 +44,7 @@ class Story(PublicModel):
         constraints = (models.UniqueConstraint(fields=("unit", "order"), name="story_order"),)
 
     def __str__(self):
-        return self.title
+        return self.title or f"{self.unit} {self.order}"
 
     @property
     def language(self) -> Language:
@@ -135,7 +135,7 @@ class Chunk(TimeStampedModel):
 
     sentence = models.ForeignKey(Sentence, models.CASCADE, related_name="chunks", verbose_name="cümle")
     index = models.PositiveSmallIntegerField("sıra", help_text="Cümle içinde, 0'dan.")
-    start_token = models.PositiveSmallIntegerField("ilk kelime")
+    start_token = models.PositiveSmallIntegerField("İlk kelime")
     end_token = models.PositiveSmallIntegerField("son kelime", help_text="Bu kelime dahildir.")
     kind = models.CharField("tür", max_length=12, choices=Kind)
 

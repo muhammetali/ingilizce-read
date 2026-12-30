@@ -1,6 +1,7 @@
 """Every page of the admin panel opens, also for models that are added later."""
 
 import pytest
+from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -60,13 +61,13 @@ def test_the_panel_needs_a_login(client):
 
 
 @pytest.mark.django_db
-def test_the_status_of_a_story_cannot_be_typed_in(admin_client, records):
+def test_what_production_writes_cannot_be_typed_in(admin_client, records):
     page = reverse("admin:content_story_change", args=[records.pk])
-    form = {"unit": records.unit_id, "order": 1, "title": "New title", "status": "published"}
+    form = {"unit": records.unit_id, "order": 1, "brief": "New note", "title": "New", "status": "published"}
     form |= {"texts-TOTAL_FORMS": 0, "texts-INITIAL_FORMS": 0}
     assert admin_client.post(page, form).status_code == 302
     story = Story.objects.get(pk=records.pk)
-    assert (story.title, story.status) == ("New title", "draft")
+    assert (story.brief, story.title, story.status) == ("New note", records.title, "draft")
 
 
 @pytest.mark.django_db
@@ -84,3 +85,11 @@ def test_the_unit_list_counts_its_stories(admin_client, records):
     make_story(unit=records.unit, order=2)
     page = admin_client.get(reverse("admin:curriculum_unit_changelist"))
     assert page.context["cl"].queryset.get(pk=records.unit_id).story_count == 2
+
+
+def test_a_name_in_the_panel_never_starts_with_the_wrong_capital():
+    """Django makes "I" of "i". In Turkish it is "İ", so a name that starts with it is written with its capital."""
+    ours = [model for model in apps.get_models() if model.__module__.startswith("apps.")]
+    names = {str(name) for model in ours for name in (model._meta.verbose_name, model._meta.verbose_name_plural)}
+    names |= {str(field.verbose_name) for model in ours for field in model._meta.fields + model._meta.many_to_many}
+    assert [name for name in sorted(names) if name.startswith("i")] == []
