@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,20 +17,32 @@ Future<void> showReadingSettings(BuildContext context, {required String level, W
       builder: (_) => _ReadingSettings(level: level, voiceNote: voiceNote),
     );
 
-class _ReadingSettings extends ConsumerWidget {
+class _ReadingSettings extends ConsumerStatefulWidget {
   const _ReadingSettings({required this.level, this.voiceNote});
 
   final String level;
   final Widget? voiceNote;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ReadingSettings> createState() => _ReadingSettingsState();
+}
+
+class _ReadingSettingsState extends ConsumerState<_ReadingSettings> {
+  /// Whether the last choice could not be kept.
+  bool _isLost = false;
+
+  Future<void> _choose<T extends Object>(Choice<T> choice, T value) async {
+    final isKept = await attempt(ref.read(preferencesStoreProvider).choose(choice, value));
+    if (mounted) setState(() => _isLost = !isKept);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final _ReadingSettings(:level, :voiceNote) = widget;
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final preferences = ref.watch(preferencesProvider);
     final voices = ref.watch(voicesProvider).value ?? const [];
-    void choose<T extends Object>(Choice<T> choice, T value) =>
-        unawaited(attempt(ref.read(preferencesStoreProvider).choose(choice, value)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,9 +50,15 @@ class _ReadingSettings extends ConsumerWidget {
           header: true,
           child: Text(texts.reading_settings, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
+        // A toast would lie behind the sheet.
+        if (_isLost)
+          Semantics(
+            liveRegion: true,
+            child: Text(texts.save_failed, style: AppText.caption.copyWith(color: colors.wrong)),
+          ),
         _Setting(
           name: texts.reading_size,
-          child: _SizeSlider(step: preferences.readingStep, onChanged: (step) => choose(Choice.readingStep, step)),
+          child: _SizeSlider(step: preferences.readingStep, onChanged: (step) => _choose(Choice.readingStep, step)),
         ),
         if (voices.isNotEmpty) ...[
           _Setting(
@@ -50,7 +66,7 @@ class _ReadingSettings extends ConsumerWidget {
             child: SegmentedChoice(
               options: [for (final voice in voices) (voice.code, _nameOf(texts, voice, voices))],
               value: _voiceOf(preferences, voices).code,
-              onChanged: (code) => choose(Choice.voice, code),
+              onChanged: (code) => _choose(Choice.voice, code),
             ),
           ),
           ?voiceNote,
@@ -64,7 +80,7 @@ class _ReadingSettings extends ConsumerWidget {
               (ReadingSpeed.normal, texts.reading_speed_normal),
             ],
             value: preferences.speedFor(level),
-            onChanged: (speed) => choose(Choice.speed, speed),
+            onChanged: (speed) => _choose(Choice.speed, speed),
           ),
         ),
         _Setting(
@@ -77,7 +93,7 @@ class _ReadingSettings extends ConsumerWidget {
               (PauseMode.tap, texts.reading_pause_tap),
             ],
             value: preferences.pause,
-            onChanged: (pause) => choose(Choice.pause, pause),
+            onChanged: (pause) => _choose(Choice.pause, pause),
           ),
         ),
         _Setting(
@@ -89,7 +105,7 @@ class _ReadingSettings extends ConsumerWidget {
               (PaperTheme.night, texts.reading_theme_night),
             ],
             value: preferences.theme ?? (colors.brightness == Brightness.dark ? PaperTheme.night : PaperTheme.white),
-            onChanged: (theme) => choose(Choice.theme, theme),
+            onChanged: (theme) => _choose(Choice.theme, theme),
           ),
         ),
         _Setting(
@@ -103,7 +119,7 @@ class _ReadingSettings extends ConsumerWidget {
               MarkerColor.orange => texts.reading_marker_orange,
               MarkerColor.blue => texts.reading_marker_blue,
             },
-            onChanged: (marker) => choose(Choice.marker, marker),
+            onChanged: (marker) => _choose(Choice.marker, marker),
           ),
         ),
       ],

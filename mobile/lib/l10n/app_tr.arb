@@ -23,7 +23,7 @@
   "onboarding_goal_action": "Okumaya başla",
   "@onboarding_goal_action": {"description": "Button of the third step"},
   "save_failed": "Kaydedilemedi. Yeniden dene.",
-  "@save_failed": {"description": "Shortly shown when the phone could not write down what the reader chose"},
+  "@save_failed": {"description": "Shown when the phone could not write down what the reader chose"},
   "library_title": "Kütüphane",
   "@library_title": {"description": "Tab and title of the list of stories"},
   "level_title": "Seviye",

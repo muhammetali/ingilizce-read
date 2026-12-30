@@ -78,7 +78,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         readingStep: preferences.readingStep,
         marker: preferences.marker,
         translationMode: reading.translation ?? preferences.translationFor(level),
-        onTranslationModeChanged: _notifier.showTranslation,
+        onTranslationModeChanged: _showTranslation,
         onClose: widget.onClose,
         onSettings: () => _settings = showReadingSettings(
           context,
@@ -91,6 +91,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         hint: reading.isFirst ? texts.reader_hint : null,
       ),
     );
+  }
+
+  Future<void> _showTranslation(TranslationMode mode) async {
+    final isKept = await _notifier.showTranslation(mode);
+    if (!isKept && mounted) showAppToast(context, AppLocalizations.of(context).save_failed);
   }
 
   Future<void> _fetchAnew() async {

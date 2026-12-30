@@ -17,6 +17,7 @@ import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/settings/presentation/downloads_sheet.dart';
 import 'package:litline/features/settings/presentation/settings_screen.dart';
@@ -36,9 +37,9 @@ void main() {
     files = MemoryFiles();
   });
 
-  Future<ProviderContainer> openSettings(WidgetTester tester, {int stories = 0}) async {
+  Future<ProviderContainer> openSettings(WidgetTester tester, {int stories = 0, Disk? disk}) async {
     content.publish(content.stories(2));
-    final container = await openApp(tester, content, files: files);
+    final container = await openApp(tester, content, files: files, disk: disk);
     for (var number = 1; number <= stories; number++) {
       final brought = container.read(storyOpenerProvider).bring('story-$number');
       await tester.pumpAndSettle();
@@ -109,6 +110,23 @@ void main() {
       await tester.tap(find.text('Okuma ayarları'));
       await tester.pumpAndSettle();
       expect(find.text('Yazı boyutu'), findsOneWidget);
+    });
+
+    testWidgets('of reading say when they cannot be kept', (tester) async {
+      final disk = Disk();
+      final container = await openSettings(tester, disk: disk);
+      await tester.tap(find.text('Okuma ayarları'));
+      await tester.pumpAndSettle();
+      disk.full = true;
+      await tester.tap(find.text('Gece'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
+      expect(container.read(preferencesProvider).theme, isNull);
+      disk.full = false;
+      await tester.tap(find.text('Gece'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kaydedilemedi. Yeniden dene.'), findsNothing);
+      expect(container.read(preferencesProvider).theme, PaperTheme.night);
     });
   });
 

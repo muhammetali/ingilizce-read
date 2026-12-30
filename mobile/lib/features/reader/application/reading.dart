@@ -183,14 +183,14 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
 
   void revealTranslation(int sentence) => _write(TranslationRevealed(_storyId, sentence: sentence));
 
-  /// In the second round the choice holds only until its end.
-  void showTranslation(TranslationMode mode) {
+  /// In the second round the choice holds only until its end. Gives back whether it could be kept.
+  Future<bool> showTranslation(TranslationMode mode) async {
     final reading = state.requireValue;
     if (reading.translation == null) {
-      unawaited(attempt(ref.read(preferencesStoreProvider).choose(Choice.translation, mode)));
-    } else {
-      state = AsyncData(reading._having(translation: mode));
+      return attempt(ref.read(preferencesStoreProvider).choose(Choice.translation, mode));
     }
+    state = AsyncData(reading._having(translation: mode));
+    return true;
   }
 
   /// Begins the story once more, without its translations.

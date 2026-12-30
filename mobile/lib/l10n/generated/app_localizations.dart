@@ -154,7 +154,7 @@ abstract class AppLocalizations {
   /// **'Okumaya başla'**
   String get onboarding_goal_action;
 
-  /// Shortly shown when the phone could not write down what the reader chose
+  /// Shown when the phone could not write down what the reader chose
   ///
   /// In tr, this message translates to:
   /// **'Kaydedilemedi. Yeniden dene.'**

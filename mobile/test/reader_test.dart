@@ -169,6 +169,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WordBubble), findsOneWidget);
       await tester.tap(find.text('Çeviri açık'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
       await hearAll(tester);
       await tester.pumpAndSettle();
       expect(find.text('Bitti.'), findsOneWidget);
