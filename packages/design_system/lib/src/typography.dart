@@ -70,4 +70,5 @@ abstract final class AppText {
   static TextStyle get levelCode => english(13, 18 / 13, weight: 500);
   static TextStyle get readerTitle => english(27, 33 / 27, weight: 600);
   static TextStyle get numeral => english(34, 38 / 34, weight: 500);
+  static TextStyle get numeralSmall => english(24, 30 / 24, weight: 500);
 }

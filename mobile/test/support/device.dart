@@ -43,3 +43,19 @@ Offset wordAt(WidgetTester tester, int sentence, int token, {bool last = false})
   final box = paragraph.getBoxesForSelection(TextSelection(baseOffset: word.start, extentOffset: word.end)).first;
   return paragraph.localToGlobal(box.toRect().center);
 }
+
+/// Lets the sound reach [milliseconds].
+Future<void> hear(WidgetTester tester, FakeDevice device, int milliseconds) async {
+  device.engine.at = Duration(milliseconds: milliseconds);
+  await tester.pump();
+  await tester.pump();
+}
+
+/// Hears a whole story of two sentences, without its pauses.
+Future<void> hearAll(WidgetTester tester, FakeDevice device) async {
+  await tester.tap(find.byTooltip('Oynat'));
+  await tester.pump();
+  await hear(tester, device, 2100);
+  await tester.pump(const Duration(seconds: 1));
+  await hear(tester, device, 5200);
+}

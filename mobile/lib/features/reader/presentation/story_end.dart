@@ -1,4 +1,6 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/progress/goal_days.dart';
 import 'package:litline/core/progress/story_round.dart';
 import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
@@ -20,7 +22,7 @@ Future<AfterStory?> showStoryEnd(
   footer: (_) => _Ways(offersReread: offersReread),
 );
 
-class _StoryEnd extends StatelessWidget {
+class _StoryEnd extends ConsumerStatefulWidget {
   const _StoryEnd({required this.title, required this.marker, required this.round});
 
   final String title;
@@ -28,7 +30,22 @@ class _StoryEnd extends StatelessWidget {
   final StoryRound round;
 
   @override
+  ConsumerState<_StoryEnd> createState() => _StoryEndState();
+}
+
+class _StoryEndState extends ConsumerState<_StoryEnd> {
+  /// Whether this story has completed the goal of the day. A toast would lie under the sheet.
+  bool _isGoalReached = false;
+
+  @override
   Widget build(BuildContext context) {
+    if (ref.watch(goalNewsProvider)) {
+      _isGoalReached = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(goalNewsProvider.notifier).take();
+      });
+    }
+    final _StoryEnd(:title, :marker, :round) = widget;
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     // Each word once, however often it was touched; another meaning makes it another word.
@@ -53,6 +70,13 @@ class _StoryEnd extends StatelessWidget {
           texts.story_end_summary(round.time.inMinutes, words.length),
           style: AppText.body.copyWith(color: colors.pencil),
         ),
+        if (_isGoalReached) ...[
+          const SizedBox(height: Space.s1),
+          Semantics(
+            liveRegion: true,
+            child: Text(texts.daily_goal_done, style: AppText.body.copyWith(color: colors.ink)),
+          ),
+        ],
         if (words.isNotEmpty) ...[
           const SizedBox(height: Space.s7),
           WordList(title: texts.story_end_words, words: [...words]),

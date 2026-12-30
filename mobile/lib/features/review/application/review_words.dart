@@ -58,16 +58,13 @@ class Review {
 
 final reviewProvider = Provider<AsyncValue<Review>>((ref) {
   final limit = ref.watch(remoteConfigProvider.select((config) => config.reviewDailyLimit));
-  return switch ((ref.watch(reviewWordsProvider), ref.watch(todayProvider))) {
-    (AsyncError(:final error, :final stackTrace), _) ||
-    (_, AsyncError(:final error, :final stackTrace)) => AsyncError(error, stackTrace),
-    (AsyncData(value: final words), AsyncData(value: final today)) => AsyncData(
-      Review(
-        words: words,
-        today: wordsToAsk(words, today.localDay, atMost: limit - today.reviewsDone),
-        tomorrow: wordsToAsk(words, today.localDay.plus(1), atMost: limit).length,
-      ),
+  return fromBoth(
+    ref.watch(reviewWordsProvider),
+    ref.watch(todayProvider),
+    (words, today) => Review(
+      words: words,
+      today: wordsToAsk(words, today.localDay, atMost: limit - today.reviewsDone),
+      tomorrow: wordsToAsk(words, today.localDay.plus(1), atMost: limit).length,
     ),
-    _ => const AsyncLoading(),
-  };
+  );
 });

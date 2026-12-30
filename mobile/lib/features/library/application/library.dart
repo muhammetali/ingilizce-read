@@ -82,14 +82,11 @@ final _courseProvider = queryProvider<List<_Row>?>((ref) {
 /// Null while this phone has no catalog.
 final libraryProvider = Provider<AsyncValue<Library?>>((ref) {
   final level = ref.watch(readerProfileProvider.select((profile) => profile.level));
-  return switch ((ref.watch(_courseProvider), ref.watch(storiesOnPhoneProvider))) {
-    (AsyncError(:final error, :final stackTrace), _) ||
-    (_, AsyncError(:final error, :final stackTrace)) => AsyncError(error, stackTrace),
-    (AsyncData(value: final rows), AsyncData(value: final onPhone)) => AsyncData(
-      rows == null ? null : _libraryOf(rows, onPhone, level ?? rows.firstOrNull?.unit.levelCode),
-    ),
-    _ => const AsyncLoading(),
-  };
+  return fromBoth(
+    ref.watch(_courseProvider),
+    ref.watch(storiesOnPhoneProvider),
+    (rows, onPhone) => rows == null ? null : _libraryOf(rows, onPhone, level ?? rows.firstOrNull?.unit.levelCode),
+  );
 });
 
 Library _libraryOf(List<_Row> rows, Map<String, StoredStory> onPhone, String? level) {

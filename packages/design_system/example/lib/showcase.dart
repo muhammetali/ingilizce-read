@@ -122,6 +122,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         child: Text('Deniz, sürücüye merkeze gitmek istediğini söyler.'),
       ),
     ]),
+    const _Part('Figure', [Figure('4', unit: 'gün'), Figure.small('6 / 10', unit: 'dakika')]),
     const _Part('StepLine', [StepLine(step: 2, steps: 3, semanticLabel: '3 adımdan 2.')]),
     const _Part('UnitHeader ve StoryRow', [_Stories()], wide: true),
     _Part('ChoiceOption', [

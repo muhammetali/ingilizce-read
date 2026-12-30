@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:go_router/go_router.dart';
+import 'package:litline/core/widgets/goal_notice.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,7 +14,7 @@ class Tabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     return Scaffold(
-      body: shell,
+      body: GoalNotice(child: shell),
       bottomNavigationBar: BottomBar(
         child: NavigationBar(
           selectedIndex: shell.currentIndex,

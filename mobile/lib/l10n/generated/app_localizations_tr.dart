@@ -606,4 +606,52 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get progress_title => 'İlerleme';
+
+  @override
+  String get progress_today => 'Bugün';
+
+  @override
+  String progress_minutes(int goal) {
+    String _temp0 = intl.Intl.pluralLogic(goal, locale: localeName, other: 'dakika');
+    return '$_temp0';
+  }
+
+  @override
+  String get progress_streak => 'Seri';
+
+  @override
+  String progress_days(int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: 'gün');
+    return '$_temp0';
+  }
+
+  @override
+  String progress_week(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Son yedi günün $days gününde hedef tamam',
+      zero: 'Son yedi günde tamamlanan hedef yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String progress_stories(int read, int all) {
+    return '$read / $all hikâye';
+  }
+
+  @override
+  String progress_words(int words, int learned) {
+    String _temp0 = intl.Intl.pluralLogic(
+      learned,
+      locale: localeName,
+      other: '$words kelimeye baktın, $learned tanesini öğrendin.',
+      zero: '$words kelimeye baktın.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get progress_failed_title => 'İlerlemen açılamadı';
 }

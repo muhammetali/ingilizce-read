@@ -341,5 +341,21 @@
   "update_body": "Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.",
   "@update_body": {"description": "This version of the app does not work any more"},
   "progress_title": "İlerleme",
-  "@progress_title": {"description": "Tab and title of the reader's progress"}
+  "@progress_title": {"description": "Tab and title of the reader's progress"},
+  "progress_today": "Bugün",
+  "@progress_today": {"description": "Title above the minutes of today"},
+  "progress_minutes": "{goal, plural, other{dakika}}",
+  "@progress_minutes": {"description": "Stands after how much of the daily goal is reached, such as 6 / 10", "placeholders": {"goal": {"type": "int"}}},
+  "progress_streak": "Seri",
+  "@progress_streak": {"description": "Title above the number of days in a row on which the goal was reached"},
+  "progress_days": "{days, plural, other{gün}}",
+  "@progress_days": {"description": "Stands after a number of days in a row", "placeholders": {"days": {"type": "int"}}},
+  "progress_week": "{days, plural, =0{Son yedi günde tamamlanan hedef yok} other{Son yedi günün {days} gününde hedef tamam}}",
+  "@progress_week": {"description": "Said to a screen reader for the marks of the last seven days", "placeholders": {"days": {"type": "int"}}},
+  "progress_stories": "{read} / {all} hikâye",
+  "@progress_stories": {"description": "How many stories of the level are read", "placeholders": {"read": {"type": "int"}, "all": {"type": "int"}}},
+  "progress_words": "{learned, plural, =0{{words} kelimeye baktın.} other{{words} kelimeye baktın, {learned} tanesini öğrendin.}}",
+  "@progress_words": {"description": "How many words were looked up, and how many of them are learned by now", "placeholders": {"words": {"type": "int"}, "learned": {"type": "int"}}},
+  "progress_failed_title": "İlerlemen açılamadı",
+  "@progress_failed_title": {"description": "The progress on this phone cannot be read"}
 }

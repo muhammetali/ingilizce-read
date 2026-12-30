@@ -428,6 +428,24 @@ void main() {
     expect(find.bySemanticsLabel('3 adımdan 2.'), findsOneWidget);
   });
 
+  testWidgets('Figure is one text, and only its number has the typeface of the stories', (tester) async {
+    for (final (figure, size) in [
+      (const Figure('4', unit: 'gün'), AppText.numeral.fontSize),
+      (const Figure.small('4', unit: 'gün'), AppText.numeralSmall.fontSize),
+    ]) {
+      await tester.pumpWidget(page(figure));
+      final text = tester.widget<RichText>(find.text('4 gün', findRichText: true)).text;
+      final styles = <String, TextStyle?>{};
+      text.visitChildren((span) {
+        if (span case TextSpan(:final text?, :final style)) styles[text] = style;
+        return true;
+      });
+      expect(styles['4']?.fontFamily, endsWith(AppFonts.english));
+      expect(styles['4']?.fontSize, size);
+      expect(styles[' gün']?.fontFamily, isNull, reason: 'like the text around it');
+    }
+  });
+
   group('SettingTile', () {
     Widget tile({VoidCallback? onPressed, double scale = 1}) => page(
       MediaQuery.withClampedTextScaling(

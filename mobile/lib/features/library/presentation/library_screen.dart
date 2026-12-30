@@ -58,10 +58,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       onRefresh: ref.read(catalogSyncProvider.notifier).again,
       children: switch (ref.watch(libraryProvider)) {
         AsyncData(value: final library?) => [
-          DailyGoalLine(
-            style: AppText.caption.copyWith(color: AppColors.of(context).pencil),
-            onPressed: widget.onProgress,
-          ),
+          DailyGoalLine(onPressed: widget.onProgress),
           if (_remark(texts, sync.value) case final remark?) _Remark(remark),
           if (library.unfinished ?? library.next case final story?) ...[
             _SectionTitle(library.unfinished == null ? texts.library_next : texts.library_continue),

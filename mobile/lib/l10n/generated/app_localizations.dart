@@ -1113,6 +1113,54 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'İlerleme'**
   String get progress_title;
+
+  /// Title above the minutes of today
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün'**
+  String get progress_today;
+
+  /// Stands after how much of the daily goal is reached, such as 6 / 10
+  ///
+  /// In tr, this message translates to:
+  /// **'{goal, plural, other{dakika}}'**
+  String progress_minutes(int goal);
+
+  /// Title above the number of days in a row on which the goal was reached
+  ///
+  /// In tr, this message translates to:
+  /// **'Seri'**
+  String get progress_streak;
+
+  /// Stands after a number of days in a row
+  ///
+  /// In tr, this message translates to:
+  /// **'{days, plural, other{gün}}'**
+  String progress_days(int days);
+
+  /// Said to a screen reader for the marks of the last seven days
+  ///
+  /// In tr, this message translates to:
+  /// **'{days, plural, =0{Son yedi günde tamamlanan hedef yok} other{Son yedi günün {days} gününde hedef tamam}}'**
+  String progress_week(int days);
+
+  /// How many stories of the level are read
+  ///
+  /// In tr, this message translates to:
+  /// **'{read} / {all} hikâye'**
+  String progress_stories(int read, int all);
+
+  /// How many words were looked up, and how many of them are learned by now
+  ///
+  /// In tr, this message translates to:
+  /// **'{learned, plural, =0{{words} kelimeye baktın.} other{{words} kelimeye baktın, {learned} tanesini öğrendin.}}'**
+  String progress_words(int words, int learned);
+
+  /// The progress on this phone cannot be read
+  ///
+  /// In tr, this message translates to:
+  /// **'İlerlemen açılamadı'**
+  String get progress_failed_title;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

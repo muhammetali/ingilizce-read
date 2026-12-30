@@ -22,6 +22,9 @@ extension type const LocalDay._(String iso) implements String {
     return LocalDay._write(DateTime.utc(day.year, day.month, day.day + days));
   }
 
+  /// From 1 for Monday to 7 for Sunday.
+  int get weekday => DateTime.parse(iso).weekday;
+
   bool isAfter(LocalDay other) => iso.compareTo(other.iso) > 0;
 }
 

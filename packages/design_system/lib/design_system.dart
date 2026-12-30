@@ -8,6 +8,7 @@ export 'src/components/app_toast.dart';
 export 'src/components/bottom_bar.dart';
 export 'src/components/choice_option.dart';
 export 'src/components/disclosure.dart';
+export 'src/components/figure.dart';
 export 'src/components/learned_text.dart';
 export 'src/components/level_chip.dart';
 export 'src/components/marker_choice.dart';

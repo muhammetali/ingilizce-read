@@ -80,22 +80,6 @@ void main() {
     ];
   }
 
-  /// Lets the sound reach [milliseconds].
-  Future<void> hear(WidgetTester tester, int milliseconds) async {
-    device.engine.at = Duration(milliseconds: milliseconds);
-    await tester.pump();
-    await tester.pump();
-  }
-
-  /// Hears the whole story, without its pauses.
-  Future<void> hearAll(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Oynat'));
-    await tester.pump();
-    await hear(tester, 2100);
-    await tester.pump(const Duration(seconds: 1));
-    await hear(tester, 5200);
-  }
-
   group('a story', () {
     testWidgets('is there to be read, and its sound waits for the reader', (tester) async {
       final container = await openStory(tester);
@@ -130,7 +114,7 @@ void main() {
       final container = await openStory(tester);
       await tester.tap(find.byTooltip('Oynat'));
       await tester.pump();
-      await hear(tester, 2100);
+      await hear(tester, device, 2100);
       await leave(tester);
       expect(await written(container, EventType.sentenceFinished), [
         {'sentence': 0, 'mode': 'listen'},
@@ -143,13 +127,13 @@ void main() {
 
     testWidgets('is finished once with its last sentence, however often that is heard', (tester) async {
       final container = await openStory(tester);
-      await hearAll(tester);
+      await hearAll(tester, device);
       final controller = readerOf(tester);
       expect(controller.phase, ReaderPhase.finished);
       // Before the end of the story is on the screen.
       unawaited(controller.playFromSentence(1));
       await tester.pump();
-      await hear(tester, 5200);
+      await hear(tester, device, 5200);
       expect(controller.phase, ReaderPhase.finished);
       await tester.pumpAndSettle();
       expect(await written(container, EventType.sentenceFinished), hasLength(3));
@@ -173,7 +157,7 @@ void main() {
       expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(find.text('Bitti.'), findsOneWidget);
       disk.full = false;
@@ -326,7 +310,7 @@ void main() {
         await tester.tapAt(tester.getBottomRight(find.byType(SingleChildScrollView)) - const Offset(20, 20));
         await tester.pumpAndSettle();
       }
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(find.byType(MarkerStroke), findsOneWidget);
       expect(find.text('Bitti.'), findsOneWidget);
@@ -341,7 +325,7 @@ void main() {
 
     testWidgets('has nothing to say about words when none was looked up', (tester) async {
       await openStory(tester);
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(find.text('Bir dakikadan kısa dinledin.'), findsOneWidget);
       expect(find.text('Baktığın kelimeler'), findsNothing);
@@ -354,7 +338,7 @@ void main() {
         () => tester.fling(find.text('Bitti.'), const Offset(0, 500), 3000),
         () => tester.tapAt(const Offset(200, 20)),
       ]) {
-        await hearAll(tester);
+        await hearAll(tester, device);
         await tester.pumpAndSettle();
         await leaveEnd();
         await tester.pumpAndSettle();
@@ -367,7 +351,7 @@ void main() {
 
     testWidgets('leads to the quiz, and from there not back into the story', (tester) async {
       await openStory(tester);
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Teste geç'));
       await tester.pumpAndSettle();
@@ -386,7 +370,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byTooltip('Okuma ayarları'));
       await pumpAFewTimes(tester);
-      await hear(tester, 5200);
+      await hear(tester, device, 5200);
       await tester.pumpAndSettle();
       expect(find.text('Yazı boyutu'), findsOneWidget);
       expect(find.text('Bitti.'), findsNothing);
@@ -397,7 +381,7 @@ void main() {
 
     testWidgets('lets the screen go dark, until the story is read again', (tester) async {
       await openStory(tester);
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(device.stayOn, [true, false]);
       await tester.tap(find.text('Çevirisiz tekrar oku'));
@@ -411,7 +395,7 @@ void main() {
       final container = await openStory(tester);
       await tester.tapAt(wordAt(tester, 0, 1));
       await tester.pumpAndSettle();
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       // Looking at the end is not reading.
       await tester.pump(const Duration(minutes: 3));
@@ -446,7 +430,7 @@ void main() {
       final container = await readAgain(tester);
       await tester.tapAt(wordAt(tester, 0, 4));
       await tester.pumpAndSettle();
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(find.text('Bir dakikadan kısa dinledin, 1 kelimeye baktın.'), findsOneWidget);
       expect(find.text('Çevirisiz tekrar oku'), findsNothing);
@@ -695,7 +679,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Oynat'));
       await tester.pump();
-      await hear(tester, 1300);
+      await hear(tester, device, 1300);
       await expectGoodScreen(tester, container, 'reader_playing');
     });
 
@@ -705,12 +689,12 @@ void main() {
         await tester.tapAt(wordAt(tester, sentence, token));
         await tester.pumpAndSettle();
       }
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'reader_end');
       await tester.tap(find.text('Çevirisiz tekrar oku'));
       await tester.pumpAndSettle();
-      await hearAll(tester);
+      await hearAll(tester, device);
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'reader_end_again');
     });
