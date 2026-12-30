@@ -6,17 +6,24 @@ class WordBubble extends StatelessWidget {
   const WordBubble({
     super.key,
     required this.gloss,
+    required this.lemma,
     required this.dictionaryLine,
     required this.speakLabel,
     required this.onSpeak,
-    this.chunkLine,
+    this.chunk,
     this.note,
   });
 
-  final String gloss;
-  final String? chunkLine;
+  /// Null for a word that needs none, such as a name.
+  final String? gloss;
+
+  /// The words that carry one meaning together with this one, and that meaning.
+  final ({String text, String gloss})? chunk;
   final String? note;
-  final String dictionaryLine;
+  final String lemma;
+
+  /// Dictionary form and word type.
+  final String Function(String lemma) dictionaryLine;
   final String speakLabel;
   final VoidCallback onSpeak;
 
@@ -34,20 +41,32 @@ class WordBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (text, style) in [
-              (gloss, AppText.gloss.copyWith(color: colors.pen)),
-              if (chunkLine != null) (chunkLine!, AppText.bodySmall.copyWith(color: colors.pen)),
-              if (note != null) (note!, AppText.bodySmall.copyWith(color: colors.pencil)),
+            for (final line in [
+              if (gloss case final gloss?)
+                Text(gloss, style: AppText.gloss.copyWith(color: colors.pen))
+              else
+                LearnedText(lemma, style: AppText.gloss.copyWith(color: colors.pen)),
+              if (chunk case (:final text, :final gloss))
+                LearnedText(
+                  text,
+                  around: (text) => '$text: $gloss',
+                  style: AppText.bodySmall.copyWith(color: colors.pen),
+                ),
+              if (note case final note?) Text(note, style: AppText.bodySmall.copyWith(color: colors.pencil)),
             ])
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: Space.s2),
-                child: Text(text, style: style),
+                child: line,
               ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Flexible(
-                  child: Text(dictionaryLine, style: AppText.caption.copyWith(color: colors.pencil)),
+                  child: LearnedText(
+                    lemma,
+                    around: dictionaryLine,
+                    style: AppText.caption.copyWith(color: colors.pencil),
+                  ),
                 ),
                 IconButton(
                   onPressed: onSpeak,

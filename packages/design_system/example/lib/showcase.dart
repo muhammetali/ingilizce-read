@@ -371,9 +371,10 @@ class _Bubble extends StatelessWidget {
       anchor: const Rect.fromLTWH(60, 10, 40, 24),
       child: WordBubble(
         gloss: 'biner',
-        chunkLine: 'get on: (taşıta) binmek',
+        chunk: (text: 'get on', gloss: '(taşıta) binmek'),
         note: 'He, she ve it ile fiil -s alır.',
-        dictionaryLine: 'get, fiil',
+        lemma: 'get',
+        dictionaryLine: (lemma) => '$lemma, fiil',
         speakLabel: 'Kelimeyi dinle',
         onSpeak: () {},
       ),

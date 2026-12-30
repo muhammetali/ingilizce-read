@@ -149,6 +149,7 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
 
   @override
   Widget build(BuildContext context) {
+    final locale = LearnedLanguage.of(context);
     final canBeTapped = widget.onTokenTap != null || widget.onBlankTap != null;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -161,7 +162,8 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
           child: RichText(
             key: _paragraphKey,
             textScaler: TextScaler.noScaling,
-            text: TextSpan(text: widget.sentence.text, style: widget.style),
+            text: TextSpan(text: widget.sentence.text, style: widget.style, locale: locale),
+            locale: locale,
           ),
         ),
       ),

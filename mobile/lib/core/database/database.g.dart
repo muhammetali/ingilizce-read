@@ -479,6 +479,15 @@ class $CatalogStateTable extends CatalogState with TableInfo<$CatalogStateTable,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _learningLanguageMeta = const VerificationMeta('learningLanguage');
+  @override
+  late final GeneratedColumn<String> learningLanguage = GeneratedColumn<String>(
+    'learning_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _manifestSha256Meta = const VerificationMeta('manifestSha256');
   @override
   late final GeneratedColumn<String> manifestSha256 = GeneratedColumn<String>(
@@ -497,7 +506,7 @@ class $CatalogStateTable extends CatalogState with TableInfo<$CatalogStateTable,
     requiredDuringInsert: true,
   ).withConverter<DateTime>($CatalogStateTable.$converterfetchedAt);
   @override
-  List<GeneratedColumn> get $columns => [course, version, manifestSha256, fetchedAt];
+  List<GeneratedColumn> get $columns => [course, version, learningLanguage, manifestSha256, fetchedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -516,6 +525,14 @@ class $CatalogStateTable extends CatalogState with TableInfo<$CatalogStateTable,
       context.handle(_versionMeta, version.isAcceptableOrUnknown(data['version']!, _versionMeta));
     } else if (isInserting) {
       context.missing(_versionMeta);
+    }
+    if (data.containsKey('learning_language')) {
+      context.handle(
+        _learningLanguageMeta,
+        learningLanguage.isAcceptableOrUnknown(data['learning_language']!, _learningLanguageMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_learningLanguageMeta);
     }
     if (data.containsKey('manifest_sha256')) {
       context.handle(
@@ -536,6 +553,10 @@ class $CatalogStateTable extends CatalogState with TableInfo<$CatalogStateTable,
     return CatalogStateRow(
       course: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}course'])!,
       version: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}version'])!,
+      learningLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}learning_language'],
+      )!,
       manifestSha256: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}manifest_sha256'],
@@ -557,11 +578,15 @@ class $CatalogStateTable extends CatalogState with TableInfo<$CatalogStateTable,
 class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
   final String course;
   final int version;
+
+  /// Its BCP 47 code.
+  final String learningLanguage;
   final String manifestSha256;
   final DateTime fetchedAt;
   const CatalogStateRow({
     required this.course,
     required this.version,
+    required this.learningLanguage,
     required this.manifestSha256,
     required this.fetchedAt,
   });
@@ -570,6 +595,7 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
     final map = <String, Expression>{};
     map['course'] = Variable<String>(course);
     map['version'] = Variable<int>(version);
+    map['learning_language'] = Variable<String>(learningLanguage);
     map['manifest_sha256'] = Variable<String>(manifestSha256);
     {
       map['fetched_at'] = Variable<int>($CatalogStateTable.$converterfetchedAt.toSql(fetchedAt));
@@ -581,6 +607,7 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
     return CatalogStateCompanion(
       course: Value(course),
       version: Value(version),
+      learningLanguage: Value(learningLanguage),
       manifestSha256: Value(manifestSha256),
       fetchedAt: Value(fetchedAt),
     );
@@ -591,6 +618,7 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
     return CatalogStateRow(
       course: serializer.fromJson<String>(json['course']),
       version: serializer.fromJson<int>(json['version']),
+      learningLanguage: serializer.fromJson<String>(json['learningLanguage']),
       manifestSha256: serializer.fromJson<String>(json['manifestSha256']),
       fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
     );
@@ -601,22 +629,30 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
     return <String, dynamic>{
       'course': serializer.toJson<String>(course),
       'version': serializer.toJson<int>(version),
+      'learningLanguage': serializer.toJson<String>(learningLanguage),
       'manifestSha256': serializer.toJson<String>(manifestSha256),
       'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
     };
   }
 
-  CatalogStateRow copyWith({String? course, int? version, String? manifestSha256, DateTime? fetchedAt}) =>
-      CatalogStateRow(
-        course: course ?? this.course,
-        version: version ?? this.version,
-        manifestSha256: manifestSha256 ?? this.manifestSha256,
-        fetchedAt: fetchedAt ?? this.fetchedAt,
-      );
+  CatalogStateRow copyWith({
+    String? course,
+    int? version,
+    String? learningLanguage,
+    String? manifestSha256,
+    DateTime? fetchedAt,
+  }) => CatalogStateRow(
+    course: course ?? this.course,
+    version: version ?? this.version,
+    learningLanguage: learningLanguage ?? this.learningLanguage,
+    manifestSha256: manifestSha256 ?? this.manifestSha256,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
   CatalogStateRow copyWithCompanion(CatalogStateCompanion data) {
     return CatalogStateRow(
       course: data.course.present ? data.course.value : this.course,
       version: data.version.present ? data.version.value : this.version,
+      learningLanguage: data.learningLanguage.present ? data.learningLanguage.value : this.learningLanguage,
       manifestSha256: data.manifestSha256.present ? data.manifestSha256.value : this.manifestSha256,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
     );
@@ -627,6 +663,7 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
     return (StringBuffer('CatalogStateRow(')
           ..write('course: $course, ')
           ..write('version: $version, ')
+          ..write('learningLanguage: $learningLanguage, ')
           ..write('manifestSha256: $manifestSha256, ')
           ..write('fetchedAt: $fetchedAt')
           ..write(')'))
@@ -634,13 +671,14 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
   }
 
   @override
-  int get hashCode => Object.hash(course, version, manifestSha256, fetchedAt);
+  int get hashCode => Object.hash(course, version, learningLanguage, manifestSha256, fetchedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CatalogStateRow &&
           other.course == this.course &&
           other.version == this.version &&
+          other.learningLanguage == this.learningLanguage &&
           other.manifestSha256 == this.manifestSha256 &&
           other.fetchedAt == this.fetchedAt);
 }
@@ -648,12 +686,14 @@ class CatalogStateRow extends DataClass implements Insertable<CatalogStateRow> {
 class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
   final Value<String> course;
   final Value<int> version;
+  final Value<String> learningLanguage;
   final Value<String> manifestSha256;
   final Value<DateTime> fetchedAt;
   final Value<int> rowid;
   const CatalogStateCompanion({
     this.course = const Value.absent(),
     this.version = const Value.absent(),
+    this.learningLanguage = const Value.absent(),
     this.manifestSha256 = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -661,16 +701,19 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
   CatalogStateCompanion.insert({
     required String course,
     required int version,
+    required String learningLanguage,
     required String manifestSha256,
     required DateTime fetchedAt,
     this.rowid = const Value.absent(),
   }) : course = Value(course),
        version = Value(version),
+       learningLanguage = Value(learningLanguage),
        manifestSha256 = Value(manifestSha256),
        fetchedAt = Value(fetchedAt);
   static Insertable<CatalogStateRow> custom({
     Expression<String>? course,
     Expression<int>? version,
+    Expression<String>? learningLanguage,
     Expression<String>? manifestSha256,
     Expression<int>? fetchedAt,
     Expression<int>? rowid,
@@ -678,6 +721,7 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
     return RawValuesInsertable({
       if (course != null) 'course': course,
       if (version != null) 'version': version,
+      if (learningLanguage != null) 'learning_language': learningLanguage,
       if (manifestSha256 != null) 'manifest_sha256': manifestSha256,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (rowid != null) 'rowid': rowid,
@@ -687,6 +731,7 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
   CatalogStateCompanion copyWith({
     Value<String>? course,
     Value<int>? version,
+    Value<String>? learningLanguage,
     Value<String>? manifestSha256,
     Value<DateTime>? fetchedAt,
     Value<int>? rowid,
@@ -694,6 +739,7 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
     return CatalogStateCompanion(
       course: course ?? this.course,
       version: version ?? this.version,
+      learningLanguage: learningLanguage ?? this.learningLanguage,
       manifestSha256: manifestSha256 ?? this.manifestSha256,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       rowid: rowid ?? this.rowid,
@@ -708,6 +754,9 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
     }
     if (version.present) {
       map['version'] = Variable<int>(version.value);
+    }
+    if (learningLanguage.present) {
+      map['learning_language'] = Variable<String>(learningLanguage.value);
     }
     if (manifestSha256.present) {
       map['manifest_sha256'] = Variable<String>(manifestSha256.value);
@@ -726,6 +775,7 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
     return (StringBuffer('CatalogStateCompanion(')
           ..write('course: $course, ')
           ..write('version: $version, ')
+          ..write('learningLanguage: $learningLanguage, ')
           ..write('manifestSha256: $manifestSha256, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('rowid: $rowid')
@@ -4924,6 +4974,7 @@ typedef $$EventsTableProcessedTableManager =
 typedef $$CatalogStateTableCreateCompanionBuilder = CatalogStateCompanion Function({
   required String course,
   required int version,
+  required String learningLanguage,
   required String manifestSha256,
   required DateTime fetchedAt,
   Value<int> rowid,
@@ -4931,6 +4982,7 @@ typedef $$CatalogStateTableCreateCompanionBuilder = CatalogStateCompanion Functi
 typedef $$CatalogStateTableUpdateCompanionBuilder = CatalogStateCompanion Function({
   Value<String> course,
   Value<int> version,
+  Value<String> learningLanguage,
   Value<String> manifestSha256,
   Value<DateTime> fetchedAt,
   Value<int> rowid,
@@ -4949,6 +5001,9 @@ class $$CatalogStateTableFilterComposer extends Composer<_$AppDatabase, $Catalog
 
   ColumnFilters<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get learningLanguage =>
+      $composableBuilder(column: $table.learningLanguage, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get manifestSha256 =>
       $composableBuilder(column: $table.manifestSha256, builder: (column) => ColumnFilters(column));
@@ -4971,6 +5026,9 @@ class $$CatalogStateTableOrderingComposer extends Composer<_$AppDatabase, $Catal
   ColumnOrderings<int> get version =>
       $composableBuilder(column: $table.version, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get learningLanguage =>
+      $composableBuilder(column: $table.learningLanguage, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get manifestSha256 =>
       $composableBuilder(column: $table.manifestSha256, builder: (column) => ColumnOrderings(column));
 
@@ -4989,6 +5047,9 @@ class $$CatalogStateTableAnnotationComposer extends Composer<_$AppDatabase, $Cat
   GeneratedColumn<String> get course => $composableBuilder(column: $table.course, builder: (column) => column);
 
   GeneratedColumn<int> get version => $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get learningLanguage =>
+      $composableBuilder(column: $table.learningLanguage, builder: (column) => column);
 
   GeneratedColumn<String> get manifestSha256 =>
       $composableBuilder(column: $table.manifestSha256, builder: (column) => column);
@@ -5024,12 +5085,14 @@ class $$CatalogStateTableTableManager
               ({
                 Value<String> course = const Value.absent(),
                 Value<int> version = const Value.absent(),
+                Value<String> learningLanguage = const Value.absent(),
                 Value<String> manifestSha256 = const Value.absent(),
                 Value<DateTime> fetchedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CatalogStateCompanion(
                 course: course,
                 version: version,
+                learningLanguage: learningLanguage,
                 manifestSha256: manifestSha256,
                 fetchedAt: fetchedAt,
                 rowid: rowid,
@@ -5038,12 +5101,14 @@ class $$CatalogStateTableTableManager
               ({
                 required String course,
                 required int version,
+                required String learningLanguage,
                 required String manifestSha256,
                 required DateTime fetchedAt,
                 Value<int> rowid = const Value.absent(),
               }) => CatalogStateCompanion.insert(
                 course: course,
                 version: version,
+                learningLanguage: learningLanguage,
                 manifestSha256: manifestSha256,
                 fetchedAt: fetchedAt,
                 rowid: rowid,

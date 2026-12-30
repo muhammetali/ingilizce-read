@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 RRect markerAround(Rect text) =>
     RRect.fromLTRBR(text.left - 3, text.top - 1, text.right + 3, text.bottom + 1, const Radius.circular(Radii.marker));
 
-/// Text with the highlighter behind it, line by line: a finished story, or a word in its sentence.
+/// A text in the language being learned with the highlighter behind it, line by line: a finished story, or a word in its sentence.
 class MarkerStroke extends StatefulWidget {
   const MarkerStroke({
     super.key,
@@ -64,6 +65,7 @@ class _MarkerStrokeState extends State<MarkerStroke> {
   @override
   Widget build(BuildContext context) {
     final color = AppColors.of(context).markerFill(widget.marker);
+    final locale = LearnedLanguage.of(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: widget.drawIn ? 0 : widget.progress, end: _isHeldBack ? 0 : widget.progress),
       duration: Motion.of(context, Motion.slow * 2),
@@ -71,7 +73,8 @@ class _MarkerStrokeState extends State<MarkerStroke> {
       builder: (context, value, child) =>
           _Marked(color: color, range: widget.range, progress: value, child: child! as RichText),
       child: RichText(
-        text: TextSpan(text: widget.text, style: widget.style),
+        text: TextSpan(text: widget.text, style: widget.style, locale: locale),
+        locale: locale,
         textScaler: MediaQuery.textScalerOf(context),
       ),
     );

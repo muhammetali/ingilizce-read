@@ -986,8 +986,276 @@ i1.GeneratedColumn<String> _column_62(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema3 extends i0.VersionedSchema {
+  Schema3({required super.database}) : super(version: 3);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    events,
+    eventsAreNotChanged,
+    eventsAreNotDeleted,
+    catalogState,
+    levels,
+    voices,
+    units,
+    stories,
+    downloads,
+    storyProgress,
+    lexemeState,
+    dailyActivity,
+    remoteConfigState,
+    settings,
+    eventsByType,
+  ];
+  late final Shape0 events = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'events',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger eventsAreNotChanged = i1.Trigger(
+    'CREATE TRIGGER events_are_not_changed BEFORE UPDATE ON events BEGIN SELECT RAISE (ABORT, \'an event is never changed\'); END',
+    'events_are_not_changed',
+  );
+  final i1.Trigger eventsAreNotDeleted = i1.Trigger(
+    'CREATE TRIGGER events_are_not_deleted BEFORE DELETE ON events BEGIN SELECT RAISE (ABORT, \'an event is never deleted\'); END',
+    'events_are_not_deleted',
+  );
+  late final Shape12 catalogState = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'catalog_state',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (course)'],
+      columns: [_column_3, _column_9, _column_63, _column_10, _column_11],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 levels = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'levels',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (course, code)'],
+      columns: [
+        _column_3,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape3 voices = Shape3(
+    source: i0.VersionedTable(
+      entityName: 'voices',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (course, code)'],
+      columns: [
+        _column_3,
+        _column_12,
+        _column_13,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 units = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'units',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_21,
+        _column_3,
+        _column_22,
+        _column_13,
+        _column_14,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 stories = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'stories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [
+        _column_21,
+        _column_25,
+        _column_3,
+        _column_22,
+        _column_13,
+        _column_14,
+        _column_23,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_30,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 downloads = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'downloads',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (story_id, kind, voice)'],
+      columns: [
+        _column_31,
+        _column_32,
+        _column_33,
+        _column_34,
+        _column_17,
+        _column_35,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 storyProgress = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'story_progress',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (story_id)'],
+      columns: [
+        _column_31,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_41,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 lexemeState = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'lexeme_state',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (course, lexeme)'],
+      columns: [
+        _column_3,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_45,
+        _column_46,
+        _column_47,
+        _column_31,
+        _column_48,
+        _column_49,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_53,
+        _column_54,
+        _column_55,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape9 dailyActivity = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'daily_activity',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (local_day)'],
+      columns: [_column_7, _column_56, _column_57, _column_58],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 remoteConfigState = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'remote_config_state',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (id)'],
+      columns: [_column_59, _column_60, _column_11],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 settings = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY ("key")'],
+      columns: [_column_61, _column_62],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index eventsByType = i1.Index(
+    'events_by_type',
+    'CREATE INDEX events_by_type ON events (type)',
+  );
+}
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<String> get course =>
+      columnsByName['course']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get version =>
+      columnsByName['version']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get learningLanguage =>
+      columnsByName['learning_language']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get manifestSha256 =>
+      columnsByName['manifest_sha256']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get fetchedAt =>
+      columnsByName['fetched_at']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_63(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'learning_language',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -996,6 +1264,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from1To2(migrator, schema);
         return 2;
+      case 2:
+        final schema = Schema3(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from2To3(migrator, schema);
+        return 3;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1004,6 +1277,7 @@ i0.MigrationStepWithVersion migrationSteps({
 
 i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
+  required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
 }) => i0.VersionedSchema.stepByStepHelper(
-  step: migrationSteps(from1To2: from1To2),
+  step: migrationSteps(from1To2: from1To2, from2To3: from2To3),
 );

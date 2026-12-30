@@ -51,7 +51,7 @@ class ResultPage extends StatelessWidget {
           const SizedBox(height: Space.s7),
           _Title(texts.quiz_result_words, style: AppText.sectionTitle),
           const SizedBox(height: Space.s2),
-          Text(newWords.join(', '), style: AppText.bodyEnglish.copyWith(color: colors.ink)),
+          LearnedText(newWords.join(', '), style: AppText.bodyEnglish.copyWith(color: colors.ink)),
         ],
       ],
     );
@@ -101,10 +101,9 @@ class _Solution extends StatelessWidget {
                 ),
                 const SizedBox(width: Space.s2),
                 Expanded(
-                  child: Text(
-                    item.options[item.answer],
-                    style: (item is WordQuestion ? AppText.body : AppText.bodyEnglish).copyWith(color: colors.ink),
-                  ),
+                  child: item is WordQuestion
+                      ? Text(item.options[item.answer], style: AppText.body.copyWith(color: colors.ink))
+                      : LearnedText(item.options[item.answer], style: AppText.bodyEnglish.copyWith(color: colors.ink)),
                 ),
               ],
             ),

@@ -142,7 +142,7 @@ class _Asked extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(english, style: AppText.question.copyWith(color: colors.ink)),
+          child: LearnedText(english, style: AppText.question.copyWith(color: colors.ink)),
         ),
         if (translation case final translation?) ...[
           const SizedBox(height: Space.beforeTranslation),
@@ -171,7 +171,9 @@ class _MarkedWord extends StatelessWidget {
         const SizedBox(height: Space.s4),
         // The mark cannot be heard.
         Semantics(
-          label: texts.quiz_marked_word(word.sentenceText, word.word),
+          attributedLabel:
+              learnedLabel(context, word.sentenceText, around: (sentence) => '$sentence ') +
+              learnedLabel(context, word.word, around: texts.quiz_marked_word),
           excludeSemantics: true,
           child: MarkerStroke(
             text: word.sentenceText,

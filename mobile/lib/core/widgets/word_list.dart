@@ -30,7 +30,7 @@ class WordList extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
-                    child: Text(word, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
+                    child: LearnedText(word, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
                   ),
                   const SizedBox(width: Space.s4),
                   Expanded(

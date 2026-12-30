@@ -724,11 +724,11 @@ abstract class AppLocalizations {
   /// **'Bu cümlede işaretli kelimenin anlamı ne?'**
   String get quiz_word_question;
 
-  /// Said to a screen reader for a sentence with a marked word
+  /// Said to a screen reader after a sentence with a marked word
   ///
   /// In tr, this message translates to:
-  /// **'{sentence} İşaretli kelime: {word}'**
-  String quiz_marked_word(String sentence, String word);
+  /// **'İşaretli kelime: {word}'**
+  String quiz_marked_word(String word);
 
   /// Above the button that plays a sentence
   ///

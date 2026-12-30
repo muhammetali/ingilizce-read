@@ -378,7 +378,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(
+                    child: LearnedText(
                       story.title,
                       textScaler: TextScaler.noScaling,
                       style: AppText.readerTitle.copyWith(color: colors.ink),
@@ -437,7 +437,11 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: showsTranslation ? '${sentence.text} $translation' : sentence.text,
+      attributedLabel: learnedLabel(
+        context,
+        sentence.text,
+        around: showsTranslation ? (text) => '$text $translation' : null,
+      ),
       onLongPress: () => _openSheet(sentence),
       onLongPressHint: widget.strings.openSentence,
       child: GestureDetector(

@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/components/progress_line.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
@@ -33,7 +34,7 @@ class UnitHeader extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(title, style: AppText.unitTitle.copyWith(color: colors.ink)),
+            child: LearnedText(title, style: AppText.unitTitle.copyWith(color: colors.ink)),
           ),
           Text(titleSupport, style: AppText.body.copyWith(color: colors.pen)),
           const SizedBox(height: Space.s3),

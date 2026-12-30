@@ -44,7 +44,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
       children: [
         Semantics(
           header: true,
-          child: Text(story.story.title, style: AppText.storyTitle.copyWith(color: colors.ink)),
+          child: LearnedText(story.story.title, style: AppText.storyTitle.copyWith(color: colors.ink)),
         ),
         Text(story.story.titleSupport, style: AppText.bodySmall.copyWith(color: colors.pen)),
         const SizedBox(height: Space.s3),

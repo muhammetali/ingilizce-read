@@ -105,14 +105,18 @@ class WordLayerState extends State<WordLayer> {
     final sentence = _story!.sentences[ref.sentence];
     final token = sentence.tokens[ref.token];
     final chunk = sentence.chunkOf(ref.token);
-    final chunkText = chunk == null
-        ? null
-        : sentence.text.substring(sentence.tokens[chunk.startToken].start, sentence.tokens[chunk.endToken].end);
     return WordBubble(
-      gloss: token.gloss ?? token.lemma,
-      chunkLine: chunk == null ? null : '$chunkText: ${chunk.gloss}',
+      gloss: token.gloss,
+      chunk: switch (chunk) {
+        null => null,
+        ReaderChunk(:final startToken, :final endToken, :final gloss) => (
+          text: sentence.text.substring(sentence.tokens[startToken].start, sentence.tokens[endToken].end),
+          gloss: gloss,
+        ),
+      },
       note: token.note ?? chunk?.note,
-      dictionaryLine: widget.strings.dictionaryLine(token.lemma, token.pos),
+      lemma: token.lemma,
+      dictionaryLine: (lemma) => widget.strings.dictionaryLine(lemma, token.pos),
       speakLabel: widget.strings.speakWord,
       onSpeak: () => widget.controller.playToken(ref),
     );

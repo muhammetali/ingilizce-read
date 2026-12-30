@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/router.dart';
+import 'package:litline/core/content/learned_language.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/preview/application/preview.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
@@ -55,6 +56,7 @@ class LitlineApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = ref.watch(preferencesProvider.select((preferences) => preferences.theme));
     final paper = chosen == null ? null : buildAppTheme(AppColors.forPaper(chosen));
+    final learned = ref.watch(learnedLanguageProvider.select((language) => language.value));
     return MaterialApp.router(
       title: Wordmark.name,
       debugShowCheckedModeBanner: false,
@@ -68,7 +70,10 @@ class LitlineApp extends ConsumerWidget {
         value: AppColors.of(context).brightness == Brightness.dark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
-        child: MediaQuery.withClampedTextScaling(maxScaleFactor: largestTextScale, child: child!),
+        child: LearnedLanguage(
+          locale: learned,
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: largestTextScale, child: child!),
+        ),
       ),
     );
   }

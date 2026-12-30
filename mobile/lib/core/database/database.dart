@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,11 @@ class AppDatabase extends _$AppDatabase {
           await migrator.deleteTable(table.actualTableName);
           await migrator.createTable(table);
         }
+      },
+      from2To3: (migrator, schema) async {
+        // It is empty after every step to a new version; see below.
+        await migrator.deleteTable(schema.catalogState.actualTableName);
+        await migrator.createTable(schema.catalogState);
       },
     ),
     beforeOpen: (details) async {

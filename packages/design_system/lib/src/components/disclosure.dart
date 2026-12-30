@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,6 @@ class _DisclosureState extends State<Disclosure> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final duration = Motion.of(context, Motion.standard);
-    final style = widget.english ? AppText.bodyEnglish : AppText.body;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -41,7 +41,9 @@ class _DisclosureState extends State<Disclosure> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: Space.s2),
-                        child: Text(widget.title, style: style.copyWith(color: colors.ink)),
+                        child: widget.english
+                            ? LearnedText(widget.title, style: AppText.bodyEnglish.copyWith(color: colors.ink))
+                            : Text(widget.title, style: AppText.body.copyWith(color: colors.ink)),
                       ),
                     ),
                     const SizedBox(width: Space.s3),

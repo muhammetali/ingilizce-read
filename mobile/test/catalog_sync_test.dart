@@ -40,6 +40,7 @@ void main() {
     final expected = CatalogManifest.fromJson(catalog());
     final state = await database.select(database.catalogState).getSingle();
     expect((state.course, state.version, state.manifestSha256), (course, expected.version, hash));
+    expect(state.learningLanguage, expected.learningLanguage);
     expect(state.fetchedAt, moment);
     final levels = await database.select(database.levels).get();
     expect([for (final level in levels) level.code], [for (final level in expected.levels) level.code]);

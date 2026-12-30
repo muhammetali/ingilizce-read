@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +62,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(AppColors.white),
+        builder: (_, app) => LearnedLanguage(locale: const Locale('en'), child: app!),
         home: StatefulBuilder(
           builder: (context, setState) => ReaderView(
             controller: controller,
@@ -226,6 +228,18 @@ void main() {
     await controller.load(sampleStory(), const AssetAudio('other.m4a'), words: const AssetAudio('words.m4a'));
     await tester.pumpAndSettle();
     expect(find.text('çeviri 1'), findsOneWidget);
+  });
+
+  testWidgets('a screen reader reads the story in its language, and the translation in that of the interface', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester);
+    List<(String, String)> said(String label) =>
+        partsInOtherLanguages(tester.getSemantics(find.bySemanticsLabel(label)).attributedLabel);
+    expect(said('Dogs run. çeviri 1'), [('en', 'Dogs run.')]);
+    expect(said(sampleStory().title), [('en', sampleStory().title)]);
+    semantics.dispose();
   });
 
   testWidgets('every sentence is easy to hit and says what a long press does', (tester) async {

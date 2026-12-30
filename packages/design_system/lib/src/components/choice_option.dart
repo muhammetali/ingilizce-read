@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +47,7 @@ class ChoiceOption extends StatelessWidget {
       ChoiceState.wrong => (Icons.cancel_rounded, colors.wrong, colors.wrong),
       ChoiceState.other => (Icons.circle_outlined, colors.rule, colors.rule),
     };
-    final style = english ? AppText.bodyEnglish : AppText.body;
+    final color = state == ChoiceState.other ? colors.pencil : colors.ink;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -69,10 +70,9 @@ class ChoiceOption extends StatelessWidget {
                     Icon(icon, color: iconColor, semanticLabel: stateLabel),
                     const SizedBox(width: Space.s3),
                     Expanded(
-                      child: Text(
-                        text,
-                        style: style.copyWith(color: state == ChoiceState.other ? colors.pencil : colors.ink),
-                      ),
+                      child: english
+                          ? LearnedText(text, style: AppText.bodyEnglish.copyWith(color: color))
+                          : Text(text, style: AppText.body.copyWith(color: color)),
                     ),
                   ],
                 ),

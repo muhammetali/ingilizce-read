@@ -43,7 +43,10 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                   onPressed: () => setState(() => _level = row.code),
                   child: LevelText(
                     row,
-                    below: Text(row.sample, style: AppText.bodyEnglish.copyWith(color: AppColors.of(context).ink)),
+                    below: LearnedText(
+                      row.sample,
+                      style: AppText.bodyEnglish.copyWith(color: AppColors.of(context).ink),
+                    ),
                   ),
                 ),
               ),

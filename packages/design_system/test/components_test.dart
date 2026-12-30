@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,82 @@ StoryRow row(StoryStatus status, {ReadMark? read, VoidCallback? onTap, VoidCallb
 );
 
 void main() {
+  group('the language being learned', () {
+    Future<List<(String, String)>> said(
+      WidgetTester tester,
+      Widget child, {
+      Locale? locale = const Locale('en'),
+    }) async {
+      final semantics = tester.ensureSemantics();
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        LearnedLanguage(
+          locale: locale,
+          child: page(MergeSemantics(key: key, child: child)),
+        ),
+      );
+      final parts = partsInOtherLanguages(tester.getSemantics(find.byKey(key)).getSemanticsData().attributedLabel);
+      semantics.dispose();
+      return parts;
+    }
+
+    testWidgets('is told to a screen reader for the text, not for what is around it', (tester) async {
+      final style = AppText.body;
+      expect(await said(tester, LearnedText('get', style: style)), [('en', 'get')]);
+      // The word can be found in the words around it as well.
+      String around(String text) => 'iş: $text, isim';
+      expect(await said(tester, LearnedText('i', style: style, around: around)), [('en', 'i')]);
+      expect(find.text('iş: i, isim'), findsOneWidget);
+      expect(await said(tester, LearnedText('get', style: style), locale: null), isEmpty);
+    });
+
+    testWidgets('is told in a label as well', (tester) async {
+      late AttributedString label;
+      await said(
+        tester,
+        Builder(
+          builder: (context) {
+            label = learnedLabel(context, 'in', around: (text) => 'işaretli: $text.');
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(label.string, 'işaretli: in.');
+      final range = label.attributes.single.range;
+      expect((range.start, range.end), (10, 12));
+    });
+
+    testWidgets('is told by every component that shows it', (tester) async {
+      const title = 'The Wrong Bus';
+      for (final (component, expected) in [
+        (row(const StoryReady()), title),
+        (
+          row(
+            const StoryReady(),
+            read: const ReadMark(label: 'Okundu', marker: MarkerColor.yellow),
+          ),
+          title,
+        ),
+        (
+          const UnitHeader(
+            title: title,
+            titleSupport: 'Yanlış otobüs',
+            progress: 0,
+            progressLabel: 'Okunmadı',
+            marker: MarkerColor.yellow,
+          ),
+          title,
+        ),
+        (ChoiceOption(text: title, english: true, onPressed: () {}), title),
+        (ChoiceOption(text: 'bilet', onPressed: () {}), null),
+        (const Disclosure(title: title, english: true, child: SizedBox()), title),
+        (const Disclosure(title: 'Neden?', child: SizedBox()), null),
+      ]) {
+        expect(await said(tester, component), [if (expected != null) ('en', expected)], reason: '$component');
+      }
+    });
+  });
+
   group('TitledPage', () {
     Widget titled({RefreshCallback? onRefresh}) =>
         page(TitledPage(title: 'Kütüphane', onRefresh: onRefresh, children: const [Text('one')]));

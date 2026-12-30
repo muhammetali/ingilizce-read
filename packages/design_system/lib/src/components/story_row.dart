@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/components/marker_stroke.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
@@ -117,7 +118,7 @@ class StoryRow extends StatelessWidget {
                               if (read case final read?)
                                 MarkerStroke(text: title, style: titleStyle, marker: read.marker)
                               else
-                                Text(title, style: titleStyle),
+                                LearnedText(title, style: titleStyle),
                               const SizedBox(height: Space.s1),
                               Text(
                                 titleSupport,

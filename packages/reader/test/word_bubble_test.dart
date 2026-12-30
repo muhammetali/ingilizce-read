@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reader/reader.dart';
@@ -12,9 +13,10 @@ void main() {
         home: Center(
           child: WordBubble(
             gloss: 'anlam $long',
-            chunkLine: 'öbek $long',
+            chunk: (text: 'get on', gloss: 'öbek $long'),
             note: 'not $long',
-            dictionaryLine: 'get, fiil',
+            lemma: 'get',
+            dictionaryLine: (lemma) => '$lemma, fiil',
             speakLabel: 'Kelimeyi dinle',
             onSpeak: () {},
           ),
@@ -27,5 +29,43 @@ void main() {
       expect(box.left - bubble.left, Space.s4, reason: line);
       expect(bubble.right - box.right, greaterThanOrEqualTo(Space.s4), reason: line);
     }
+  });
+
+  group('a screen reader reads in the language of the story', () {
+    Future<List<(String, String)>> said(WidgetTester tester, WordBubble bubble) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(AppColors.white),
+          home: LearnedLanguage(
+            locale: const Locale('en'),
+            child: Material(
+              child: Center(child: MergeSemantics(child: bubble)),
+            ),
+          ),
+        ),
+      );
+      final parts = partsInOtherLanguages(tester.getSemantics(find.byType(WordBubble)).attributedLabel);
+      semantics.dispose();
+      return parts;
+    }
+
+    WordBubble bubble({String? gloss, ({String text, String gloss})? chunk}) => WordBubble(
+      gloss: gloss,
+      chunk: chunk,
+      lemma: 'i',
+      dictionaryLine: (lemma) => 'fiil: $lemma',
+      speakLabel: 'Kelimeyi dinle',
+      onSpeak: () {},
+    );
+
+    testWidgets('the word and what belongs to it, but not their meaning', (tester) async {
+      final parts = await said(tester, bubble(gloss: 'binmek', chunk: (text: 'get on', gloss: 'binmek')));
+      expect(parts, [('en', 'get on'), ('en', 'i')]);
+    });
+
+    testWidgets('the word itself where there is no meaning', (tester) async {
+      expect(await said(tester, bubble()), [('en', 'i'), ('en', 'i')]);
+    });
   });
 }

@@ -123,6 +123,7 @@ class CatalogStore {
             CatalogStateCompanion.insert(
               course: course,
               version: catalog.version,
+              learningLanguage: catalog.learningLanguage,
               manifestSha256: manifestSha256,
               fetchedAt: fetchedAt,
             ),

@@ -36,7 +36,7 @@ void useLongPhone(WidgetTester tester) {
 }
 
 /// Every screen has to pass this: on each paper the text can be read and nothing is too small to hit, and every button
-/// has a name for a screen reader. What does not fit fails a test by itself. `make screens` takes pictures of them.
+/// has a name for a screen reader, which also knows what is not in the language of the interface. What does not fit fails a test by itself. `make screens` takes pictures of them.
 Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, String name) async {
   final semantics = tester.ensureSemantics();
   for (final paper in PaperTheme.values) {
@@ -58,6 +58,17 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
       lessThanOrEqualTo(paragraph.constraints.maxWidth + 0.5),
       reason: 'a word of "${paragraph.text.toPlainText()}" is broken in two',
     );
+    // The typeface of the stories also shows numbers and the names of levels, which belong to no language.
+    if (paragraph.text.style?.fontFamily?.endsWith(AppFonts.english) ?? false) {
+      for (final said in paragraph.text.getSemanticsInformation()) {
+        if (!said.text.contains(RegExp('[a-z]{2}'))) continue;
+        expect(
+          said.stringAttributes.whereType<LocaleStringAttribute>(),
+          isNotEmpty,
+          reason: 'a screen reader does not know the language of "${said.text}"',
+        );
+      }
+    }
     words.dispose();
   }
   semantics.dispose();

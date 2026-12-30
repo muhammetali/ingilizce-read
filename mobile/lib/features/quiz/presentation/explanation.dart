@@ -19,7 +19,7 @@ class Explanation extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (withSentence) Text(item.sentence.text, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
+        if (withSentence) LearnedText(item.sentence.text, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
         if (withSentence && meaning != null) const SizedBox(height: Space.beforeTranslation),
         if (meaning != null) Text(meaning, style: AppText.body.copyWith(color: colors.pen)),
       ],

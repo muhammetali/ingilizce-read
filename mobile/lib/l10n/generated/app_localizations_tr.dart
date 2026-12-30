@@ -382,8 +382,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quiz_word_question => 'Bu cümlede işaretli kelimenin anlamı ne?';
 
   @override
-  String quiz_marked_word(String sentence, String word) {
-    return '$sentence İşaretli kelime: $word';
+  String quiz_marked_word(String word) {
+    return 'İşaretli kelime: $word';
   }
 
   @override

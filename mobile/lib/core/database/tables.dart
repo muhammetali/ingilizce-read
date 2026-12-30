@@ -8,6 +8,9 @@ import 'package:litline/core/progress/local_day.dart';
 class CatalogState extends Table {
   TextColumn get course => text()();
   IntColumn get version => integer()();
+
+  /// Its BCP 47 code.
+  TextColumn get learningLanguage => text()();
   TextColumn get manifestSha256 => text()();
   IntColumn get fetchedAt => integer().map(const MomentConverter())();
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,7 +168,8 @@ void main() {
     expect(find.text('Bu cümlede işaretli kelimenin anlamı ne?'), findsOneWidget);
     final sentence = tester.widget<MarkerStroke>(find.byType(MarkerStroke));
     expect(sentence.range!.textInside(sentence.text), 'ticket');
-    expect(find.bySemanticsLabel('Deniz buys a ticket. İşaretli kelime: ticket'), findsOneWidget);
+    final said = tester.getSemantics(find.bySemanticsLabel('Deniz buys a ticket. İşaretli kelime: ticket'));
+    expect(partsInOtherLanguages(said.attributedLabel), [('en', 'Deniz buys a ticket.'), ('en', 'ticket')]);
     expect([for (final option in quizOf(tester).item.options) option], unorderedEquals(['bilet', 'çanta', 'yol']));
     await choose(tester, right: false);
     expect(find.text('Deniz bir bilet alır.'), findsOneWidget);
