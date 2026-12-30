@@ -41,6 +41,7 @@ RULES = Rules(
         Respelling("wind", _BASE, "wined"),
     ),
     alone={"a": "ɐ"},
+    weak_words=frozenset({"has"}),
     carriers=("This is the word.", "Listen to the word."),
     voice_sample="Hello! I will read the stories to you. Listen to every word, and take your time.",
 )

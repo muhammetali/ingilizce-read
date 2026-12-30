@@ -13,6 +13,7 @@ from apps.content.models import Sentence, Story, Token
 from apps.curriculum.models import PartOfSpeech
 from apps.pipeline import sound
 from apps.pipeline.errors import ProductionError
+from apps.pipeline.language.rules import rules_of
 from apps.pipeline.language.speech import speech_form, speech_text
 from apps.pipeline.models import Job
 from apps.pipeline.providers import tts_provider
@@ -27,7 +28,7 @@ MAX_GUESSED = 0.2
 MAX_LATE_MS = 200
 """A voice reports a word a little later than it is heard. More than this is a sound that belongs to no word."""
 MEANINGFUL = {PartOfSpeech.NOUN, PartOfSpeech.VERB, PartOfSpeech.ADJ, PartOfSpeech.ADV}
-"""Words like "to" and "has" are weaker in a sentence than alone. These are not."""
+"""Words like "to" and "is" are weaker in a sentence than alone. These are not, but for the weak words of a language."""
 
 
 class SpeechError(ProductionError):
@@ -105,8 +106,11 @@ def _speak_sentence(
     samples, earlier = sound.trim(samples, rate)
     duration = sound.length_ms(samples, rate)
     times, is_clean = _heard([_moved(time, earlier, duration) for time in result.times], duration)
+    weak = rules_of(voice.language.code).weak_words
     unsure = [
-        token.text for token, time in zip(tokens, times, strict=True) if time.is_different and token.pos in MEANINGFUL
+        token.text
+        for token, time in zip(tokens, times, strict=True)
+        if time.is_different and token.pos in MEANINGFUL and token.text.lower() not in weak
     ]
     guessed = sum(time.is_guessed for time in times)
     if unsure:

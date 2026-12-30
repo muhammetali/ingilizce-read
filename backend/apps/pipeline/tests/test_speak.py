@@ -142,6 +142,14 @@ def test_a_word_that_sounds_otherwise_than_alone_is_for_a_person_to_judge(story,
     assert f"{voice}, 2. cümle: tek başına başka okunuyor: is" in lines
 
 
+def test_a_verb_that_is_always_weaker_in_a_sentence_is_not_marked(story, voice):
+    """ "She has a bag." was marked in every story, and nothing was wrong with it."""
+    Token.objects.filter(sentence__index=1, index=1).update(text="Has", pos="VERB")
+    _, second, lines = reviewed(story, voice, changed(is_different=True))
+    assert not second.needs_review
+    assert not [line for line in lines if line.startswith(f"{voice}, 2. cümle")]
+
+
 def test_one_guessed_word_of_many_is_no_reason_to_listen(story, voice):
     first, _, _ = reviewed(story, voice, changed(is_guessed=True))
     assert (first.timing_source, first.needs_review) == ("interpolated", False)

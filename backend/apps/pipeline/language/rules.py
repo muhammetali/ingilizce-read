@@ -36,6 +36,8 @@ class Rules:
     respellings: tuple[Respelling, ...]
     alone: Mapping[str, str]
     """Words that a voice would read as the name of a letter when they stand alone, with their sound (IPA)."""
+    weak_words: frozenset[str]
+    """Verbs and other words with a meaning that are always weaker in a sentence than alone, in lower case."""
     carriers: tuple[str, ...]
     """Spoken before a word that is recorded alone, and cut away again. Whole sentences: only after one do all voices
     make a real pause. Even then a voice runs into some word now and again; that word is spoken after the next one."""
