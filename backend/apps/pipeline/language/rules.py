@@ -36,9 +36,9 @@ class Rules:
     respellings: tuple[Respelling, ...]
     alone: Mapping[str, str]
     """Words that a voice would read as the name of a letter when they stand alone, with their sound (IPA)."""
-    carrier: str
-    """Spoken before a word that is recorded alone, and cut away again. A whole sentence: only after one do all
-    voices make a real pause."""
+    carriers: tuple[str, ...]
+    """Spoken before a word that is recorded alone, and cut away again. Whole sentences: only after one do all voices
+    make a real pause. Even then a voice runs into some word now and again; that word is spoken after the next one."""
     voice_sample: str
     """What a voice says to introduce itself in the panel."""
 

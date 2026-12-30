@@ -47,6 +47,18 @@ def test_a_word_alone_has_silence_on_both_sides(voice):
     assert any(loud)
 
 
+def test_a_word_is_recorded_although_the_voice_makes_no_pause_after_the_first_carrier():
+    """Found with a real story: this voice runs "This is the word. Seat." together."""
+    voice = make_voice(
+        language=make_language(code="en"), provider="kokoro", provider_voice="am_michael", accent="en-US", rate=0.85
+    )
+    tts = tts_provider(voice)
+    samples, rate = sound.from_wav(tts.record_word(tts.pronunciation("seat", voice), voice))
+    loud = sound.loud_windows(samples, rate)
+    assert not any(loud[:2])
+    assert 200 < sound.length_ms(samples, rate) < 1500
+
+
 def test_an_article_alone_is_not_the_name_of_a_letter(voice):
     assert tts_provider(voice).pronunciation("A", voice) == "ɐ"
 
@@ -142,3 +154,39 @@ def test_a_word_that_cannot_be_separated_is_refused(pause, extra, message):
 
     with pytest.raises(WordNotClean, match=message):
         cut_word(*spoken(pause, hum(extra)))
+
+
+@pytest.fixture
+def carriers_tried(voice, monkeypatch):
+    """An engine that makes a pause only after the carriers whose numbers are given."""
+    from apps.pipeline.providers import kokoro
+
+    carriers, tried = rules_of("en").carriers, []
+
+    def pausing_after(*numbers):
+        def speak(phonemes, _voice):
+            number = next(n for n, carrier in enumerate(carriers) if phonemes.startswith(carrier))
+            tried.append(number)
+            return spoken(200 if number in numbers else 20)
+
+        monkeypatch.setattr(kokoro, "_phonemes", lambda text, _voice: text)
+        monkeypatch.setattr(kokoro, "_speak", speak)
+        return tried
+
+    return pausing_after
+
+
+def test_the_next_carrier_is_spoken_only_if_the_word_is_not_clean(voice, carriers_tried):
+    tried = carriers_tried(0, 1)
+    tts_provider(voice).record_word("bus", voice)
+    assert tried == [0]
+
+
+def test_a_word_that_is_clean_after_no_carrier_is_refused_with_its_name(voice, carriers_tried):
+    from apps.pipeline.providers.kokoro import WordNotClean
+
+    tried = carriers_tried()
+    with pytest.raises(WordNotClean, match="bus: no pause"):
+        tts_provider(voice).record_word("bus", voice)
+    assert tried == list(range(len(rules_of("en").carriers)))
+    assert len(tried) > 1

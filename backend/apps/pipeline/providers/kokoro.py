@@ -42,12 +42,14 @@ class KokoroTts:
 
     def record_word(self, pronunciation: str, voice: Voice) -> bytes:
         """Spoken behind a throwaway sentence: some voices begin with a short sound that belongs to no word."""
-        carrier = _phonemes(rules_of(voice.language.code).carrier, voice)
-        samples, rate, marks = _speak(f"{carrier} {pronunciation}.", voice)
-        try:
-            return sound.to_wav(cut_word(samples, rate, marks), rate)
-        except WordNotClean as error:
-            raise WordNotClean(f"{voice} {pronunciation}: {error}") from error
+        problems = []
+        for carrier in rules_of(voice.language.code).carriers:
+            samples, rate, marks = _speak(f"{_phonemes(carrier, voice)} {pronunciation}.", voice)
+            try:
+                return sound.to_wav(cut_word(samples, rate, marks), rate)
+            except WordNotClean as error:
+                problems.append(str(error))
+        raise WordNotClean(f"{voice} {pronunciation}: {', '.join(problems)}")
 
 
 def cut_word(samples: bytes, rate: int, marks: Sequence[Mark]) -> bytes:
