@@ -2,6 +2,10 @@
 	admin off
 	auto_https off
 	persist_config off
+	# The proxy in front, on the same machine, says from where and how a request came.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :8080 {
@@ -25,7 +29,25 @@
 		header @missing Cache-Control "no-store"
 		file_server
 	}
+	# The files of the panel. Only the image of the live server has them; the server of the developer sends its own.
+	@panel {
+		path /static/*
+		file {
+			root /srv
+		}
+	}
+	handle @panel {
+		root * /srv
+		@hashed path_regexp \.[0-9a-f]{12}\.[a-z0-9]+$
+		@plain not path_regexp \.[0-9a-f]{12}\.[a-z0-9]+$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @plain Cache-Control "public, max-age=60"
+		file_server
+	}
 	handle {
-		reverse_proxy web:8000
+		reverse_proxy web:8000 {
+			# While a new version takes the place of the old one, a question waits instead of failing.
+			lb_try_duration 15s
+		}
 	}
 }

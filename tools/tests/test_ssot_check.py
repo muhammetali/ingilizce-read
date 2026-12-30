@@ -23,6 +23,10 @@ LLM_KEY=
 POSTGRES_PASSWORD=change-me
 """,
     "docker-compose.yml": "password: ${POSTGRES_PASSWORD:?run make setup}\n",
+    "infra/server/.env.example": "SERVER_KEY=change-me\nAPI_HOST=api.example\nCERTIFICATE_KEY_FILE=/etc/example.pem\n",
+    "docker-compose.prod.yml": "key: ${SERVER_KEY:?}\nimage: web:${APP_VERSION:?}\n",
+    "infra/server/nginx.conf": "ssl_certificate_key @CERTIFICATE_KEY_FILE@;\n",
+    "infra/server/release.sh": 'curl "$(value API_HOST)"\n',
     "backend/config/env.py": "import os\n\nvalue = os.environ.get(name)\n",
     "backend/config/settings/base.py": """\
 KEY = env.required("SECRET_KEY")
@@ -99,6 +103,24 @@ VIOLATIONS = {
         CLEAN[".env.example"].replace("LLM_KEY=", "LLM_KEY=abc"),
         4,
         "LLM_KEY must stay empty or change-me",
+    ),
+    "a variable missing on the server": (
+        "infra/server/nginx.conf",
+        CLEAN["infra/server/nginx.conf"] + "server_name @SITE_HOST@;\n",
+        2,
+        "SITE_HOST is not in infra/server/.env.example",
+    ),
+    "a variable nobody reads on the server": (
+        "infra/server/.env.example",
+        CLEAN["infra/server/.env.example"] + "OLD_NAME=1\n",
+        4,
+        "nothing reads OLD_NAME",
+    ),
+    "a real value in the example of the server": (
+        "infra/server/.env.example",
+        CLEAN["infra/server/.env.example"].replace("SERVER_KEY=change-me", "SERVER_KEY=abc"),
+        1,
+        "SERVER_KEY must stay empty or change-me",
     ),
     "the environment outside config": (SERVICE, 'import os\nx = os.environ["A"]\n', 2, "backend/config only"),
     "a colour by number": (APP, "final c = Color(0xFF000000);\n", 1, "fixed colour"),

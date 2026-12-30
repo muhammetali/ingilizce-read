@@ -40,6 +40,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 [dependency-groups]
+# Answers the requests on the live server; the developer's computer has the server of Django.
+server = ["gunicorn>=27.0.1"]
 # Only the image of the worker has the groups `llm`, `language` and `speech`.
 llm = ["anthropic>=2.25.0"]
 language = [

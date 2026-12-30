@@ -18,6 +18,7 @@ from pathlib import Path
 EXCEPTION = re.compile(r"ssot-ok: \S+")
 
 ENV_EXAMPLE = ".env.example"
+SERVER_ENV_EXAMPLE = "infra/server/.env.example"
 CONFIG_DEFAULTS = "backend/apps/remote_config/defaults.json"
 CONTRACT = "contracts/openapi.json"
 
@@ -138,6 +139,28 @@ def environment_names(repository: Repository) -> Iterator[Problem]:
         yield Problem(ENV_EXAMPLE, listed[name], f"nothing reads {name}")
 
 
+def server_environment_names(repository: Repository) -> Iterator[Problem]:
+    """The .env.example of the live server lists exactly what its Compose file and its release script read."""
+    if SERVER_ENV_EXAMPLE not in repository.paths:
+        return
+    lines = repository.lines(SERVER_ENV_EXAMPLE)
+    listed = {match[1]: number for number, line in lines if (match := re.match(r"([A-Z][A-Z0-9_]*)=", line))}
+    read: dict[str, tuple[str, int]] = {}
+    for path, pattern in (
+        ("docker-compose.prod.yml", r"\$\{([A-Z][A-Z0-9_]*)"),
+        ("infra/server/nginx.conf", r"@([A-Z][A-Z0-9_]*)@"),
+        ("infra/server/release.sh", r"\bvalue ([A-Z][A-Z0-9_]*)"),
+    ):
+        source = repository.text(path) if path in repository.paths else ""
+        for match in re.finditer(pattern, source):
+            read.setdefault(match[1], (path, line_of(source, match.start())))
+    # The release script knows it: the name of the folder it is in.
+    for name in read.keys() - listed.keys() - {"APP_VERSION"}:
+        yield Problem(*read[name], f"{name} is not in {SERVER_ENV_EXAMPLE}")
+    for name in listed.keys() - read.keys():
+        yield Problem(SERVER_ENV_EXAMPLE, listed[name], f"nothing reads {name}")
+
+
 def environment_access(repository: Repository) -> Iterator[Problem]:
     paths = [path for path in repository.code("backend/", suffix=".py") if not path.startswith("backend/config/")]
     message = "environment variables are read in backend/config only; use django.conf.settings"
@@ -216,11 +239,14 @@ def secrets(repository: Repository) -> Iterator[Problem]:
                 yield Problem(path, number, "a long random word; is it a key?")
             if any(map(is_public_address, _ADDRESS.findall(line))):
                 yield Problem(path, number, "the address of a server")
-    if ENV_EXAMPLE in repository.paths:
-        for number, line in repository.lines(ENV_EXAMPLE):
+    for path in {ENV_EXAMPLE, SERVER_ENV_EXAMPLE}.intersection(repository.paths):
+        for number, line in repository.lines(path):
             name, _, value = line.partition("=")
-            if re.fullmatch(r"[A-Z][A-Z0-9_]*", name) and _SECRET_NAME.search(name) and value not in {"", "change-me"}:
-                yield Problem(ENV_EXAMPLE, number, f"{name} must stay empty or change-me")
+            # Where a key lies is no secret.
+            if name.endswith("_FILE") or not re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
+                continue
+            if _SECRET_NAME.search(name) and value not in {"", "change-me"}:
+                yield Problem(path, number, f"{name} must stay empty or change-me")
 
 
 def is_random(word: str) -> bool:
@@ -241,6 +267,7 @@ def line_of(source: str, position: int) -> int:
 
 CHECKS: tuple[Callable[[Repository], Iterator[Problem]], ...] = (
     environment_names,
+    server_environment_names,
     environment_access,
     fixed_colors,
     fixed_styles,

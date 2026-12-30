@@ -1,0 +1,124 @@
+# The live server, which belongs to other projects as well: nothing here listens to the outside, takes more than its
+# share or can touch what is not its own. infra/server/release.sh runs it there; `make rehearsal` tries all of it here.
+name: litline
+
+# No rights, no writing outside the volumes, an end to every log and to every runaway process.
+x-guarded: &guarded
+  restart: unless-stopped
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+x-django: &django
+  <<: *guarded
+  environment: &django-environment
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    APP_VERSION: ${APP_VERSION:?}
+    SECRET_KEY: ${SECRET_KEY:?}
+    ALLOWED_HOSTS: ${API_HOST:?}
+    ADMIN_PATH: ${ADMIN_PATH:?}
+    DATABASE_URL: postgres://litline:${POSTGRES_PASSWORD:?}@postgres:5432/litline
+    WORK_STORAGE_DIR: /data/work
+    PUBLISH_STORAGE: filesystem
+    PUBLISH_DIR: /data/publish
+    CONTENT_PUBLIC_BASE_URL: https://${CONTENT_HOST:?}
+    LLM_PROVIDER: ${LLM_PROVIDER:?}
+    PARSER_PROVIDER: fake
+  volumes:
+    - work:/data/work
+    - publish:/data/publish
+  networks: [inside]
+
+services:
+  postgres:
+    <<: *guarded
+    image: postgres:18-alpine
+    user: postgres
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70"]
+    environment:
+      POSTGRES_USER: litline
+      POSTGRES_DB: litline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+    networks: [inside]
+    shm_size: 128m
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 100
+    # Writes down what it holds before it ends.
+    stop_grace_period: 1m
+    healthcheck:
+      # Over TCP: while the image prepares a new database it listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litline", "-d", "litline"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
+      timeout: 3s
+
+  web:
+    <<: *django
+    image: ${IMAGES:?}/web:${APP_VERSION:?}
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 100
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-m", "config.health"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
+      timeout: 5s
+
+  worker:
+    <<: *django
+    image: ${IMAGES:?}/worker:${APP_VERSION:?}
+    environment:
+      <<: *django-environment
+      PARSER_PROVIDER: spacy
+    # The library that turns words into sounds is loaded from a copy of its own, which it puts there.
+    tmpfs: ["/tmp:exec"]
+    # As many processors as the voice has THREADS (kokoro.py). Speaking a story keeps them busy for minutes;
+    # whatever else the server has to do goes first.
+    cpus: 2
+    cpu_shares: 128
+    mem_limit: 3g
+    pids_limit: 200
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # The step at hand is finished first; what takes longer is done again by the next worker.
+    stop_grace_period: 1m
+
+  caddy:
+    <<: *guarded
+    image: ${IMAGES:?}/caddy:${APP_VERSION:?}
+    ports:
+      - "127.0.0.1:${PORT:?}:8080"
+    volumes:
+      - publish:/srv/publish:ro
+    networks: [inside, front]
+    cpus: 1
+    mem_limit: 128m
+    pids_limit: 100
+    depends_on:
+      web:
+        condition: service_healthy
+
+networks:
+  # No way out: neither the database nor the code that handles the stories needs the internet.
+  inside:
+    internal: true
+  front:
+
+volumes:
+  postgres:
+  work:
+  publish:

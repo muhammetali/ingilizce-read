@@ -99,6 +99,12 @@ def test_a_missing_or_broken_model_is_reported(voice, settings, tmp_path):
     kokoro._engine.cache_clear()
 
 
+def test_the_model_does_not_start_more_threads_than_the_server_lets_it_use():
+    from apps.pipeline.providers import kokoro
+
+    assert kokoro._engine().sess.get_session_options().intra_op_num_threads == kokoro.THREADS
+
+
 # Cutting a word off, with made-up sounds
 
 

@@ -1,5 +1,6 @@
 """The settings modules, loaded in a fresh process the way the server loads them."""
 
+import secrets
 import subprocess
 import sys
 
@@ -20,14 +21,23 @@ COMPLETE = {
 }
 
 
+def run(*arguments: str, variables: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, *arguments], env=variables, capture_output=True, text=True, check=False)
+
+
 def load(module: str, variables: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    code = f"import {module} as s; print(s.DEBUG, s.ADMIN_PATH)"
-    return subprocess.run([sys.executable, "-c", code], env=variables, capture_output=True, text=True, check=False)
+    return run("-c", f"import {module} as s; print(s.DEBUG, s.ADMIN_PATH)", variables=variables)
 
 
 def test_production_loads_with_debugging_off():
     result = load("config.settings.prod", COMPLETE)
     assert result.stdout == "False hidden-door\n", result.stderr
+
+
+def test_django_has_nothing_to_say_against_the_production_settings():
+    variables = COMPLETE | {"DJANGO_SETTINGS_MODULE": "config.settings.prod", "SECRET_KEY": secrets.token_hex(32)}
+    result = run("manage.py", "check", "--deploy", "--fail-level", "INFO", variables=variables)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize("name", sorted(COMPLETE))

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from django.conf import settings
 from kokoro_onnx import Kokoro
+from onnxruntime import InferenceSession, SessionOptions
 
 from apps.audio.models import Voice
 from apps.pipeline import sound
@@ -15,6 +16,9 @@ from apps.pipeline.timing_map import Mark, Word, map_timings
 
 from .base import ProviderError, ProviderMisconfigured, ProviderRejected, SynthesisResult
 
+THREADS = 2
+"""As many as the live server gives the worker processors. Left alone, the model starts one for each processor of the
+machine, and they wait for each other: six times slower within that limit."""
 MIN_PAUSE_MS = 60
 MAX_LATE_MS = 200
 """The engine reports a sound a little later than it is heard; more than this is another sound."""
@@ -87,7 +91,10 @@ def _engine() -> Kokoro:
         raise ProviderMisconfigured("KOKORO_MODEL_DIR is empty; the image of the worker sets it.")
     folder = Path(settings.KOKORO_MODEL_DIR)
     try:
-        engine = Kokoro(str(folder / "model.onnx"), str(folder / "voices.bin"))
+        options = SessionOptions()
+        options.intra_op_num_threads = THREADS
+        session = InferenceSession(str(folder / "model.onnx"), options, providers=["CPUExecutionProvider"])
+        engine = Kokoro.from_session(session, str(folder / "voices.bin"))
     except Exception as error:  # the errors of onnxruntime have no class of their own in common
         raise ProviderMisconfigured(f"The voice model in {folder} cannot be loaded: {error}") from error
     if not engine.has_timings:
