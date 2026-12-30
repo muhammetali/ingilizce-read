@@ -21,6 +21,9 @@ class FakeDevice {
 
   final notifications = FakeNotifications();
 
+  /// Whether it is on a connection that costs nothing.
+  bool isOnWifi = false;
+
   FakeAudioEngine get engine => engines.last;
   FakeClipPlayer get words => clipPlayers.last;
 

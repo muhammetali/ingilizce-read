@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/router.dart';
 import 'package:litline/core/config/remote_config.dart';
+import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/database/tables.dart' show EventType, StoryState;
@@ -162,6 +163,46 @@ void main() {
       expect(find.text('Bitti.'), findsOneWidget);
       disk.full = false;
       expect(await written(container, EventType.storyCompleted), isEmpty);
+    });
+
+    group('at its end', () {
+      /// The voices with which the next story can be read without a network. The library behind the reader does not know
+      /// yet: it rests while it cannot be seen.
+      Future<List<String>> voicesOfNext(ProviderContainer container) async =>
+          (await container.read(storedStoriesProvider).of('story-2')).voices;
+
+      testWidgets('brings the next one on a free connection, with the voice of the reader', (tester) async {
+        device.isOnWifi = true;
+        final container = await openStory(tester);
+        await container.read(preferencesStoreProvider).choose(Choice.voice, 'en-us-2');
+        await tester.pumpAndSettle();
+        expect(await voicesOfNext(container), isEmpty);
+        await hearAll(tester, device);
+        await tester.pumpAndSettle();
+        expect(find.text('Bitti.'), findsOneWidget);
+        await pumpAFewTimes(tester);
+        expect(await voicesOfNext(container), ['en-us-2']);
+      });
+
+      testWidgets('asks for nothing on mobile data', (tester) async {
+        final container = await openStory(tester);
+        content.asked.clear();
+        await hearAll(tester, device);
+        await tester.pumpAndSettle();
+        expect(content.asked, isEmpty);
+        expect(await voicesOfNext(container), isEmpty);
+      });
+
+      testWidgets('does not mind when the next one cannot be brought', (tester) async {
+        device.isOnWifi = true;
+        final container = await openStory(tester);
+        content.broken = DioExceptionType.connectionError;
+        await hearAll(tester, device);
+        await tester.pumpAndSettle();
+        expect(find.text('Bitti.'), findsOneWidget);
+        expect(await written(container, EventType.storyCompleted), hasLength(1));
+        expect(await voicesOfNext(container), isEmpty);
+      });
     });
 
     testWidgets('tells only a newcomer how it works', (tester) async {

@@ -12,6 +12,7 @@ dependencies:
   api_client:
     path: ../packages/api_client
   clock: ^1.1.2
+  connectivity_plus: ^7.3.2
   crypto: ^3.0.8
   design_system:
     path: ../packages/design_system

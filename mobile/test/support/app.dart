@@ -14,6 +14,7 @@ import 'package:litline/core/database/database.dart';
 import 'package:litline/core/device/phone_notifications.dart';
 import 'package:litline/core/device/players.dart';
 import 'package:litline/core/device/screen_light.dart';
+import 'package:litline/core/network/connection.dart';
 import 'package:litline/core/network/server.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
@@ -59,6 +60,7 @@ ProviderContainer appContainer(
         clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
         screenLightProvider.overrideWithValue(phone.light),
         phoneNotificationsProvider.overrideWithValue(phone.notifications),
+        freeConnectionProvider.overrideWithValue(() async => phone.isOnWifi),
         appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
         previewFilesProvider.overrideWithValue(previewFiles ?? MemoryFiles()),
         previewTokenProvider.overrideWithValue(tokens),

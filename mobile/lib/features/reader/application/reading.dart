@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/remote_config.dart';
+import 'package:litline/core/content/story_ahead.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/device/players.dart';
 import 'package:litline/core/device/screen_light.dart';
@@ -210,7 +211,9 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     _isFinished = true;
     // Whoever has fallen asleep does not need the light.
     _light?.close();
-    final Reading(:mode, :time) = state.requireValue;
+    final Reading(:mode, :opened, :time) = state.requireValue;
+    // While the reader looks at the end of this story, and perhaps at its questions, the next one can arrive.
+    unawaited(attempt(ref.read(storyAheadProvider).bringAfter(opened.row)));
     final log = ref.read(eventLogProvider);
     final rounds = ref.read(storyRoundsProvider);
     // A phone without room keeps nothing of it. The story is over all the same.
