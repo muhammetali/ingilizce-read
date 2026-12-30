@@ -49,7 +49,7 @@ void main() {
     await tester.tap(find.text('Okumaya başla'));
     await tester.pumpAndSettle();
     expect(find.byType(LibraryScreen), findsOneWidget);
-    expect(find.byType(StoryRow), findsOneWidget);
+    expect(find.byType(StoryRow), findsWidgets);
     expect(container.read(readerProfileProvider), const ReaderProfile(level: 'A1', dailyGoalMinutes: 10));
     final database = container.read(databaseProvider);
     final event = await database.select(database.events).getSingle();

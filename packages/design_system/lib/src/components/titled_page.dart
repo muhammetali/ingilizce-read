@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 /// A page that scrolls under its title. On a tablet it is a column in the middle. With [onRefresh] it can be pulled
 /// down, and shows that until the future ends.
 class TitledPage extends StatelessWidget {
-  const TitledPage({super.key, required this.title, required this.children, this.onRefresh});
+  const TitledPage({super.key, required this.title, this.action, required this.children, this.onRefresh});
 
   final String title;
+
+  /// At the end of the line of the title.
+  final Widget? action;
   final List<Widget> children;
   final RefreshCallback? onRefresh;
 
@@ -23,9 +26,18 @@ class TitledPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: Semantics(
-                header: true,
-                child: Text(title, style: AppText.screenTitle.copyWith(color: colors.ink)),
+              child: Row(
+                children: [
+                  Expanded(
+                    // On its own, or a screen reader would read it together with the action.
+                    child: Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(title, style: AppText.screenTitle.copyWith(color: colors.ink)),
+                    ),
+                  ),
+                  if (action case final action?) Semantics(container: true, child: action),
+                ],
               ),
             ),
             ...children,

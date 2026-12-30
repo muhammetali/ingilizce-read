@@ -6,4 +6,20 @@ abstract final class Paths {
   static const library = '/library';
   static const review = '/review';
   static const progress = '/progress';
+
+  static const _reader = '/reader';
+  static const reader = '$_reader/:$storyId';
+
+  static const storyId = 'storyId';
+  static const level = 'level';
+
+  /// Whether a story begins anew, wherever it was left.
+  static const fromStart = 'from-start';
+
+  static String toGoal({required String level}) => _with(onboardingGoal, {Paths.level: level});
+  static String toReader(String storyId, {bool fromStart = false}) =>
+      _with('$_reader/${Uri.encodeComponent(storyId)}', {if (fromStart) Paths.fromStart: ''});
+
+  static String _with(String path, Map<String, String> parameters) =>
+      parameters.isEmpty ? path : '$path?${Uri(queryParameters: parameters).query}';
 }

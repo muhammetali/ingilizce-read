@@ -96,6 +96,15 @@ void main() {
       expect((await story()).lastSentence, 1);
     });
 
+    test('has nothing to go on with once it is finished', () async {
+      await on(1, [
+        const StoryOpened('s'),
+        const SentenceFinished('s', sentence: 1, mode: ReadingMode.listen),
+        const StoryCompleted('s', mode: ReadingMode.listen, seconds: 90),
+      ]);
+      expect(((await story()).state, (await story()).lastSentence), (StoryState.completed, null));
+    });
+
     test('knows when it was opened last', () async {
       await on(1, [const StoryOpened('s')]);
       await on(3, [const StoryOpened('s')]);

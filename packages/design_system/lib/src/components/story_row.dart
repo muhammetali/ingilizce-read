@@ -4,14 +4,14 @@ import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Where a story stands on this phone. [label] says it to a screen reader.
+/// What the end of the row says about a story. [label] says it to a screen reader.
 sealed class StoryStatus {
   const StoryStatus({this.label});
 
   final String? label;
 }
 
-/// Downloaded and not started.
+/// Can be read at once, and there is nothing else to say.
 class StoryReady extends StoryStatus {
   const StoryReady();
 }
@@ -39,9 +39,11 @@ class StoryStarted extends StoryStatus {
   final String position;
 }
 
-class StoryFinished extends StoryStatus {
-  const StoryFinished({required super.label, required this.marker});
+/// The highlighter over the title of a story that has been read. [label] says it to a screen reader.
+class ReadMark {
+  const ReadMark({required this.label, required this.marker});
 
+  final String label;
   final MarkerColor marker;
 }
 
@@ -54,8 +56,10 @@ class StoryRow extends StatelessWidget {
     required this.titleSupport,
     required this.info,
     required this.status,
+    this.read,
     this.onTap,
     this.onLongPress,
+    this.longPressHint,
   });
 
   final int order;
@@ -66,9 +70,15 @@ class StoryRow extends StatelessWidget {
   final String info;
   final StoryStatus status;
 
+  /// Null as long as the story has not been read to its end.
+  final ReadMark? read;
+
   /// Without it the row is only read, not a button.
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// What a long press leads to, for a screen reader.
+  final String? longPressHint;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +90,7 @@ class StoryRow extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: onTap != null,
+        onLongPressHint: onLongPress == null ? null : longPressHint,
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
@@ -103,8 +114,8 @@ class StoryRow extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (status is StoryFinished)
-                                MarkerStroke(text: title, style: titleStyle, marker: status.marker)
+                              if (read case final read?)
+                                MarkerStroke(text: title, style: titleStyle, marker: read.marker)
                               else
                                 Text(title, style: titleStyle),
                               const SizedBox(height: Space.s1),
@@ -121,7 +132,8 @@ class StoryRow extends StatelessWidget {
                     ),
                   ),
                   if (end != null) ...[const SizedBox(width: Space.s4), ExcludeSemantics(child: end)],
-                  if (status.label != null) Semantics(label: status.label, child: const SizedBox.shrink()),
+                  for (final label in [?read?.label, ?status.label])
+                    Semantics(label: label, child: const SizedBox.shrink()),
                 ],
               ),
             ),
@@ -132,7 +144,7 @@ class StoryRow extends StatelessWidget {
   }
 
   Widget? _end(AppColors colors) => switch (status) {
-    StoryReady() || StoryFinished() => null,
+    StoryReady() => null,
     StoryNotDownloaded() || StoryUnavailable() => Icon(Icons.download_rounded, color: colors.pencil),
     StoryDownloading(:final progress) => SizedBox.square(
       dimension: Space.s6,

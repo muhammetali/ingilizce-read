@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/query_provider.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/daily_goal.dart';
 import 'package:litline/core/progress/progress_event.dart';
@@ -37,7 +38,7 @@ class ReaderProfile {
 }
 
 /// What this phone knows of it. Screens read [readerProfileProvider].
-final savedReaderProfileProvider = StreamProvider<ReaderProfile>((ref) {
+final savedReaderProfileProvider = queryProvider<ReaderProfile>((ref) {
   final database = ref.watch(databaseProvider);
   final query = database.select(database.events)
     ..where(
@@ -52,7 +53,7 @@ final savedReaderProfileProvider = StreamProvider<ReaderProfile>((ref) {
       (profile, event) => profile._after(ProgressEvent.read(event.type, payload: event.payload)),
     ),
   );
-}, retry: (_, _) => null);
+});
 
 final readerProfileProvider = Provider<ReaderProfile>(
   (ref) => ref.watch(savedReaderProfileProvider).value ?? const ReaderProfile(),

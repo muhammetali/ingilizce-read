@@ -53,6 +53,85 @@ class AppLocalizationsTr extends AppLocalizations {
   String get library_title => 'Kütüphane';
 
   @override
+  String get level_title => 'Seviye';
+
+  @override
+  String library_level(String code) {
+    return 'Seviye $code, değiştir';
+  }
+
+  @override
+  String library_goal(int done, int goal) {
+    return 'Bugün $done / $goal dakika';
+  }
+
+  @override
+  String library_goal_label(int done, int goal) {
+    return 'Bugünkü hedef $goal dakika, $done dakikası tamam';
+  }
+
+  @override
+  String get library_goal_done => 'Bugünkü hedef tamam';
+
+  @override
+  String get library_continue => 'Devam et';
+
+  @override
+  String get library_next => 'Sıradaki';
+
+  @override
+  String get library_story_read => 'Bitti';
+
+  @override
+  String library_story_position(int done, int total) {
+    return '$done / $total';
+  }
+
+  @override
+  String library_story_position_label(int done, int total) {
+    return '$total cümleden $done tanesi okundu';
+  }
+
+  @override
+  String get library_story_downloading => 'İndiriliyor';
+
+  @override
+  String get library_story_not_downloaded => 'İndirilmemiş';
+
+  @override
+  String get library_story_unavailable => 'Okumak için internet gerekir';
+
+  @override
+  String get library_story_options => 'Seçenekler';
+
+  @override
+  String get library_download_failed => 'Hikâye indirilemedi. Yeniden dene.';
+
+  @override
+  String get library_download_offline => 'Bu hikâyeyi okumak için internete bağlan.';
+
+  @override
+  String get library_download_full => 'Hikâye indirilemedi. Telefonda yer aç.';
+
+  @override
+  String get library_story_restart => 'Baştan başla';
+
+  @override
+  String get library_story_words => 'Kelimeleri gör';
+
+  @override
+  String get library_story_remove => 'İndirileni sil';
+
+  @override
+  String get library_words_title => 'Yeni kelimeler';
+
+  @override
+  String get library_words_loading => 'Kelimeler yükleniyor';
+
+  @override
+  String get library_words_failed_title => 'Kelimeler yüklenemedi';
+
+  @override
   String get catalog_loading => 'Hikâyeler yükleniyor';
 
   @override

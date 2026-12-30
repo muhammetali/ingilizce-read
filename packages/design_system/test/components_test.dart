@@ -17,13 +17,16 @@ Widget page(Widget child, {PaperTheme paper = PaperTheme.white, bool reduceMotio
   ),
 );
 
-StoryRow row(StoryStatus status, {VoidCallback? onTap}) => StoryRow(
+StoryRow row(StoryStatus status, {ReadMark? read, VoidCallback? onTap, VoidCallback? onLongPress}) => StoryRow(
   order: 1,
   title: 'The Wrong Bus',
   titleSupport: 'Yanlış otobüs',
   info: '4 dakika, 86 kelime',
   status: status,
+  read: read,
   onTap: onTap ?? () {},
+  onLongPress: onLongPress,
+  longPressHint: 'Seçenekler',
 );
 
 void main() {
@@ -51,6 +54,12 @@ void main() {
       done.complete();
       await tester.pumpAndSettle();
       expect(find.byType(RefreshProgressIndicator), findsNothing);
+    });
+
+    testWidgets('has room for an action beside its title', (tester) async {
+      await tester.pumpWidget(page(const TitledPage(title: 'Kütüphane', action: Text('A1'), children: [])));
+      expect(tester.getCenter(find.text('A1')).dy, tester.getCenter(find.text('Kütüphane')).dy);
+      expect(tester.getTopRight(find.text('A1')).dx, tester.getTopRight(find.byType(ListView)).dx - Space.screen);
     });
 
     testWidgets('has nothing to pull when nothing can be refreshed', (tester) async {
@@ -220,7 +229,7 @@ void main() {
       expect(opened, 1);
     });
 
-    testWidgets('marks a finished story and no other', (tester) async {
+    testWidgets('marks a story that is read, wherever it is, and no other', (tester) async {
       const statuses = <StoryStatus>[
         StoryReady(),
         StoryNotDownloaded(label: 'İndirilmemiş'),
@@ -231,10 +240,28 @@ void main() {
       for (final status in statuses) {
         await tester.pumpWidget(page(row(status)));
         expect(find.byType(MarkerStroke), findsNothing, reason: '$status');
+        await tester.pumpWidget(
+          page(
+            row(
+              status,
+              read: const ReadMark(label: 'Bitti', marker: MarkerColor.pink),
+            ),
+          ),
+        );
+        expect(tester.widget<MarkerStroke>(find.byType(MarkerStroke)).marker, MarkerColor.pink);
+        final said = tester.getSemantics(find.byType(StoryRow)).label;
+        expect(said, allOf(contains('Bitti'), contains(status.label ?? '')));
       }
-      await tester.pumpWidget(page(row(const StoryFinished(label: 'Bitti', marker: MarkerColor.pink))));
-      expect(tester.widget<MarkerStroke>(find.byType(MarkerStroke)).marker, MarkerColor.pink);
-      expect(tester.getSemantics(find.byType(StoryRow)).label, contains('Bitti'));
+    });
+
+    testWidgets('tells a screen reader what a long press leads to', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(page(row(const StoryReady(), onLongPress: () => pressed++)));
+      final semantics = tester.getSemantics(find.byType(StoryRow));
+      expect(semantics.getSemanticsData().hasAction(SemanticsAction.longPress), isTrue);
+      expect(semantics.hintOverrides?.onLongPressHint, 'Seçenekler');
+      await tester.longPress(find.byType(StoryRow));
+      expect(pressed, 1);
     });
   });
 
@@ -328,6 +355,33 @@ void main() {
         await tester.pumpAndSettle();
       }
     }
+
+    testWidgets('lies over a page inside a page', (tester) async {
+      await tester.pumpWidget(
+        page(
+          Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (context) => TextButton(
+                onPressed: () => showAppSheet<void>(context, builder: (_) => const Text('sayfa')),
+                child: const Text('aç'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pumpAndSettle();
+      expect(find.ancestor(of: find.text('sayfa'), matching: find.byType(Navigator)), findsOneWidget);
+    });
+
+    testWidgets('offers what can be done as whole lines', (tester) async {
+      var done = 0;
+      await open(tester, SheetAction(icon: Icons.replay_rounded, label: 'Baştan başla', onPressed: () => done++));
+      expect(tester.getSize(find.byType(SheetAction)).height, Space.choice);
+      expect(tester.getSemantics(find.byType(SheetAction)).getSemanticsData().flagsCollection.isButton, isTrue);
+      await tester.tapAt(tester.getRect(find.byType(SheetAction)).centerRight - const Offset(8, 0));
+      expect(done, 1);
+    });
 
     testWidgets('keeps its content above the keyboard', (tester) async {
       await open(tester, const Text('en alttaki satır'), keyboard: 300);

@@ -166,6 +166,144 @@ abstract class AppLocalizations {
   /// **'Kütüphane'**
   String get library_title;
 
+  /// Title of the sheet with the levels
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye'**
+  String get level_title;
+
+  /// Button with the level, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviye {code}, değiştir'**
+  String library_level(String code);
+
+  /// How much of the daily goal is reached
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün {done} / {goal} dakika'**
+  String library_goal(int done, int goal);
+
+  /// The same, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü hedef {goal} dakika, {done} dakikası tamam'**
+  String library_goal_label(int done, int goal);
+
+  /// The daily goal is reached
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü hedef tamam'**
+  String get library_goal_done;
+
+  /// Above the story that was left half way
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam et'**
+  String get library_continue;
+
+  /// Above the first story that has not been read
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki'**
+  String get library_next;
+
+  /// A story that has been read, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Bitti'**
+  String get library_story_read;
+
+  /// How many sentences of a story are read
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} / {total}'**
+  String library_story_position(int done, int total);
+
+  /// The same, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'{total} cümleden {done} tanesi okundu'**
+  String library_story_position_label(int done, int total);
+
+  /// A story on its way to the phone, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'İndiriliyor'**
+  String get library_story_downloading;
+
+  /// A story that is not on the phone, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilmemiş'**
+  String get library_story_not_downloaded;
+
+  /// A story that is not on the phone while there is no connection, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Okumak için internet gerekir'**
+  String get library_story_unavailable;
+
+  /// What a long press on a story opens, said to a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçenekler'**
+  String get library_story_options;
+
+  /// Shortly shown when a story could not be fetched
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâye indirilemedi. Yeniden dene.'**
+  String get library_download_failed;
+
+  /// Shortly shown when there is no connection to fetch a story
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hikâyeyi okumak için internete bağlan.'**
+  String get library_download_offline;
+
+  /// Shortly shown when the phone could not keep a story
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâye indirilemedi. Telefonda yer aç.'**
+  String get library_download_full;
+
+  /// In the sheet of a story that was left half way
+  ///
+  /// In tr, this message translates to:
+  /// **'Baştan başla'**
+  String get library_story_restart;
+
+  /// In the sheet of a story
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeleri gör'**
+  String get library_story_words;
+
+  /// In the sheet of a story that is on the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirileni sil'**
+  String get library_story_remove;
+
+  /// Above the new words of a story
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni kelimeler'**
+  String get library_words_title;
+
+  /// Said to a screen reader while the words of a story are fetched
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeler yükleniyor'**
+  String get library_words_loading;
+
+  /// The words of a story could not be fetched
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeler yüklenemedi'**
+  String get library_words_failed_title;
+
   /// Said to a screen reader while the first catalog is on its way
   ///
   /// In tr, this message translates to:

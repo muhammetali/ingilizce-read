@@ -46,11 +46,7 @@ class StoryOpener {
   /// [wantedVoice] is a code of the catalog; null leaves the choice to it. Throws a [Failure]. Without a network the
   /// story opens as well as the phone can: in an earlier version, or with the voice it has.
   Future<OpenStory> open(String storyId, {String? wantedVoice}) async {
-    final catalog = _ref.read(catalogStoreProvider);
-    final row = await catalog.story(storyId);
-    if (row == null) throw IntegrityFailure(storyId);
-    final course = _ref.read(envProvider).course;
-    final wanted = row.files.voiceFor(wanted: wantedVoice, standard: await catalog.standardVoice(course));
+    final (row, wanted) = await _find(storyId, wantedVoice);
     try {
       return await _read(row, wanted, await _bring(row, wanted));
     } on IntegrityFailure {
@@ -58,6 +54,20 @@ class StoryOpener {
       await _ref.read(storedStoriesProvider).remove(storyId);
       return _read(row, wanted, await _bring(row, wanted));
     }
+  }
+
+  /// Sees to it that the story can be opened without waiting for the network. Throws a [Failure] like [open].
+  Future<void> bring(String storyId, {String? wantedVoice}) async {
+    final (row, wanted) = await _find(storyId, wantedVoice);
+    await _bring(row, wanted);
+  }
+
+  Future<(StoryRow, String voice)> _find(String storyId, String? wantedVoice) async {
+    final catalog = _ref.read(catalogStoreProvider);
+    final row = await catalog.story(storyId);
+    if (row == null) throw IntegrityFailure(storyId);
+    final standard = await catalog.standardVoice(_ref.read(envProvider).course);
+    return (row, row.files.voiceFor(wanted: wantedVoice, standard: standard));
   }
 
   /// Sees to the files and says with which voice the story can be read.

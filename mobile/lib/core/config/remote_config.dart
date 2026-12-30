@@ -6,6 +6,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/query_provider.dart';
 import 'package:litline/core/network/failures.dart';
 import 'package:litline/core/network/server.dart';
 
@@ -39,10 +40,7 @@ class RemoteConfigStore {
 final remoteConfigStoreProvider = Provider<RemoteConfigStore>((ref) => RemoteConfigStore(ref.watch(databaseProvider)));
 
 /// What this phone knows of it. The app reads [remoteConfigProvider].
-final savedRemoteConfigProvider = StreamProvider<RemoteConfig>(
-  (ref) => ref.watch(remoteConfigStoreProvider).watch(),
-  retry: (_, _) => null,
-);
+final savedRemoteConfigProvider = queryProvider<RemoteConfig>((ref) => ref.watch(remoteConfigStoreProvider).watch());
 
 /// The settings that can change without a new version of the app: what the server said last, and the first values of
 /// the contract until it has said something.

@@ -283,7 +283,7 @@ class _Stories extends StatelessWidget {
       ),
       const SizedBox(height: Space.s2),
       for (final (index, status) in const <StoryStatus>[
-        StoryFinished(label: 'Bitti', marker: MarkerColor.yellow),
+        StoryReady(),
         StoryStarted(label: '12 cümlenin 5’i okundu', position: '5 / 12'),
         StoryReady(),
         StoryDownloading(label: 'İndiriliyor', progress: 0.6),
@@ -297,6 +297,7 @@ class _Stories extends StatelessWidget {
           titleSupport: index == 0 ? 'Yanlış otobüs' : 'Komşunun kedisi',
           info: '4 dakika, 86 kelime',
           status: status,
+          read: index == 0 ? const ReadMark(label: 'Bitti', marker: MarkerColor.yellow) : null,
           onTap: () {},
         ),
       ],
@@ -314,6 +315,7 @@ class _SheetContent extends StatelessWidget {
       Text('Seviye', style: _ink(context, AppText.sectionTitle)),
       const SizedBox(height: Space.s2),
       Text('Kısa ve basit cümleler.', style: _ink(context, AppText.body)),
+      SheetAction(icon: Icons.replay_rounded, label: 'Baştan başla', onPressed: () {}),
     ],
   );
 }

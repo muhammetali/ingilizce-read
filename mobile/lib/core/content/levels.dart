@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/query_provider.dart';
 
 /// The levels that have something to read, from the easiest on; null while this phone has no catalog.
-final levelsProvider = StreamProvider<List<LevelRow>?>((ref) {
+final levelsProvider = queryProvider<List<LevelRow>?>((ref) {
   final database = ref.watch(databaseProvider);
   final AppDatabase(:catalogState, :levels, :stories) = database;
   final withStories = existsQuery(
@@ -18,4 +18,4 @@ final levelsProvider = StreamProvider<List<LevelRow>?>((ref) {
         ..where(catalogState.course.equals(ref.watch(envProvider).course))
         ..orderBy([OrderingTerm(expression: levels.sortOrder)]);
   return query.watch().map((rows) => rows.isEmpty ? null : [for (final row in rows) ?row.readTableOrNull(levels)]);
-}, retry: (_, _) => null);
+});

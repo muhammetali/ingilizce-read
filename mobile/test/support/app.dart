@@ -74,6 +74,13 @@ Future<ProviderContainer> openApp(
   if (!newcomer) await welcome(container);
   await prepare(container);
   await tester.pumpWidget(appIn(container));
-  content.hold == null ? await tester.pumpAndSettle() : await tester.pump();
+  content.hold == null ? await tester.pumpAndSettle() : await pumpAFewTimes(tester);
   return container;
+}
+
+/// Lets the database answer while something on the screen never comes to rest.
+Future<void> pumpAFewTimes(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }

@@ -5,6 +5,7 @@ import 'package:litline/core/content/content_files.dart';
 import 'package:litline/core/content/seed.dart';
 import 'package:litline/core/content/story_files.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/query_provider.dart';
 import 'package:litline/core/database/tables.dart';
 
 /// The files of one story that are on this phone.
@@ -115,7 +116,6 @@ final storedStoriesProvider = Provider<StoredStories>(
 );
 
 /// By the id of the story.
-final storiesOnPhoneProvider = StreamProvider<Map<String, StoredStory>>(
+final storiesOnPhoneProvider = queryProvider<Map<String, StoredStory>>(
   (ref) => ref.watch(storedStoriesProvider).watch(),
-  retry: (_, _) => null,
 );

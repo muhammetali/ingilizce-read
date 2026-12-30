@@ -1,8 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/levels.dart';
-import 'package:litline/core/database/database.dart';
 import 'package:litline/core/widgets/catalog_missing.dart';
+import 'package:litline/core/widgets/level_sheet.dart';
 import 'package:litline/features/onboarding/presentation/onboarding_page.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,40 +41,16 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
                 child: SelectBox(
                   selected: row.code == level,
                   onPressed: () => setState(() => _level = row.code),
-                  child: _Level(row),
+                  child: LevelText(
+                    row,
+                    below: Text(row.sample, style: AppText.bodyEnglish.copyWith(color: AppColors.of(context).ink)),
+                  ),
                 ),
               ),
           ],
           AsyncError() => const [CatalogMissing(unreadable: true)],
           _ => const [CatalogMissing()],
         },
-      ],
-    );
-  }
-}
-
-class _Level extends StatelessWidget {
-  const _Level(this.level);
-
-  final LevelRow level;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            LevelChip(code: level.code),
-            const SizedBox(width: Space.s2),
-            Expanded(
-              child: Text(level.title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.s2),
-        Text(level.sample, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/query_provider.dart';
 import 'package:reader/reader.dart';
 
 /// How fast the stories are played.
@@ -128,10 +129,7 @@ class PreferencesStore {
 final preferencesStoreProvider = Provider<PreferencesStore>((ref) => PreferencesStore(ref.watch(databaseProvider)));
 
 /// What this phone knows of them. Screens read [preferencesProvider].
-final savedPreferencesProvider = StreamProvider<Preferences>(
-  (ref) => ref.watch(preferencesStoreProvider).watch(),
-  retry: (_, _) => null,
-);
+final savedPreferencesProvider = queryProvider<Preferences>((ref) => ref.watch(preferencesStoreProvider).watch());
 
 final preferencesProvider = Provider<Preferences>(
   (ref) => ref.watch(savedPreferencesProvider).value ?? const Preferences(),

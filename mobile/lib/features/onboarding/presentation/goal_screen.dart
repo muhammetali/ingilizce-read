@@ -1,9 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:litline/core/error_log.dart';
 import 'package:litline/core/progress/daily_goal.dart';
-import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/widgets/write_down.dart';
 import 'package:litline/features/onboarding/presentation/onboarding_page.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,13 +24,7 @@ class _GoalScreenState extends ConsumerState<GoalScreen> {
   Future<void> _finish() async {
     if (_writing) return;
     _writing = true;
-    try {
-      await ref.read(eventLogProvider).append(OnboardingCompleted(level: widget.level, dailyGoalMinutes: _minutes));
-    } on Exception catch (error, stack) {
-      logError(error, stack);
-      _writing = false;
-      if (mounted) showAppToast(context, AppLocalizations.of(context).save_failed);
-    }
+    _writing = await writeDown(context, ref, OnboardingCompleted(level: widget.level, dailyGoalMinutes: _minutes));
   }
 
   @override

@@ -9,9 +9,8 @@ import 'package:litline/features/onboarding/presentation/goal_screen.dart';
 import 'package:litline/features/onboarding/presentation/level_screen.dart';
 import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
 import 'package:litline/features/progress/presentation/progress_screen.dart';
+import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
-
-const _levelParameter = 'level';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final changes = _Changes();
@@ -34,23 +33,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Paths.onboardingLevel,
-        builder: (context, state) => LevelScreen(
-          onContinue: (level) =>
-              context.push(Uri(path: Paths.onboardingGoal, queryParameters: {_levelParameter: level}).toString()),
-        ),
+        builder: (context, state) => LevelScreen(onContinue: (level) => context.push(Paths.toGoal(level: level))),
       ),
       GoRoute(
         path: Paths.onboardingGoal,
-        redirect: (context, state) =>
-            state.uri.queryParameters.containsKey(_levelParameter) ? null : Paths.onboardingLevel,
-        builder: (context, state) => GoalScreen(level: state.uri.queryParameters[_levelParameter]!),
+        redirect: (context, state) => state.uri.queryParameters.containsKey(Paths.level) ? null : Paths.onboardingLevel,
+        builder: (context, state) => GoalScreen(level: state.uri.queryParameters[Paths.level]!),
+      ),
+      GoRoute(
+        path: Paths.reader,
+        builder: (context, state) => ReaderScreen(
+          storyId: state.pathParameters[Paths.storyId]!,
+          fromStart: state.uri.queryParameters.containsKey(Paths.fromStart),
+        ),
       ),
       // Every tab keeps its own place while another one is open.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Tabs(shell: shell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: Paths.library, builder: (context, state) => const LibraryScreen())],
+            routes: [
+              GoRoute(
+                path: Paths.library,
+                builder: (context, state) => LibraryScreen(
+                  onProgress: () => context.go(Paths.progress),
+                  onStory: (id, {required fromStart}) {
+                    // A story can be long on its way; by then the reader may be somewhere else.
+                    if (GoRouter.of(context).state.matchedLocation != Paths.library) return;
+                    context.push(Paths.toReader(id, fromStart: fromStart));
+                  },
+                ),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: Paths.review, builder: (context, state) => const ReviewScreen())],

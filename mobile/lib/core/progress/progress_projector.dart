@@ -99,7 +99,8 @@ class ProgressProjector {
     final table = _database.storyProgress;
     final known = await (_database.select(table)..where((row) => row.storyId.equals(id))).getSingleOrNull();
     final story = known ?? StoryProgressRow(storyId: id, state: StoryState.inProgress, completedCount: 0);
-    await _database.into(table).insertOnConflictUpdate(change(story));
+    // With its nulls: a row given as it is would leave the old value where the new one is null.
+    await _database.into(table).insertOnConflictUpdate(change(story).toCompanion(false));
   }
 
   Future<void> _day(LocalDay day, DailyActivityRow Function(DailyActivityRow day) change) async {

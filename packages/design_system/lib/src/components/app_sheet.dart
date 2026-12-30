@@ -1,11 +1,13 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/metrics.dart';
+import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The bottom sheet used everywhere: raised paper, a grip, and a dimmed page.
+/// The bottom sheet used everywhere: raised paper, a grip, and a dimmed page. It lies over the tabs as well.
 Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -54,6 +56,40 @@ class _SheetPaper extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Something that can be done from a sheet: a whole line of it. Its icon stands where the texts of the sheet begin.
+class SheetAction extends StatelessWidget {
+  const SheetAction({super.key, required this.icon, required this.label, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.choice),
+            child: Row(
+              children: [
+                Icon(icon, color: colors.pencil),
+                const SizedBox(width: Space.s4),
+                Expanded(
+                  child: Text(label, style: AppText.body.copyWith(color: colors.ink)),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
