@@ -1,6 +1,6 @@
 """From the note on a story to its sentences and words."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -16,6 +16,7 @@ from apps.pipeline.errors import ProductionError
 from apps.pipeline.grammar_lists import allowed_grammar, forbidden_grammar
 from apps.pipeline.language.rules import rules_of
 from apps.pipeline.language.sentences import split_sentences
+from apps.pipeline.language.speech import respell
 from apps.pipeline.language.text import normalize_text
 from apps.pipeline.language.tokenize import TokenSpan, tokenize
 from apps.pipeline.language.words import WordForm, word_forms
@@ -23,7 +24,7 @@ from apps.pipeline.lexemes import lexeme_of
 from apps.pipeline.model_calls import ModelCalls
 from apps.pipeline.models import Job, LlmCall
 from apps.pipeline.providers import llm_provider, parser
-from apps.pipeline.providers.base import Parser, ProviderError
+from apps.pipeline.providers.base import ParsedToken, Parser, ProviderError
 from apps.pipeline.validators import CheckedSentence, Findings, Severity, check
 from apps.pipeline.validators.vocabulary import MAX_PROPER_NAMES, MIN_TARGET_USES
 
@@ -152,7 +153,11 @@ def _read(story: Story, answer: StoryDraft, parser: Parser) -> _Version:
         raise WritingError("There is no story, or a sentence without a word.")
     parsed = parser.parse([text for _, text in texts], language.code)
     forms = word_forms(list(zip(spans, parsed, strict=True)), language.code)
-    words = [[_token(*word, language) for word in zip(*pair, strict=True)] for pair in zip(spans, forms, strict=True)]
+    spoken = [_spoken(*pair, language.code) for pair in zip(spans, parsed, strict=True)]
+    words = [
+        [_token(*word, language) for word in zip(*sentence, strict=True)]
+        for sentence in zip(spans, forms, spoken, strict=True)
+    ]
     checked = [
         CheckedSentence(index, text, tokens, pieces)
         for index, ((_, text), tokens, pieces) in enumerate(zip(texts, words, parsed, strict=True))
@@ -161,7 +166,12 @@ def _read(story: Story, answer: StoryDraft, parser: Parser) -> _Version:
     return _Version(answer, drafts, check(subject_of(story, checked)))
 
 
-def _token(span: TokenSpan, form: WordForm, language: Language) -> Token:
+def _spoken(spans: Sequence[TokenSpan], parsed: Sequence[ParsedToken], language_code: str) -> list[str]:
+    tags = {piece.start: piece.tag for piece in parsed}
+    return respell([span.text for span in spans], [tags.get(span.start, "") for span in spans], language_code)
+
+
+def _token(span: TokenSpan, form: WordForm, spoken_as: str, language: Language) -> Token:
     return Token(
         text=span.text,
         start=span.start,
@@ -169,6 +179,7 @@ def _token(span: TokenSpan, form: WordForm, language: Language) -> Token:
         lemma=form.lemma,
         pos=form.pos,
         is_contraction=form.is_contraction,
+        spoken_as=spoken_as,
         lexeme=lexeme_of(form, language),
     )
 

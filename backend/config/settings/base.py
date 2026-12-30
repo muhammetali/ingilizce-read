@@ -99,10 +99,8 @@ else:
 # Base forms, parts of speech and grammar. "fake" knows the sentences of the example stories only.
 PARSER_PROVIDER = env.choice("PARSER_PROVIDER", {"spacy", "fake"})
 
-TTS_PROVIDER = env.choice("TTS_PROVIDER", {"kokoro", "azure", "fake"})
-if TTS_PROVIDER == "azure":
-    AZURE_SPEECH_KEY = env.required("AZURE_SPEECH_KEY")
-    AZURE_SPEECH_REGION = env.required("AZURE_SPEECH_REGION")
+# Who speaks is a value of each voice. The image of the worker says where it has the files of the voice model.
+KOKORO_MODEL_DIR = env.optional("KOKORO_MODEL_DIR")
 
 LOGGING = {
     "version": 1,
@@ -110,4 +108,6 @@ LOGGING = {
     "formatters": {"line": {"format": "{asctime} {levelname} {name} {message}", "style": "{"}},
     "handlers": {"console": {"class": "logging.StreamHandler", "stream": "ext://sys.stdout", "formatter": "line"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+    # It warns about every "of the", which is spoken as one word.
+    "loggers": {"phonemizer": {"level": "ERROR"}},
 }

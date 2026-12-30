@@ -1,0 +1,4 @@
+[
+  {"code": "en-us-1", "language": "en", "display_name": "Heart", "accent": "en-US", "gender": "female", "provider": "kokoro", "provider_voice": "af_heart", "rate": "0.80", "is_default": true},
+  {"code": "en-us-2", "language": "en", "display_name": "Michael", "accent": "en-US", "gender": "male", "provider": "kokoro", "provider_voice": "am_michael", "rate": "0.85", "is_default": false}
+]

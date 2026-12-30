@@ -17,7 +17,6 @@ COMPLETE = {
     "CONTENT_PUBLIC_BASE_URL": "https://content.example",
     "LLM_PROVIDER": "fake",
     "PARSER_PROVIDER": "fake",
-    "TTS_PROVIDER": "fake",
 }
 
 
@@ -44,7 +43,6 @@ def test_production_does_not_start_without_a_required_variable(name):
         ({"PUBLISH_STORAGE": "s3"}, "PUBLISH_S3_ENDPOINT"),
         ({"LLM_PROVIDER": "anthropic"}, "LLM_MODEL"),
         ({"LLM_PROVIDER": "anthropic", "LLM_MODEL": "m", "LLM_EFFORT": "low"}, "ANTHROPIC_API_KEY"),
-        ({"TTS_PROVIDER": "azure"}, "AZURE_SPEECH_KEY"),
     ],
 )
 def test_choosing_a_service_requires_its_variables(choice, missing):
@@ -53,7 +51,7 @@ def test_choosing_a_service_requires_its_variables(choice, missing):
 
 
 def test_tests_never_use_a_real_provider(settings):
-    assert (settings.LLM_PROVIDER, settings.TTS_PROVIDER) == ("fake", "fake")
+    assert (settings.LLM_PROVIDER, settings.PARSER_PROVIDER) == ("fake", "fake")
 
 
 @pytest.mark.django_db

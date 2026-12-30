@@ -15,7 +15,7 @@ Uygulama geliştirme aşamasındadır.
 | `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
-| `spike` | İlk denemeler ve deneme uygulaması |
+| `spike` | Deneme uygulaması ve telefonda akıcılık ölçümü |
 | `tools` | Üretim ve denetim betikleri |
 
 ## Yerelde çalıştırma

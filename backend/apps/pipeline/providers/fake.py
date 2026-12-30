@@ -17,7 +17,7 @@ from apps.pipeline.models import LlmCall
 from apps.pipeline.samples import Sample, load_samples
 from apps.pipeline.sound import to_wav
 
-from .base import EngineWord, LlmResult, LlmUsage, ParsedToken, ProviderRejected, SynthesisResult
+from .base import LlmResult, LlmUsage, ParsedToken, ProviderRejected, SynthesisResult, WordTime
 
 SAMPLE_RATE = 24_000
 WORD_MS = 240
@@ -56,20 +56,25 @@ class FakeParser:
 
 
 class FakeTts:
-    def synthesize(self, text: str, voice: Voice) -> SynthesisResult:
-        words, time = [], EDGE_MS
-        for token in tokenize(text, voice.language.code):
-            words.append(EngineWord(token.text, time, time + WORD_MS))
-            time += WORD_MS + PAUSE_MS
+    def synthesize(self, text: str, words: Sequence[str], voice: Voice) -> SynthesisResult:
         if not words:
             raise ProviderRejected("There is no word to speak.")
+        starts = [EDGE_MS + index * (WORD_MS + PAUSE_MS) for index in range(len(words))]
         silence = array("h", bytes(2 * _samples(PAUSE_MS)))
         edge = array("h", bytes(2 * _samples(EDGE_MS)))
         sound = edge[:]
         for _ in words:
             sound += _tone(voice.provider_voice) + silence
         sound += edge
-        return SynthesisResult(to_wav(sound.tobytes(), SAMPLE_RATE), words)
+        return SynthesisResult(
+            to_wav(sound.tobytes(), SAMPLE_RATE), [WordTime(start, start + WORD_MS) for start in starts]
+        )
+
+    def pronunciation(self, word: str, voice: Voice) -> str:
+        return word.lower()
+
+    def record_word(self, pronunciation: str, voice: Voice) -> bytes:
+        return self.synthesize(pronunciation, [pronunciation], voice).wav
 
 
 def _sample_in(request: str) -> Sample:

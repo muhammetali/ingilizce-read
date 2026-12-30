@@ -75,34 +75,27 @@ def test_the_fake_parser_knows_the_sentences_of_the_samples_only():
 
 
 def test_the_fake_voice_hums_one_tone_for_every_word(voice):
-    result = tts_provider().synthesize("Don't worry, Deniz.", voice)
-    assert [word.text for word in result.words] == ["Don't", "worry", "Deniz"]
+    result = tts_provider(voice).synthesize("Don't worry, Deniz.", ["Don't", "worry", "Deniz"], voice)
+    assert len(result.times) == 3
     samples, rate = sound.from_wav(result.wav)
 
     def loudest(start, end):
-        part = memoryview(samples)[len(sound.silence(start, rate)) : len(sound.silence(end, rate))].cast("h")
-        return max(map(abs, part))
+        return max(map(abs, memoryview(sound.cut(samples, rate, start, end)).cast("h")))
 
-    for word in result.words:
+    for word in result.times:
         assert loudest(word.start_ms, word.end_ms) > 1000
         assert loudest(word.end_ms, word.end_ms + 50) == 0
-    assert tts_provider().synthesize("Don't worry, Deniz.", voice) == result
+    assert tts_provider(voice).synthesize("Don't worry, Deniz.", ["Don't", "worry", "Deniz"], voice) == result
 
 
 def test_two_voices_sound_different(voice):
     other = make_voice(language=voice.language, provider_voice="hum-2")
-    assert tts_provider().synthesize("Yes.", voice).wav != tts_provider().synthesize("Yes.", other).wav
+    assert tts_provider(voice).record_word("yes", voice) != tts_provider(other).record_word("yes", other)
 
 
 def test_a_text_without_words_cannot_be_spoken(voice):
     with pytest.raises(ProviderRejected):
-        tts_provider().synthesize("...", voice)
-
-
-def test_a_provider_that_is_not_there_is_an_error(settings):
-    settings.TTS_PROVIDER = "azure"
-    with pytest.raises(ProviderMisconfigured):
-        tts_provider()
+        tts_provider(voice).synthesize("...", [], voice)
 
 
 @pytest.mark.parametrize(
@@ -118,3 +111,11 @@ def test_the_image_of_the_web_server_has_no_such_library(settings, monkeypatch, 
     monkeypatch.delitem(sys.modules, f"apps.pipeline.providers.{module}", raising=False)
     with pytest.raises(ProviderMisconfigured, match="image of the worker"):
         ask()
+
+
+def test_neither_has_it_the_voice_model(voice, monkeypatch):
+    voice.provider = "kokoro"
+    monkeypatch.setitem(sys.modules, "kokoro_onnx", None)
+    monkeypatch.delitem(sys.modules, "apps.pipeline.providers.kokoro", raising=False)
+    with pytest.raises(ProviderMisconfigured, match="image of the worker"):
+        tts_provider(voice)

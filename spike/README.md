@@ -1,43 +1,14 @@
 # spike
 
-Faz 0 deneme betikleri. Amaç, ürünün dayandığı riskleri (ses doğallığı, kelime vurgusu, telefonda okuma) tek bir örnek hikâyeyle denemektir.
+Faz 0'ın deneme okuyucusu ve telefonda akıcılık ölçümü. Kalıcı kod değildir; Faz 3'teki okuyucu ekranı yerini alınca silinir.
 
-Buradaki kod kalıcı değildir; işe yarayan parçalar sonraki fazlarda asıl yapıya testleriyle birlikte taşınır. Üretilen dosyalar (`spike/out/`) depoya girmez.
-
-## Çalıştırma
-
-Bu klasörden, Docker içinde. Tek imaj hem testleri hem üretimi çalıştırır.
-
-Model dosyaları depoya girmez; `models/` klasörüne indirilir (yaklaşık 350 MB):
-
-```bash
-mkdir -p models && cd models
-curl -sSLO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
-curl -sSLO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
-shasum -a 256 kokoro-v1.0.onnx voices-v1.0.bin
-# beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a  kokoro-v1.0.onnx
-# bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d  voices-v1.0.bin
-cd ..
-docker build -t litline-spike .
-# Kelime ve cümle bölme kuralları backend'dedir; betikler oradan okur.
-run() { docker run --rm -v "$PWD:/spike" -v "$PWD/../backend/apps/pipeline/language:/shared/language:ro" -e PYTHONPATH=/shared litline-spike python "$@"; }
-run -m pytest -q -p no:cacheprovider
-run build_content.py  # stories/ -> out/<ad>/base.json, support-tr.json
-run narrate.py        # her ses: m4a, zamanlar, sync.html
-run record_words.py  # her ses: kelimelerin tek tek kayıtları
-run tts_listen.py    # ses karşılaştırma sayfası
-```
-
-Hikâyeler `stories/<ad>/` altındadır: `story.json` (metin) ve `annotation.json` (Türkçe açıklamalar). Sonuçlar `out/<ad>/` altındadır: `base.json`, `support-tr.json`, `audio-<ses>.m4a`, `timings-<ses>.json`, `words-<ses>.m4a`, `words-<ses>.json`, `sync.html`. Ses karşılaştırma sayfası `out/listen/index.html`.
-
-Model ve sesler Apache 2.0; kullanılan espeak-ng GPL 3.0 lisanslıdır ve yalnızca içerik üretiminde çalışır, uygulamaya girmez.
+Metin, seslendirme ve birleştirme betikleri işlerini asıl üretim hattına (`backend/apps/pipeline`) bıraktı ve silindi. Son hâlleri `c805cd3` commit'indedir. Okuyucunun hikâye ve ses dosyaları onlarla üretilmişti; `reader_app/assets/generated/` yalnızca üretildiği bilgisayarda doludur.
 
 ## Okuyucuyu cihazda denemek
 
-`build_content.py`, `narrate.py` ve `record_words.py` sonrasında, `reader_app/` içinde:
+`reader_app/` içinde:
 
 ```sh
-../copy_assets.sh   # out/ -> assets/generated
 fvm flutter run
 ```
 
@@ -47,14 +18,9 @@ Cihazda uçtan uca test (ses kısık çalar, ekran görüntüleri `build/screens
 fvm flutter drive --driver=test_driver/integration_test.dart --target=integration_test/reader_flow_test.dart -d <cihaz>
 ```
 
-Uzun metinle akıcılık ölçümü (648 kelime). Uzun metin bir kez hazırlanır:
+## Akıcılık ölçümü
 
-```sh
-python make_long.py && python narrate.py long-story && python record_words.py   # imajın içinde, build_content.py'den sonra
-./copy_assets.sh
-```
-
-Ölçüm, telefon bağlı ve kilidi açıkken bilgisayarda çalıştırılır:
+Uzun metinle (648 kelime). Ölçüm, telefon bağlı ve kilidi açıkken bilgisayarda çalıştırılır:
 
 ```sh
 python3 measure.py android <adb seri no>

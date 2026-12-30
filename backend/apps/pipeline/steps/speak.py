@@ -1,31 +1,32 @@
-"""The sounds of a story in one voice: every sentence, the whole story, and every word alone."""
+"""The sounds that a story is put together from: every sentence, and every word alone, in all voices."""
 
 import hashlib
 from collections.abc import Callable
-from itertools import pairwise
-from typing import NamedTuple
 
 from django.core.files.base import ContentFile
 from django.db import transaction
 
-from apps.audio.models import Narration, SentenceAudio, Voice, WordRecording
+from apps.audio.models import SentenceAudio, Voice, WordRecording
 from apps.audio.selectors import required_voices
-from apps.content.models import Sentence, Story
+from apps.content.models import Sentence, Story, Token
+from apps.curriculum.models import PartOfSpeech
 from apps.pipeline import sound
 from apps.pipeline.errors import ProductionError
+from apps.pipeline.language.speech import speech_form, speech_text
 from apps.pipeline.models import Job
 from apps.pipeline.providers import tts_provider
-from apps.pipeline.providers.base import SynthesisResult, TtsProvider
+from apps.pipeline.providers.base import TtsProvider, WordTime
 
 from .base import Context, Step
 
-LEAD_IN_MS = 200
-SENTENCE_GAP_MS = 300
-PARAGRAPH_GAP_MS = 600
-TAIL_MS = 400
-WORD_GAP_MS = 400
-CLIP_MARGIN_MS = 80
-"""Silence that belongs to the recording of a word, on both sides."""
+VERSION = 1
+"""Raise it when sounds that exist must be made again, because this code makes them otherwise now."""
+MAX_GUESSED = 0.2
+"""With a larger share of guessed times somebody has to listen."""
+MAX_LATE_MS = 200
+"""A voice reports a word a little later than it is heard. More than this is a sound that belongs to no word."""
+MEANINGFUL = {PartOfSpeech.NOUN, PartOfSpeech.VERB, PartOfSpeech.ADJ, PartOfSpeech.ADV}
+"""Words like "to" and "has" are weaker in a sentence than alone. These are not."""
 
 
 class SpeechError(ProductionError):
@@ -34,149 +35,125 @@ class SpeechError(ProductionError):
     panel_text = "Ses, metindeki kelimelerle örtüşmüyor."
 
 
-class Spoken(NamedTuple):
-    samples: bytes
-    rate: int
-    times: list[list[int]]
-    """[word, start, end] in milliseconds."""
-
-
-class Joined(NamedTuple):
-    samples: bytes
-    rate: int
-    places: list[int]
-    """Where every part starts, in milliseconds."""
-
-
-def speak_story(story: Story, voice: Voice, tts: TtsProvider, beat: Callable[[], None] = lambda: None) -> Narration:
-    """`beat` is called after every recording, because this can take minutes."""
-    sentences = list(story.sentences.prefetch_related("tokens"))
-    spoken = []
-    for sentence in sentences:
-        spoken.append(_speak_sentence(sentence, voice, tts))
+def speak_story(
+    story: Story,
+    voice: Voice,
+    tts: TtsProvider,
+    beat: Callable[[], None] = lambda: None,
+    log: Callable[[str], None] = lambda line: None,
+) -> None:
+    """Record what is missing or was made from another text. `beat` is called often, because this can take minutes."""
+    new_sentences, words = 0, {}
+    for sentence in story.sentences.prefetch_related("tokens"):
         beat()
-    paragraphs = [sentence.paragraph_index for sentence in sentences]
-    gaps = [SENTENCE_GAP_MS if before == after else PARAGRAPH_GAP_MS for before, after in pairwise(paragraphs)]
-    whole = join(spoken, gaps, LEAD_IN_MS, TAIL_MS)
-    timings = [
-        _moved(sentence.index, part.times, place)
-        for sentence, part, place in zip(sentences, spoken, whole.places, strict=True)
-    ]
-
-    forms: dict[str, int] = {}
-    uses = [[forms.setdefault(_pronunciation(token.text), len(forms)) for token in s.tokens.all()] for s in sentences]
-    recordings = []
-    for form in forms:
-        recordings.append(_record_word(form, voice, tts))
+        audio, is_new = _speak_sentence(sentence, voice, tts, log)
+        new_sentences += is_new
+        words |= dict.fromkeys(audio.pronunciations)
+    new_words = 0
+    for pronunciation in words:
         beat()
-    words = join(recordings, [WORD_GAP_MS] * (len(recordings) - 1), WORD_GAP_MS, WORD_GAP_MS)
-    clips = [
-        [place + part.times[0][1] - CLIP_MARGIN_MS, place + part.times[-1][2] + CLIP_MARGIN_MS]
-        for part, place in zip(recordings, words.places, strict=True)
-    ]
-
-    narration = Narration(
-        story=story,
-        voice=voice,
-        duration_ms=sound.length_ms(whole.samples, whole.rate),
-        timings=timings,
-        words={"duration_ms": sound.length_ms(words.samples, words.rate), "clips": clips, "sentences": uses},
-        input_hash=_hash(voice, *(sentence.text for sentence in sentences)),
-    )
-    folder = f"stories/{story.public_id}/{voice.code}"
-    narration.file.save(f"{folder}/story.m4a", ContentFile(sound.to_m4a(whole.samples, whole.rate)), save=False)
-    narration.words_file.save(f"{folder}/words.m4a", ContentFile(sound.to_m4a(words.samples, words.rate)), save=False)
-    with transaction.atomic():
-        story.narrations.filter(voice=voice).delete()
-        narration.save()
-    return narration
+        new_words += _record_word(pronunciation, voice, tts)
+    log(f"{voice}: {new_sentences} cümle ve {new_words} kelime seslendirildi")
 
 
-def join(parts: list[Spoken], gaps: list[int], lead_in: int, tail: int) -> Joined:
-    """One sound out of many, with the given silences between them."""
-    if len({part.rate for part in parts}) != 1:
-        raise SpeechError("The parts have different sample rates.")
-    rate = parts[0].rate
-    samples, places = bytearray(sound.silence(lead_in, rate)), []
-    for part, gap in zip(parts, [*gaps, tail], strict=True):
-        places.append(sound.length_ms(samples, rate))
-        samples += part.samples + sound.silence(gap, rate)
-    return Joined(bytes(samples), rate, places)
+def voice_hash(voice: Voice, *texts: str) -> str:
+    """What a sound depends on. The same hash means it need not be made again."""
+    values = [str(VERSION), voice.provider, voice.provider_voice, voice.accent, f"{voice.rate:.2f}", *texts]
+    return hashlib.sha256("\0".join(values).encode()).hexdigest()
 
 
-def _speak_sentence(sentence: Sentence, voice: Voice, tts: TtsProvider) -> Spoken:
-    result = tts.synthesize(sentence.text, voice)
-    words = [token.text for token in sentence.tokens.all()]
-    spoken = _spoken(result, words)
-    audio = SentenceAudio(
-        sentence=sentence,
-        voice=voice,
-        input_hash=_hash(voice, sentence.text),
-        duration_ms=sound.length_ms(spoken.samples, spoken.rate),
-        timings=spoken.times,
-        timing_source=SentenceAudio.TimingSource.ENGINE,
-    )
-    name = f"sentences/{sentence.story.public_id}/{voice.code}/{sentence.index}.wav"
-    audio.file.save(name, ContentFile(result.wav), save=False)
-    with transaction.atomic():
-        sentence.audios.filter(voice=voice).delete()
-        audio.save()
-    return spoken
+def _speak_sentence(
+    sentence: Sentence, voice: Voice, tts: TtsProvider, log: Callable[[str], None]
+) -> tuple[SentenceAudio, bool]:
+    """The sound, and whether it is new."""
+    tokens, code = list(sentence.tokens.all()), voice.language.code
+    respelled = [(token.start, token.end, token.spoken_as) for token in tokens if token.spoken_as]
+    text = speech_text(sentence.text, respelled, code)
+    words = [token.spoken_as or speech_form(token.text, code) for token in tokens]
+    input_hash = voice_hash(voice, text, *words)
+    known = sentence.audios.filter(voice=voice).first()
+    if known and known.input_hash == input_hash:
+        return known, False
 
-
-def _record_word(form: str, voice: Voice, tts: TtsProvider) -> Spoken:
-    """The word spoken alone; the recording is kept for the next story that has it."""
-    known = WordRecording.objects.filter(voice=voice, pronunciation=form).first()
-    if known and known.input_hash == _hash(voice, form):
-        with known.file.open("rb") as file:
-            samples, rate = sound.from_wav(file.read())
-        return Spoken(samples, rate, [[0, 0, known.duration_ms]])
-    result = tts.synthesize(form, voice)
-    whole = _spoken(result, [form])
-    _, start, end = whole.times[0]
-    cut = slice(len(sound.silence(start, whole.rate)), len(sound.silence(end, whole.rate)))
-    samples = whole.samples[cut]
-    recording = known or WordRecording(voice=voice, pronunciation=form)
-    recording.input_hash = _hash(voice, form)
-    recording.duration_ms = sound.length_ms(samples, whole.rate)
-    recording.file.save(f"words/{voice.code}/word.wav", ContentFile(sound.to_wav(samples, whole.rate)), save=False)
-    recording.save()
-    return Spoken(samples, whole.rate, [[0, 0, recording.duration_ms]])
-
-
-def _spoken(result: SynthesisResult, words: list[str]) -> Spoken:
-    if [word.text for word in result.words] != words:
-        raise SpeechError(f"The voice spoke {[word.text for word in result.words]}, the text has {words}.")
+    result = tts.synthesize(text, words, voice)
+    if len(result.times) != len(words):
+        raise SpeechError(f"The voice gave {len(result.times)} times for the {len(words)} words of {text!r}.")
     samples, rate = sound.from_wav(result.wav)
-    return Spoken(samples, rate, [[index, word.start_ms, word.end_ms] for index, word in enumerate(result.words)])
+    samples, earlier = sound.trim(samples, rate)
+    duration = sound.length_ms(samples, rate)
+    times, is_clean = _heard([_moved(time, earlier, duration) for time in result.times], duration)
+    unsure = [
+        token.text for token, time in zip(tokens, times, strict=True) if time.is_different and token.pos in MEANINGFUL
+    ]
+    guessed = sum(time.is_guessed for time in times)
+    if unsure:
+        log(f"{voice}, {sentence.index + 1}. cümle: tek başına başka okunuyor: {', '.join(unsure)}")
+    if not is_clean:
+        log(f"{voice}, {sentence.index + 1}. cümle: başında kelimeye ait olmayan bir ses var")
+    audio = known or SentenceAudio(sentence=sentence, voice=voice)
+    audio.input_hash = input_hash
+    audio.duration_ms = duration
+    audio.timings = [[index, time.start_ms, time.end_ms] for index, time in enumerate(times)]
+    audio.timing_source = SentenceAudio.TimingSource.INTERPOLATED if guessed else SentenceAudio.TimingSource.ENGINE
+    audio.pronunciations = [tts.pronunciation(word, voice) for word in words]
+    audio.needs_review = bool(unsure) or not is_clean or guessed > MAX_GUESSED * len(times)
+    name = f"stories/{sentence.story.public_id}/{voice.code}/sentence-{sentence.index}.wav"
+    audio.file.save(name, ContentFile(sound.to_wav(samples, rate)), save=False)
+    audio.save()
+    return audio, True
 
 
-def _moved(index: int, times: list[list[int]], by: int) -> dict:
-    tokens = [[word, start + by, end + by] for word, start, end in times]
-    return {"index": index, "start_ms": tokens[0][1], "end_ms": tokens[-1][2], "tokens": tokens}
+def _moved(time: WordTime, earlier: int, duration: int) -> WordTime:
+    start, end = (min(max(value - earlier, 0), duration) for value in (time.start_ms, time.end_ms))
+    return time._replace(start_ms=start, end_ms=end)
 
 
-def _pronunciation(word: str) -> str:
-    return word.lower()
+def _heard(times: list[WordTime], duration: int) -> tuple[list[WordTime], bool]:
+    """At its two ends the silence shows better than the voice says where the sentence starts and ends."""
+    start, end = sound.KEEP_HEAD_MS, duration - sound.KEEP_TAIL_MS
+    if times[0].start_ms - start > MAX_LATE_MS:
+        return times, False
+    times = [times[0]._replace(start_ms=min(start, times[0].end_ms)), *times[1:]]
+    return [*times[:-1], times[-1]._replace(end_ms=max(end, times[-1].start_ms))], True
 
 
-def _hash(voice: Voice, *texts: str) -> str:
-    """What the sound depends on. The same hash means the sound need not be made again."""
-    return hashlib.sha256(
-        "\0".join([voice.provider, voice.provider_voice, str(voice.rate), *texts]).encode()
-    ).hexdigest()
+def _record_word(pronunciation: str, voice: Voice, tts: TtsProvider) -> bool:
+    """Whether the word had to be recorded. The next story that has it finds it here."""
+    input_hash = voice_hash(voice, pronunciation)
+    known = WordRecording.objects.filter(voice=voice, pronunciation=pronunciation).first()
+    if known and known.input_hash == input_hash:
+        return False
+    samples, rate = sound.from_wav(tts.record_word(pronunciation, voice))
+    samples, _ = sound.trim(samples, rate)
+    recording = known or WordRecording(voice=voice, pronunciation=pronunciation)
+    old = recording.file.name
+    recording.input_hash = input_hash
+    recording.duration_ms = sound.length_ms(samples, rate)
+    recording.file.save(
+        f"words/{voice.code}/{input_hash[:16]}.wav",
+        ContentFile(sound.to_wav(sound.level(samples, rate), rate)),
+        save=False,
+    )
+    recording.save()
+    if old:
+        transaction.on_commit(lambda: recording.file.storage.delete(old))
+    return True
 
 
 def _run(context: Context) -> None:
     story = context.job.story
     for voice in required_voices(story):
-        narration = speak_story(story, voice, tts_provider(), context.beat)
-        context.log(f"{voice}: {narration.duration_ms / 1000:.0f} sn")
+        speak_story(story, voice, tts_provider(voice), context.beat, context.log)
 
 
 def _inputs(job: Job) -> object:
-    texts = job.story.sentences.values_list("paragraph_index", "text")
-    return [[_hash(voice) for voice in required_voices(job.story)], [list(text) for text in texts]]
+    story = job.story
+    words = Token.objects.filter(sentence__story=story).order_by("sentence__index", "index")
+    return [
+        [voice_hash(voice) for voice in required_voices(story)],
+        list(story.sentences.values_list("text", flat=True)),
+        [list(word) for word in words.values_list("text", "spoken_as")],
+    ]
 
 
 STEP = Step("speak", _run, _inputs)

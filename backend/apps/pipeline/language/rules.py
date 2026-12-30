@@ -1,10 +1,23 @@
 """What a language needs to be cut into words and sentences. English has them in rules_en.py, and so on."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 from importlib import import_module
 from pathlib import Path
+from typing import NamedTuple
+
+
+class Respelling(NamedTuple):
+    """One spelling, two sounds: how to write a word so that a voice cannot take it for the other one."""
+
+    word: str
+    tags: frozenset[str]
+    """The fine tags of the parser with which the word sounds like this."""
+    spoken_as: str
+    before: str = ""
+    """Only in front of this word."""
 
 
 @dataclass(frozen=True)
@@ -20,6 +33,14 @@ class Rules:
     """What a writer of the language has to know, as a sentence for the prompt."""
     parser_model: str
     """The model that the parser loads for this language."""
+    respellings: tuple[Respelling, ...]
+    alone: Mapping[str, str]
+    """Words that a voice would read as the name of a letter when they stand alone, with their sound (IPA)."""
+    carrier: str
+    """Spoken before a word that is recorded alone, and cut away again. A whole sentence: only after one do all
+    voices make a real pause."""
+    voice_sample: str
+    """What a voice says to introduce itself in the panel."""
 
 
 @cache

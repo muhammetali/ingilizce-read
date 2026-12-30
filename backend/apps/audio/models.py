@@ -17,7 +17,6 @@ class Voice(TimeStampedModel):
 
     class Provider(models.TextChoices):
         KOKORO = "kokoro", "Kokoro"
-        AZURE = "azure", "Azure"
         FAKE = "fake", "deneme"
 
     code = models.SlugField("kod", unique=True, help_text="Yayınlanan dosya adlarında geçer.")
@@ -37,6 +36,7 @@ class Voice(TimeStampedModel):
     )
     is_default = models.BooleanField("varsayılan", default=False)
     is_active = models.BooleanField("etkin", default=True, help_text="Her hikâye bütün etkin seslerle seslendirilir.")
+    sample = models.FileField("örnek", storage=work_storage, max_length=200, blank=True, editable=False)
 
     class Meta:
         verbose_name = "ses"
@@ -73,7 +73,12 @@ class SentenceAudio(TimeStampedModel):
     duration_ms = models.PositiveIntegerField("süre (ms)")
     timings = models.JSONField("zamanlar", help_text="[kelime, başlangıç, bitiş] listesi; cümle sesinin başına göre.")
     timing_source = models.CharField("zaman kaynağı", max_length=12, choices=TimingSource)
-    needs_review = models.BooleanField("dinlenmeli", default=False, help_text="Zamanlar güvenilir değil.")
+    pronunciations = models.JSONField(
+        "okunuşlar", default=list, help_text="Her kelimenin tek başına okunuşu; kaydı kelime kayıtlarındadır."
+    )
+    needs_review = models.BooleanField(
+        "dinlenmeli", default=False, help_text="Zamanlar ya da bir kelimenin okunuşu güvenilir değil."
+    )
 
     class Meta:
         verbose_name = "cümle sesi"

@@ -104,6 +104,12 @@ class Token(TimeStampedModel):
     lemma = models.CharField("kök", max_length=60)
     pos = models.CharField("tür", max_length=5, choices=PartOfSpeech)
     is_contraction = models.BooleanField("kısaltma", default=False)
+    spoken_as = models.CharField(
+        "sese verilen yazım",
+        max_length=60,
+        blank=True,
+        help_text="Yazılışı iki türlü okunabilen kelime için: “close” yerine “cloze”. Boşsa kelimenin kendisi okunur.",
+    )
 
     class Meta:
         verbose_name = "kelime"

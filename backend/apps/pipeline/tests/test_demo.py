@@ -3,7 +3,6 @@ import json
 import pytest
 from django.core.management import CommandError, call_command
 
-from apps.audio.models import Voice
 from apps.audio.tests.factories import make_voice
 from apps.content.models import Story
 from apps.curriculum.models import Course
@@ -25,6 +24,9 @@ def curriculum(settings, tmp_path):
     settings.PUBLISH_DIR = tmp_path / "publish"
     settings.WORK_STORAGE_DIR = tmp_path / "work"
     seed_curriculum()
+    language = Course.objects.get(code="en-tr").learning_language
+    make_voice(language=language, provider_voice="hum-1", is_default=True)
+    make_voice(language=language, provider_voice="hum-2")
 
 
 def published(schema, path):
@@ -61,7 +63,7 @@ def test_a_phone_finds_both_stories_with_everything_that_belongs_to_them():
 
 
 def test_a_story_that_a_failed_run_left_behind_is_finished_by_the_next_one(monkeypatch):
-    def unavailable(self, text, voice):
+    def unavailable(self, text, words, voice):
         raise ProviderUnavailable("away")
 
     with monkeypatch.context() as patch:
@@ -84,17 +86,8 @@ def test_a_second_run_keeps_the_stories_and_publishes_a_new_version():
     assert (first["units"], first["stories"]) == (second["units"], second["stories"])
 
 
-def test_a_language_with_voices_of_its_own_gets_no_other():
-    language = Course.objects.get(code="en-tr").learning_language
-    voice = make_voice(language=language, is_default=True)
-    call_command("make_demo_content")
-    assert list(Voice.objects.all()) == [voice]
-    assert [entry.code for entry in current().voices] == [voice.code]
-
-
-@pytest.mark.parametrize("setting", ["LLM_PROVIDER", "TTS_PROVIDER"])
-def test_examples_are_never_made_with_a_real_provider(settings, setting):
-    setattr(settings, setting, "azure")
+def test_examples_are_never_made_with_a_real_model(settings):
+    settings.LLM_PROVIDER = "anthropic"
     with pytest.raises(CommandError):
         call_command("make_demo_content")
     assert not Story.objects.exists()

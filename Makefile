@@ -10,12 +10,9 @@ WEB_RUN := $(COMPOSE) run --rm -T --build --quiet-build web
 WORKER_RUN := $(COMPOSE) run --rm -T --build --quiet-build worker
 REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
-# The trial scripts use the word and sentence boundaries of the backend.
-SPIKE_RUN := docker run --rm -v "$(CURDIR)/spike:/spike" -v "$(CURDIR)/backend/apps/pipeline/language:/shared/language:ro" \
-	-e PYTHONPATH=/shared litline-spike
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check spike-image spike-test $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test tools-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase pictures pictures-check ssot-check source-check mobile-env mobile-run dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,6 +21,7 @@ setup: env ## First run: .env, images, database
 	$(COMPOSE) build
 	$(MAKE) migrate
 	$(MAKE) seed-curriculum
+	$(MAKE) seed-voices
 	$(MAKE) seed-config
 	@echo "Ready. Start it with 'make up'; create an admin user with 'make admin'."
 
@@ -49,11 +47,14 @@ migrate: database ## Apply the database migrations
 seed-curriculum: database ## Add the missing languages, levels, grammar topics and basic words
 	$(WEB_RUN) python manage.py seed_curriculum
 
+seed-voices: database ## Add the missing voices
+	$(WEB_RUN) python manage.py seed_voices
+
 seed-config: database ## Add the missing settings of the app
 	$(WEB_RUN) python manage.py seed_remote_config
 
-demo-content: database ## Produce and publish two example stories without a network or a key
-	$(WEB_RUN) python manage.py make_demo_content
+demo-content: database ## Produce and publish two example stories (a few minutes: the voices are real)
+	$(WORKER_RUN) python manage.py make_demo_content
 
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations
@@ -103,13 +104,13 @@ test: database ## Tests of the backend
 worker-test: database ## Tests that need the packages of the worker
 	$(WORKER_RUN) pytest -q -m worker
 
-tools-test: env ## Tests of the scripts in tools/
-	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools
+tools-test: env ## Tests of the scripts in tools/ and spike/
+	$(REPO_RUN) pytest -q -p no:django -p no:cacheprovider tools spike
 
 caddy-test: ## Cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test worker-test tools-test caddy-test mobile-check pictures-check spike-test ## Run every check and every test
+check: lint ssot-check test worker-test tools-test caddy-test mobile-check pictures-check ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 
@@ -139,9 +140,3 @@ pictures: ## Take new pictures of the components; look at them before committing
 
 pictures-check: ## The components look like their pictures
 	tools/pictures.sh
-
-spike-image:
-	docker build -q -t litline-spike spike
-
-spike-test: spike-image ## Tests of the trial scripts
-	$(SPIKE_RUN) python -m pytest -q -p no:cacheprovider

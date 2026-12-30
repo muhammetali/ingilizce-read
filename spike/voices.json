@@ -1,6 +1,0 @@
-{
-  "voices": [
-    {"code": "en-us-1", "name": "Heart", "accent": "en-US", "gender": "female", "provider_voice": "af_heart", "rate": 0.8, "is_default": true},
-    {"code": "en-us-2", "name": "Michael", "accent": "en-US", "gender": "male", "provider_voice": "am_michael", "rate": 0.85, "is_default": false}
-  ]
-}

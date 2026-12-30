@@ -83,21 +83,36 @@ class LlmProvider(Protocol):
         ...
 
 
-class EngineWord(NamedTuple):
-    text: str
+class WordTime(NamedTuple):
     start_ms: int
     end_ms: int
+    is_guessed: bool = False
+    """The voice did not say when it speaks this word."""
+    is_different: bool = False
+    """The word sounds otherwise here than when it is spoken alone."""
 
 
 @dataclass(frozen=True)
 class SynthesisResult:
     wav: bytes
     """One channel, 16 bits."""
-    words: list[EngineWord]
+    times: list[WordTime]
 
 
 class TtsProvider(Protocol):
-    def synthesize(self, text: str, voice: Voice) -> SynthesisResult: ...
+    """Everything it gets is written for a voice: see `language.speech`."""
+
+    def synthesize(self, text: str, words: Sequence[str], voice: Voice) -> SynthesisResult:
+        """A sentence, and when each of its words is spoken."""
+        ...
+
+    def pronunciation(self, word: str, voice: Voice) -> str:
+        """How the word sounds alone. Words with the same pronunciation share their recording."""
+        ...
+
+    def record_word(self, pronunciation: str, voice: Voice) -> bytes:
+        """That word and nothing else, with silence around it, as a sound of one channel and 16 bits (wav)."""
+        ...
 
 
 class ParsedToken(NamedTuple):

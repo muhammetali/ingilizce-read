@@ -14,8 +14,7 @@ class Job(TimeStampedModel):
         PRODUCE_STORY = "produce_story", "hikâye üretimi"
         ANNOTATE_STORY = "annotate_story", "açıklama"
         SYNTHESIZE_STORY = "synthesize_story", "seslendirme"
-        RESYNTHESIZE_SENTENCE = "resynthesize_sentence", "cümleyi yeniden seslendirme"
-        ASSEMBLE_STORY = "assemble_story", "ses birleştirme"
+        SAMPLE_VOICE = "sample_voice", "ses örneği"
         PUBLISH_COURSE = "publish_course", "kurs yayını"
 
     class Status(models.TextChoices):

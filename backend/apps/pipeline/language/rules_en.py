@@ -1,6 +1,9 @@
 import re
 
-from .rules import Rules
+from .rules import Respelling, Rules
+
+_BASE = frozenset({"VB", "VBP"})  # to close, they close
+_THIRD = frozenset({"VBZ"})  # she uses
 
 RULES = Rules(
     # A number with inner separators ("8:30", "2.5"), or a run of letters and digits
@@ -24,4 +27,20 @@ RULES = Rules(
     ),
     spelling="Use American spelling.",
     parser_model="en_core_web_sm",
+    respellings=(
+        Respelling("read", frozenset({"VBD", "VBN"}), "red"),
+        Respelling("close", _BASE, "cloze"),
+        Respelling("use", _BASE, "yooz"),
+        Respelling("uses", _THIRD, "yoozes"),
+        Respelling("used", frozenset({"VBD"}), "yoost", before="to"),
+        Respelling("live", _BASE, "liv"),
+        Respelling("lives", _THIRD, "livz"),
+        Respelling("excuse", _BASE, "excuze"),
+        Respelling("tear", _BASE, "tare"),
+        Respelling("tears", _THIRD, "tares"),
+        Respelling("wind", _BASE, "wined"),
+    ),
+    alone={"a": "ɐ"},
+    carrier="This is the word.",
+    voice_sample="Hello! I will read the stories to you. Listen to every word, and take your time.",
 )

@@ -107,7 +107,10 @@ def app_code(repository: Repository) -> list[str]:
 
 
 def environment_names(repository: Repository) -> Iterator[Problem]:
-    """.env.example lists exactly the variables that the settings and Docker Compose read."""
+    """.env.example lists exactly the variables that the settings and Docker Compose read.
+
+    A variable that an image sets for itself is not listed: a line in .env would take the place of the right value.
+    """
     if ENV_EXAMPLE not in repository.paths:
         return
     listed = {
@@ -122,8 +125,14 @@ def environment_names(repository: Repository) -> Iterator[Problem]:
     for path, pattern in sources:
         for match in re.finditer(pattern, repository.text(path)):
             read.setdefault(match[1], (path, line_of(repository.text(path), match.start())))
-    for name in read.keys() - listed.keys():
+    images = [path for path in repository.paths if path.startswith("infra/docker/")]
+    from_image = {
+        name for path in images for name in re.findall(r"^ENV ([A-Z][A-Z0-9_]*)=", repository.text(path), re.M)
+    }
+    for name in read.keys() - listed.keys() - from_image:
         yield Problem(*read[name], f"{name} is not in {ENV_EXAMPLE}")
+    for name in listed.keys() & from_image:
+        yield Problem(ENV_EXAMPLE, listed[name], f"{name} is set by an image and must not be in {ENV_EXAMPLE}")
     # Django itself reads this one.
     for name in listed.keys() - read.keys() - {"DJANGO_SETTINGS_MODULE"}:
         yield Problem(ENV_EXAMPLE, listed[name], f"nothing reads {name}")

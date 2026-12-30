@@ -8,7 +8,6 @@ from .base import *  # noqa: F403
 LLM_PROVIDER = LLM_MODEL = "fake"
 LLM_EFFORT = ""
 PARSER_PROVIDER = "fake"
-TTS_PROVIDER = "fake"
 
 _files = Path(tempfile.gettempdir()) / "litline-tests"
 WORK_STORAGE_DIR = _files / "work"

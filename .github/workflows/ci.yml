@@ -1,5 +1,4 @@
 # The checks of `make check` on a clean machine. No secret, no outside service, no deployment.
-# Left out: the trial scripts in spike/, whose image with the speech engine is large; `make check` runs their tests.
 name: CI
 
 on:

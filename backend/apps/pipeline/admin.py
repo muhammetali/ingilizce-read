@@ -1,11 +1,51 @@
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404
+from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 
+from apps.audio.models import Voice
 from apps.core.admin import ReadOnlyMixin
+from apps.core.files import sound_response
 
 from . import models, queue
 from .validators import Severity
+
+
+@admin.register(Voice)
+class VoiceAdmin(admin.ModelAdmin):
+    """Lives here and not in `audio`, which knows nothing about jobs."""
+
+    list_display = ("code", "display_name", "language", "gender", "provider", "is_default", "is_active", "player")
+    list_select_related = ("language",)
+    readonly_fields = ("player",)
+    actions = ("make_sample",)
+
+    def get_urls(self):
+        view = self.admin_site.admin_view(self.sample_view)
+        return [path("<int:pk>/sample/", view, name="audio_voice_sample"), *super().get_urls()]
+
+    def sample_view(self, request, pk):
+        voice = self.get_object(request, pk)
+        if voice is None or not voice.sample:
+            raise Http404
+        if not self.has_view_permission(request, voice):
+            raise PermissionDenied
+        return sound_response(request, voice.sample)
+
+    @admin.display(description="örnek")
+    def player(self, voice):
+        if not voice.sample:
+            return None
+        address = reverse("admin:audio_voice_sample", args=[voice.pk])
+        # A new sample has a new address, so that the browser does not play the old one.
+        return format_html('<audio controls preload="none" src="{}?{}"></audio>', address, voice.updated_at.timestamp())
+
+    @admin.action(description="Örnek seslendir", permissions=("change",))
+    def make_sample(self, request, voices):
+        for voice in voices:
+            queue.enqueue(models.Job.Kind.SAMPLE_VOICE, payload={"voice": voice.pk}, created_by=request.user)
+        self.message_user(request, "Örnek sıraya alındı; bitince burada dinlenir.", messages.SUCCESS)
 
 
 class StepRunInline(ReadOnlyMixin, admin.TabularInline):

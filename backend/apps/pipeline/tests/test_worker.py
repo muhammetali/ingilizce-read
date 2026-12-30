@@ -111,7 +111,7 @@ def test_a_step_with_other_input_runs_again_and_so_does_everything_after_it(line
 def test_another_job_does_everything_itself(line):
     queue.enqueue(KIND)
     work()
-    Job.objects.update(kind=Job.Kind.ASSEMBLE_STORY)
+    Job.objects.update(kind=Job.Kind.ANNOTATE_STORY)
     queue.enqueue(KIND)
     Worker().work_once()
     assert line.ran == ["write", "explain", "speak"] * 2
@@ -171,7 +171,7 @@ def test_produced_from_the_queue_a_story_waits_for_its_review():
     queue.enqueue(KIND, story)
     job = work()
     assert (job.status, job.error) == (Status.SUCCEEDED, "")
-    assert [run.step for run in job.steps.all()] == ["write", "annotate", "check", "speak", "review"]
+    assert [run.step for run in job.steps.all()] == ["write", "annotate", "check", "speak", "assemble", "review"]
     story.refresh_from_db()
     assert (story.status, story.title) == (Story.Status.IN_REVIEW, sample.story["title"])
     assert story.narrations.count() == story.texts.count() == 1

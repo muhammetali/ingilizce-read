@@ -1,6 +1,9 @@
-"""The outside services behind the production line. Which one works is a setting; nothing else knows it."""
+"""The outside services behind the production line. Which one works is a setting, or a value of the voice; nothing else
+knows it."""
 
 from django.conf import settings
+
+from apps.audio.models import Voice
 
 from .base import LlmProvider, Parser, ProviderMisconfigured, TtsProvider
 
@@ -18,12 +21,18 @@ def llm_provider() -> LlmProvider:
     return AnthropicLlm()
 
 
-def tts_provider() -> TtsProvider:
-    if settings.TTS_PROVIDER == "fake":
+def tts_provider(voice: Voice) -> TtsProvider:
+    """Every voice says itself who speaks it."""
+    if voice.provider == Voice.Provider.FAKE:
         from .fake import FakeTts
 
         return FakeTts()
-    raise ProviderMisconfigured(f"TTS_PROVIDER={settings.TTS_PROVIDER} is not built yet.")
+    try:
+        from .kokoro import KokoroTts
+    except ImportError as error:
+        raise ProviderMisconfigured("Only the image of the worker has Kokoro.") from error
+
+    return KokoroTts()
 
 
 def parser() -> Parser:

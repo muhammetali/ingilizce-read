@@ -30,9 +30,3 @@ def load_samples() -> tuple[Sample, ...]:
         Sample(course=path.parent.name, **json.loads(path.read_text(encoding="utf-8")))
         for path in sorted(FOLDER.glob("*/story-*.json"))
     )
-
-
-@cache
-def load_voices(course: str) -> tuple[dict[str, Any], ...]:
-    """The voices of a course that has no real ones yet."""
-    return tuple(json.loads((FOLDER / course / "voices.json").read_text(encoding="utf-8")))

@@ -28,7 +28,9 @@ POSTGRES_PASSWORD=change-me
 KEY = env.required("SECRET_KEY")
 LLM = env.optional(
     "LLM_KEY")
+MODELS = env.optional("MODEL_FOLDER")
 """,
+    "infra/docker/worker.Dockerfile": "FROM web\nENV MODEL_FOLDER=/opt/models\n",
     SERVICE: "from django.conf import settings\n",
     "backend/apps/content/tests/test_services.py": 'language = "en"\nimport anthropic\n',
     "backend/apps/pipeline/providers/claude.py": "def f():\n    import anthropic\n",
@@ -82,8 +84,14 @@ VIOLATIONS = {
     "a variable missing from the example": (
         "backend/config/settings/base.py",
         CLEAN["backend/config/settings/base.py"] + 'X = env.items("NEW_NAME")\n',
-        4,
+        5,
         "NEW_NAME is not in .env.example",
+    ),
+    "a variable that an image sets": (
+        ".env.example",
+        CLEAN[".env.example"] + "MODEL_FOLDER=\n",
+        6,
+        "MODEL_FOLDER is set by an image",
     ),
     "a variable nobody reads": (".env.example", CLEAN[".env.example"] + "OLD_NAME=1\n", 6, "nothing reads OLD_NAME"),
     "a real value in the example": (

@@ -1,6 +1,0 @@
-{
-  "A1": {"min_words": 60, "max_words": 120, "max_sentence_words": 10, "max_avg_sentence_words": 7, "question_count": 3, "digits_allowed": false},
-  "A2": {"min_words": 120, "max_words": 220, "max_sentence_words": 14, "max_avg_sentence_words": 9, "question_count": 3, "digits_allowed": false},
-  "B1": {"min_words": 220, "max_words": 400, "max_sentence_words": 20, "max_avg_sentence_words": 12, "question_count": 4, "digits_allowed": true},
-  "B2": {"min_words": 400, "max_words": 650, "max_sentence_words": 28, "max_avg_sentence_words": 15, "question_count": 4, "digits_allowed": true}
-}

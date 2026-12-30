@@ -1,10 +1,9 @@
-"""Two example stories, produced and published without a network or a key, to work on the app with."""
+"""Two example stories with the real voices, produced without a network or a key, to work on the app with."""
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Max
 
-from apps.audio.models import Voice
 from apps.content.models import Story
 from apps.curriculum.models import Course, Unit, UnitText
 from apps.publishing.models import Release
@@ -12,15 +11,15 @@ from apps.publishing.services import publish_course
 
 from .models import Job, ValidationReport
 from .providers.base import ProviderMisconfigured
-from .samples import Sample, load_samples, load_voices
+from .samples import Sample, load_samples
 from .services import approve_story
 from .worker import run_now
 
 
 def make_demo_content() -> list[Release]:
     """Produce the stories that are missing and publish a new version of their courses."""
-    if (settings.LLM_PROVIDER, settings.TTS_PROVIDER) != ("fake", "fake"):
-        raise ProviderMisconfigured("Example stories are made with LLM_PROVIDER=fake and TTS_PROVIDER=fake only.")
+    if settings.LLM_PROVIDER != "fake":
+        raise ProviderMisconfigured("Example stories are made with LLM_PROVIDER=fake only.")
     courses = {}
     for sample in load_samples():
         course = courses.setdefault(sample.course, Course.objects.get(code=sample.course))
@@ -49,17 +48,8 @@ def _produce(course: Course, unit: Unit, sample: Sample) -> None:
     last = unit.stories.aggregate(last=Max("order"))["last"] or 0
     story, _ = unit.stories.get_or_create(brief=sample.brief, defaults={"order": last + 1, "title": "-"})
     if story.status == Story.Status.DRAFT:
-        _add_voices(course)
         run_now(Job.Kind.PRODUCE_STORY, story)
         story.refresh_from_db()
     if story.status == Story.Status.IN_REVIEW:
         ValidationReport.objects.create(story=story, passed=True, metrics={"source": "sample"})
         approve_story(story)
-
-
-def _add_voices(course: Course) -> None:
-    """A language without a voice gets the humming ones of the samples."""
-    language = course.learning_language
-    if not language.voices.filter(is_active=True).exists():
-        for values in load_voices(course.code):
-            Voice.objects.create(language=language, provider=Voice.Provider.FAKE, **values)
