@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from store_build import GOOGLE_TESTS, is_signed_for_the_shop, lost_constructors, objections
+from store_build import GOOGLE_TESTS, is_signed_for_the_shop, lost_constructors, objections, was_built_before
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT / "mobile/env/example.json").read_text())
@@ -66,6 +66,13 @@ def test_the_key_of_the_development_builds_is_recognized():
     assert is_signed_for_the_shop("Owner: CN=Litline\nIssuer: CN=Litline\n")
     assert not is_signed_for_the_shop("Owner: C=US, O=Android, CN=Android Debug\n")
     assert not is_signed_for_the_shop("Not a signed jar file\n")
+
+
+def test_the_shops_never_get_two_apps_with_one_number():
+    tags = {"app-1.0.0+1": "aaa", "app-1.0.0+2": "bbb"}
+    assert "make store-release" in was_built_before("1.0.0+2", "ccc", tags)
+    assert was_built_before("1.0.0+2", "bbb", tags) is None, "the same commit, for the other shop"
+    assert was_built_before("1.0.0+3", "ccc", tags) is None
 
 
 MAPPING = """\

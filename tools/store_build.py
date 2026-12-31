@@ -2,6 +2,7 @@
 
 Only a commit is built that is on GitHub and passed every check there, only with the values of the live app
 (mobile/env/prod.json), and for Google Play only with the upload key. The stories inside the app are fetched anew.
+The commit gets a tag with the version, so that no other one is built with it: `make store-release` raises it.
 """
 
 import json
@@ -14,6 +15,8 @@ from urllib.parse import urlsplit
 import deploy_prod
 
 MOBILE = Path(__file__).resolve().parents[1] / "mobile"
+PUBSPEC = MOBILE / "pubspec.yaml"
+VERSION = re.compile(r"^version: (\S+)$", re.MULTILINE)
 VALUES = "env/prod.json"
 # The number of the publisher in all sample ads: https://developers.google.com/admob/android/test-ads
 GOOGLE_TESTS = "3940256099942544"
@@ -47,6 +50,24 @@ def objections(platform: str, values: dict[str, str], example: dict[str, str], *
     return found
 
 
+def version_in(pubspec: str) -> str:
+    return VERSION.search(pubspec)[1]
+
+
+def tags() -> dict[str, str]:
+    """Every tag on GitHub with its commit."""
+    git = ("git", "-C", str(MOBILE))
+    subprocess.run([*git, "fetch", "--quiet", "--tags", "origin"], check=True)
+    lines = deploy_prod.output_of(*git, "for-each-ref", "refs/tags", "--format=%(refname:strip=2) %(objectname)")
+    return dict(line.split() for line in lines.splitlines())
+
+
+def was_built_before(version: str, commit: str, tags: dict[str, str]) -> str | None:
+    """Why this version may not be built from [commit]; both shops get theirs from the same one."""
+    built = tags.get(f"app-{version}", commit)
+    return None if built == commit else f"{version} was built from {built[:7]}: make store-release raises it."
+
+
 def is_signed_for_the_shop(certificate: str) -> bool:
     """Reads what `keytool -printcert` says about a file."""
     return "Owner:" in certificate and "Android Debug" not in certificate
@@ -77,7 +98,12 @@ def main(arguments: list[str]) -> int:
     example = json.loads((MOBILE / "env/example.json").read_text())
     has_key = (MOBILE / "android/key.properties").is_file()
     commit = deploy_prod.output_of("git", "rev-parse", "HEAD")
-    if found := deploy_prod.objections(commit) + objections(platform, values, example, has_key=has_key):
+    version = version_in(PUBSPEC.read_text())
+    known = tags()
+    found = deploy_prod.objections(commit) + objections(platform, values, example, has_key=has_key)
+    if before := was_built_before(version, commit, known):
+        found.append(before)
+    if found:
         print(*found, sep="\n", file=sys.stderr)
         return 1
     options, result = BUILDS[platform]
@@ -94,7 +120,10 @@ def main(arguments: list[str]) -> int:
         if lost := lost_constructors(mapping, usage):
             print("R8 took the constructor these are made with:", *lost, sep="\n  ", file=sys.stderr)
             return 1
-    print(f"{built} ({built.stat().st_size / 1e6:.1f} MB) can go to the shop.")
+    if (tag := f"app-{version}") not in known:
+        subprocess.run(["git", "tag", tag, commit], cwd=MOBILE, check=True)
+        subprocess.run(["git", "push", "--quiet", "origin", f"refs/tags/{tag}"], cwd=MOBILE, check=True)
+    print(f"{built} ({version}, {built.stat().st_size / 1e6:.1f} MB) can go to the shop.")
     return 0
 
 
