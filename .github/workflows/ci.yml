@@ -24,7 +24,7 @@ jobs:
           - part: rules and tests
             checks: lint source-check contract-check test
           - part: worker, browser and tools
-            checks: worker-test browser-test tools-test panel-test caddy-test backup-test
+            checks: worker-test browser-test tools-test panel-test watch-test caddy-test backup-test
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:

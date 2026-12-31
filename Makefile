@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -148,10 +148,16 @@ tools-test: env ## Tests of the scripts in tools/
 panel-test: ## Tests of the script of the review page
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo node:26-alpine node --test backend/apps/review/tests/review.test.mjs
 
+watch-test: ## Tests of the watchman of the live site
+	docker run --rm -v "$(CURDIR)/infra/watch:/watch:ro" -w /watch node:26-alpine node --test
+
+watchman: watch-test ## Put the watchman of the live site at Cloudflare (needs infra/watch/.env)
+	cd infra/watch && wrangler deploy --secrets-file .env
+
 caddy-test: ## The pages of the site and the cache rules of the published files
 	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" -v "$(CURDIR)/site:/srv/site:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
-check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test backup-test mobile-check pictures-check ## Run every check and every test
+check: lint ssot-check test worker-test browser-test tools-test panel-test watch-test caddy-test backup-test mobile-check pictures-check ## Run every check and every test
 
 mobile-check: mobile-format mobile-analyze seed-check $(DART_PACKAGES:%=test-%) ## Format, analysis and tests of the Dart code
 

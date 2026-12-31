@@ -69,16 +69,28 @@ Yedekte panel kullanıcılarının parola özetleri vardır: depoya, karta ya da
 
 ## Site çökünce gelen haber
 
-GitHub siteyi on dakikada bir yoklar (`.github/workflows/watch.yml`): API, veritabanı ve yayınlanan hikâyeler. İki dakika boyunca yanıt gelmezse denetim kalır ve GitHub e-posta atar; site dönene kadar her yoklamada bir daha. GitHub yoğunken yoklama gecikebilir.
+Cloudflare'de duran küçük bir program, nöbetçi (`infra/watch`), beş dakikada bir canlı siteye `infra/watch/questions.json` içindeki soruları sorar: uygulamanın sunucusu ve veritabanı, yayındaki hikâyeler, tanıtım sitesi ve oradaki e-posta adresi, gece yedeği. Bir soru iki dakika boyunca doğru yanıt almazsa e-posta atar. Aynı sorun için bir daha yazmaz; sorun değişince ya da düzelince yazar. Bunun için Cloudflare'in ücretsiz planı yeter.
+
+```sh
+make watchman                                        # nöbetçiyi Cloudflare'e koyar, değişince yeniler
+cd infra/watch
+wrangler kv key put --binding MEMORY --remote drill 1    # tatbikat: beş dakika içinde "Litline: tatbikat" e-postası gelmeli
+wrangler tail litline-watchman                       # ne gördüğünü canlı izler
+wrangler delete                                      # nöbetçiyi kaldırır
+```
+
+`make watchman`, adresleri `infra/watch/.env` dosyasından alır; örneği `.env.example` dosyasıdır. Depo herkese açık olduğu için bu dosya depoya girmez. Gönderen adresin alan adı Cloudflare'in e-posta gönderimine açık, alıcı adres de orada doğrulanmış olmalıdır.
+
+GitHub da günde dört kez aynı soruları sorar (`.github/workflows/watch.yml`); nöbetçinin kendisi susarsa sorunu o görür. Yanlış yanıt alırsa denetim kalır ve GitHub e-posta atar. GitHub bu saatlere uymayabilir, bu yüzden asıl haberci o değildir.
 
 ```sh
 gh workflow run watch.yml -f drill=true  # tatbikat: olmayan bir siteyi yoklar, e-posta gelmeli
 gh workflow enable watch.yml             # depoya altmış gün hiçbir şey gönderilmezse GitHub yoklamayı kapatır
 ```
 
-Her sabah ayrıca o gecenin yedeği alınmış mı diye bakar (`backup.yml`, "Nightly backup"); alınmadıysa o da e-posta atar. Sunucuda bakılacak yer: `journalctl --user -u litline-backup.service`.
+GitHub'ın yokladığı adresler deponun gizli ayarlarındadır: `API_BASE_URL`, `CONTENT_BASE_URL` ve `SITE_BASE_URL`.
 
-Yoklanan adresler deponun gizli ayarlarındadır: `API_BASE_URL` ve `CONTENT_BASE_URL`.
+Gece yedeği alınmadıysa sunucuda bakılacak yer: `journalctl --user -u litline-backup.service`.
 
 ## Tanıtım sitesi
 

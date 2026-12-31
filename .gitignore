@@ -36,6 +36,10 @@ mobile/assets/seed/*
 *.sqlite3
 *.dump
 
+# Cloudflare'in yerel denemeleri
+.wrangler/
+.dev.vars*
+
 # Python
 __pycache__/
 *.py[cod]

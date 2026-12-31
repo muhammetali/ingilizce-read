@@ -1,11 +1,12 @@
 name: Live site
 
-# Asks the live site whether it answers. When it does not, this run fails, and GitHub writes an e-mail to whoever last
-# changed the times below. docs/isletme.md says what to do then.
+# A second pair of eyes for the watchman at Cloudflare (infra/watch): asks the live site the same questions a few times a
+# day, in case the watchman himself is gone. When an answer is wrong, this run fails, and GitHub writes an e-mail to
+# whoever last changed the times below. docs/isletme.md says what to do then.
 on:
   schedule:
-    # Not at the full hour, when GitHub is late most often.
-    - cron: "4-59/10 * * * *"
+    # Not at the full hour, when GitHub is late most often. The first is in the morning, after the nightly backup.
+    - cron: "37 5,11,17,23 * * *"
   workflow_dispatch:
     inputs:
       drill:
@@ -28,10 +29,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: tools
+          sparse-checkout: infra/watch
       - name: Ask
         # The addresses are kept in the settings of the repository, as in mobile/env.
         env:
           API_BASE_URL: ${{ inputs.drill && 'https://drill.invalid' || secrets.API_BASE_URL }}
           CONTENT_BASE_URL: ${{ secrets.CONTENT_BASE_URL }}
-        run: python3 tools/ask_live.py site
+          SITE_BASE_URL: ${{ secrets.SITE_BASE_URL }}
+          PATIENCE: ${{ inputs.drill && '0' || '120' }}
+        run: node infra/watch/once.mjs

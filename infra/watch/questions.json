@@ -1,0 +1,6 @@
+[
+  { "what": "Uygulamanın sunucusu ve veritabanı", "base": "API_BASE_URL", "path": "/v1/health" },
+  { "what": "Yayındaki hikâyeler", "base": "CONTENT_BASE_URL", "path": "/v1/courses.json" },
+  { "what": "Site ve gizlilik metnindeki adres", "base": "SITE_BASE_URL", "path": "/gizlilik", "says": "mailto:" },
+  { "what": "Gece yedeği", "base": "API_BASE_URL", "path": "/status/backup", "no_older_than_hours": 25 }
+]

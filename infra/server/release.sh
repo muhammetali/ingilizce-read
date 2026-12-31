@@ -170,7 +170,7 @@ nightly() {
   find backups/nightly -mindepth 1 -maxdepth 1 -name '2*' | sort -r | tail -n +15 | while read -r folder; do
     rm -r "$folder"
   done
-  # GitHub asks for this every morning (.github/workflows/backup.yml) and writes an e-mail when it is old.
+  # The watchman (infra/watch) asks for this and writes an e-mail when it is old.
   compose "$(running)" exec -T web sh -euc 'date -u +%Y-%m-%dT%H:%M:%SZ >/data/status/new; mv /data/status/new /data/status/backup'
 }
 
