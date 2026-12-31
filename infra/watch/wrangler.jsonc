@@ -10,7 +10,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "triggers": { "crons": ["*/5 * * * *"] },
-  "kv_namespaces": [{ "binding": "MEMORY" }],
+  // Which storage it is, not a way into it.
+  "kv_namespaces": [{ "binding": "MEMORY", "id": "4c28af8570de4c698d67f4f9288cec37" }],
   "send_email": [{ "name": "MAIL" }],
   "secrets": { "required": ["API_BASE_URL", "CONTENT_BASE_URL", "SITE_BASE_URL", "MAIL_FROM", "MAIL_TO"] },
   "observability": { "enabled": true }

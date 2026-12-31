@@ -79,7 +79,7 @@ wrangler tail litline-watchman                       # ne gördüğünü canlı 
 wrangler delete                                      # nöbetçiyi kaldırır
 ```
 
-`make watchman`, adresleri `infra/watch/.env` dosyasından alır; örneği `.env.example` dosyasıdır. Depo herkese açık olduğu için bu dosya depoya girmez. Gönderen adresin alan adı Cloudflare'in e-posta gönderimine açık, alıcı adres de orada doğrulanmış olmalıdır.
+`make watchman`, adresleri `infra/watch/.env` dosyasından alır; örneği `.env.example` dosyasıdır. Depo herkese açık olduğu için bu dosya depoya girmez. Gönderen adresin alan adı Cloudflare'in e-posta gönderimine açık, alıcı adres de orada doğrulanmış olmalıdır. Cloudflare bir programı saatle uyandırmak için hesapta bir `workers.dev` adı da ister; ad bir kez açılır, nöbetçi oradan yayınlanmaz.
 
 GitHub da günde dört kez aynı soruları sorar (`.github/workflows/watch.yml`); nöbetçinin kendisi susarsa sorunu o görür. Yanlış yanıt alırsa denetim kalır ve GitHub e-posta atar. GitHub bu saatlere uymayabilir, bu yüzden asıl haberci o değildir.
 
