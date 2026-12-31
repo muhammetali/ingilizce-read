@@ -334,6 +334,18 @@ abstract class AppLocalizations {
   /// **'Yeni hikâyeler için uygulamayı güncelle.'**
   String get catalog_update_app;
 
+  /// Above every advertisement.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam'**
+  String get ad_label;
+
+  /// Row of the settings, only where the reader had to be asked about ads
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam tercihleri'**
+  String get ad_choices;
+
   /// The level has no stories
   ///
   /// In tr, this message translates to:

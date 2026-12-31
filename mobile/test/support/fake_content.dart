@@ -11,7 +11,13 @@ export 'package:litline/core/network/server.dart' show Json;
 
 const course = 'en-tr';
 
-Json contractSample(String name) => jsonDecode(File('../contracts/samples/$name.json').readAsStringSync()) as Json;
+Json contractSample(String name) => switch (_handedOver) {
+  '' => jsonDecode(File('../contracts/samples/$name.json').readAsStringSync()) as Json,
+  final samples => (jsonDecode(samples) as Json)[name]! as Json,
+};
+
+/// All samples in one, for a test on a phone: there it cannot read the files of the repository.
+const _handedOver = String.fromEnvironment('CONTRACT_SAMPLES');
 
 /// The catalog of the contract, with [change] applied.
 Json catalog([void Function(Json catalog)? change]) {

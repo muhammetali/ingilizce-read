@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -189,6 +189,9 @@ ios-test: mobile-get mobile-env ## Run the native tests of the iOS app on a simu
 
 preview-test: mobile-get mobile-env ## Try the preview mode on a phone or simulator with the local server: make preview-test DEVICE=<id>
 	tools/preview_test.sh $(or $(DEVICE),$(error Give the phone or simulator: make preview-test DEVICE=<id>))
+
+ads-test: mobile-get ## Show Google's sample ads on a phone or simulator and take pictures: make ads-test DEVICE=<id>
+	tools/ads_test.sh $(or $(DEVICE),$(error Give the phone or simulator: make ads-test DEVICE=<id>))
 
 showcase: mobile-get ## Open the page with every component in Chrome
 	cd packages/design_system/example && $(FLUTTER) run --no-pub -d chrome

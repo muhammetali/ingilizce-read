@@ -24,7 +24,11 @@ CONTRACT = "contracts/openapi.json"
 
 # The only places that may import the library of a provider.
 PROVIDER_CODE = ("backend/apps/pipeline/providers/", "backend/apps/publishing/storage.py")
+# What package managers write: names of versions, which look like keys.
+LOCK_FILES = (".lock", "/Package.resolved")
 ADS_CODE = "mobile/lib/features/ads/"
+# The only features that know of ads at all.
+AD_PLACES = (ADS_CODE, "mobile/lib/features/library/", "mobile/lib/features/settings/")
 
 _LITERAL = r"""(?P<quote>['"])(?P<text>(?:\\.|(?!(?P=quote)).)*)(?P=quote)"""
 _WIDGET_TEXT = re.compile(r"\b(?:Text|SelectableText|TextSpan)\(\s*" + _LITERAL)
@@ -49,7 +53,8 @@ _KNOWN_SECRETS = {
         r"\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_\w{20,}|\bxox[abpr]-[\w-]{10,}|\beyJ[\w-]{10,}\.eyJ"
     ),
     "a private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    "an ad network id": re.compile(r"\bca-app-pub-\d+"),
+    # Google's own account for trying ads out is public.
+    "an ad network id": re.compile(r"\bca-app-pub-(?!3940256099942544\b)\d+"),
     "an Apple team": re.compile(r"\bDEVELOPMENT_TEAM\s*=\s*\"?[A-Z0-9]{10}\b"),
     "a folder of someone's computer": re.compile(r"/Users/\w+|/home/(?!app\b)\w+"),
 }
@@ -207,6 +212,14 @@ def provider_imports(repository: Repository) -> Iterator[Problem]:
     yield from search(repository, app, r"package:google_mobile_ads/", f"the ad network; only {ADS_CODE} imports it")
 
 
+def ad_gate_imports(repository: Repository) -> Iterator[Problem]:
+    """Nobody is shown an ad while reading, listening, answering or reviewing."""
+    paths = [path for path in repository.code("mobile/lib/features/", suffix=".dart") if not path.startswith(AD_PLACES)]
+    paths += repository.code("packages/", suffix=".dart")
+    pattern = r"package:litline/core/ads/|\badGateProvider\b"
+    yield from search(repository, paths, pattern, "an ad where there are none; only the library and the settings may")
+
+
 def feature_imports(repository: Repository) -> Iterator[Problem]:
     for path in repository.code("mobile/lib/features/", suffix=".dart"):
         own = path.split("/")[3]
@@ -229,7 +242,7 @@ def remote_config_keys(repository: Repository) -> Iterator[Problem]:
 def secrets(repository: Repository) -> Iterator[Problem]:
     """Never shows what it found."""
     for path in repository.paths:
-        if path.endswith(".lock"):
+        if path.endswith(LOCK_FILES):
             continue
         for number, line in repository.lines(path):
             for name, pattern in _KNOWN_SECRETS.items():
@@ -274,6 +287,7 @@ CHECKS: tuple[Callable[[Repository], Iterator[Problem]], ...] = (
     fixed_texts,
     fixed_languages,
     provider_imports,
+    ad_gate_imports,
     feature_imports,
     remote_config_keys,
     secrets,

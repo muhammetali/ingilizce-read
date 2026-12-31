@@ -29,7 +29,7 @@ mobile/env/*.json
 
 # Üretilen içerik ve yerel veri (dosya deposunda durur, depoda değil)
 media/
-data/
+/data/
 backups/
 mobile/assets/seed/*
 !mobile/assets/seed/.gitkeep

@@ -22,4 +22,5 @@ Future<void> main() async {
   await widgets.endOfFrame;
   askServer(container);
   keepReminding(container);
+  watchForAds(container);
 }

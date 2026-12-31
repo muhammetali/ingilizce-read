@@ -15,13 +15,13 @@ import 'package:material_ui/material_ui.dart';
 
 /// The questions about a story, one after the other, and then how it went.
 class QuizScreen extends ConsumerStatefulWidget {
-  const QuizScreen({super.key, required this.storyId, required this.onClose, required this.onStory});
+  const QuizScreen({super.key, required this.storyId, required this.onClose, required this.onGoOn});
 
   final String storyId;
   final VoidCallback onClose;
 
-  /// Called with the story to read next.
-  final void Function(String storyId) onStory;
+  /// Called when the quiz is done, with the story to read next, or null for the library.
+  final void Function(String? storyId) onGoOn;
 
   @override
   ConsumerState<QuizScreen> createState() => _QuizScreenState();
@@ -44,7 +44,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             ? ResultPage(
                 quiz: quiz,
                 onClose: widget.onClose,
-                onStory: widget.onStory,
+                onGoOn: widget.onGoOn,
                 onAdvice: (advice, {required isTaken}) => unawaited(_answerAdvice(advice, isTaken: isTaken)),
               )
             : QuestionPage(

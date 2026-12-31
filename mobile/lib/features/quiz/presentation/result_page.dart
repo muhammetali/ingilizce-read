@@ -12,7 +12,7 @@ class ResultPage extends StatelessWidget {
     super.key,
     required this.quiz,
     required this.onClose,
-    required this.onStory,
+    required this.onGoOn,
     required this.onAdvice,
   });
 
@@ -21,7 +21,9 @@ class ResultPage extends StatelessWidget {
 
   /// Called with whether the reader wants the other level.
   final void Function(LevelAdvice advice, {required bool isTaken}) onAdvice;
-  final void Function(String storyId) onStory;
+
+  /// Called with the story to read next, or null for the library.
+  final void Function(String? storyId) onGoOn;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +38,7 @@ class ResultPage extends StatelessWidget {
       ),
       footer: switch (quiz.outcome) {
         null => null,
-        QuizOutcome(:final nextStoryId) => _Ways(nextStoryId: nextStoryId, onClose: onClose, onStory: onStory),
+        QuizOutcome(:final nextStoryId) => _Ways(nextStoryId: nextStoryId, onGoOn: onGoOn),
       },
       children: [
         if (missed.isEmpty)
@@ -159,24 +161,23 @@ class _Solution extends StatelessWidget {
 }
 
 class _Ways extends StatelessWidget {
-  const _Ways({required this.nextStoryId, required this.onClose, required this.onStory});
+  const _Ways({required this.nextStoryId, required this.onGoOn});
 
   final String? nextStoryId;
-  final VoidCallback onClose;
-  final void Function(String storyId) onStory;
+  final void Function(String? storyId) onGoOn;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final next = nextStoryId;
-    if (next == null) return AppButton(label: texts.back_to_library, onPressed: onClose);
+    if (next == null) return AppButton(label: texts.back_to_library, onPressed: () => onGoOn(null));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppButton(label: texts.next_story, onPressed: () => onStory(next)),
+        AppButton(label: texts.next_story, onPressed: () => onGoOn(next)),
         const SizedBox(height: Space.s2),
-        AppButton(label: texts.back_to_library, kind: AppButtonKind.text, onPressed: onClose),
+        AppButton(label: texts.back_to_library, kind: AppButtonKind.text, onPressed: () => onGoOn(null)),
       ],
     );
   }

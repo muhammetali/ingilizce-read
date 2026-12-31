@@ -26,6 +26,7 @@ part 'database.g.dart';
     LexemeState,
     DailyActivity,
     RemoteConfigState,
+    LastInterstitial,
     Settings,
   ],
   include: {'append_only.drift'},
@@ -44,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : this(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +67,7 @@ class AppDatabase extends _$AppDatabase {
         await migrator.deleteTable(schema.catalogState.actualTableName);
         await migrator.createTable(schema.catalogState);
       },
+      from3To4: (migrator, schema) => migrator.createTable(schema.lastInterstitial),
     ),
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

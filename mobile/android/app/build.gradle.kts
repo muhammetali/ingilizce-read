@@ -1,8 +1,16 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// What the app was built with: env/*.json, which Flutter hands on like this.
+val dartDefines: Map<String, String> = (findProperty("dart-defines") as String?).orEmpty()
+    .split(",").filter(String::isNotEmpty)
+    .map { String(Base64.getDecoder().decode(it)) }
+    .associate { it.substringBefore("=") to it.substringAfter("=") }
 
 android {
     namespace = "com.fixmob.litline"
@@ -29,6 +37,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Empty only while Gradle looks at the project without building it. The app does not start then: see Env.
+        manifestPlaceholders["adsAppId"] = dartDefines["ADS_APP_ID_ANDROID"].orEmpty()
     }
 
     buildTypes {

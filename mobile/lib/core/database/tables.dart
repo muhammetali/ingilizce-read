@@ -233,6 +233,20 @@ class RemoteConfigState extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// The last advertisement that filled the screen. One row, and none before the first.
+@DataClassName('LastInterstitialRow')
+class LastInterstitial extends Table {
+  // ignore: recursive_getters, this is how Drift names the column inside its own check
+  IntColumn get id => integer().check(id.equals(1))();
+  IntColumn get shownAt => integer().map(const MomentConverter())();
+
+  /// How often a story had been finished by then.
+  IntColumn get storiesFinished => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 // What the reader prefers. Level and daily goal are not here: they follow from the events.
 
 @DataClassName('SettingRow')

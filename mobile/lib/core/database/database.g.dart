@@ -4529,6 +4529,220 @@ class RemoteConfigStateCompanion extends UpdateCompanion<RemoteConfigRow> {
   }
 }
 
+class $LastInterstitialTable extends LastInterstitial with TableInfo<$LastInterstitialTable, LastInterstitialRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LastInterstitialTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    check: () => id.equals(1),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> shownAt = GeneratedColumn<int>(
+    'shown_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($LastInterstitialTable.$convertershownAt);
+  static const VerificationMeta _storiesFinishedMeta = const VerificationMeta('storiesFinished');
+  @override
+  late final GeneratedColumn<int> storiesFinished = GeneratedColumn<int>(
+    'stories_finished',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, shownAt, storiesFinished];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'last_interstitial';
+  @override
+  VerificationContext validateIntegrity(Insertable<LastInterstitialRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('stories_finished')) {
+      context.handle(
+        _storiesFinishedMeta,
+        storiesFinished.isAcceptableOrUnknown(data['stories_finished']!, _storiesFinishedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storiesFinishedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LastInterstitialRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LastInterstitialRow(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      shownAt: $LastInterstitialTable.$convertershownAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}shown_at'])!,
+      ),
+      storiesFinished: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}stories_finished'])!,
+    );
+  }
+
+  @override
+  $LastInterstitialTable createAlias(String alias) {
+    return $LastInterstitialTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertershownAt = const MomentConverter();
+}
+
+class LastInterstitialRow extends DataClass implements Insertable<LastInterstitialRow> {
+  final int id;
+  final DateTime shownAt;
+
+  /// How often a story had been finished by then.
+  final int storiesFinished;
+  const LastInterstitialRow({required this.id, required this.shownAt, required this.storiesFinished});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['shown_at'] = Variable<int>($LastInterstitialTable.$convertershownAt.toSql(shownAt));
+    }
+    map['stories_finished'] = Variable<int>(storiesFinished);
+    return map;
+  }
+
+  LastInterstitialCompanion toCompanion(bool nullToAbsent) {
+    return LastInterstitialCompanion(id: Value(id), shownAt: Value(shownAt), storiesFinished: Value(storiesFinished));
+  }
+
+  factory LastInterstitialRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LastInterstitialRow(
+      id: serializer.fromJson<int>(json['id']),
+      shownAt: serializer.fromJson<DateTime>(json['shownAt']),
+      storiesFinished: serializer.fromJson<int>(json['storiesFinished']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'shownAt': serializer.toJson<DateTime>(shownAt),
+      'storiesFinished': serializer.toJson<int>(storiesFinished),
+    };
+  }
+
+  LastInterstitialRow copyWith({int? id, DateTime? shownAt, int? storiesFinished}) => LastInterstitialRow(
+    id: id ?? this.id,
+    shownAt: shownAt ?? this.shownAt,
+    storiesFinished: storiesFinished ?? this.storiesFinished,
+  );
+  LastInterstitialRow copyWithCompanion(LastInterstitialCompanion data) {
+    return LastInterstitialRow(
+      id: data.id.present ? data.id.value : this.id,
+      shownAt: data.shownAt.present ? data.shownAt.value : this.shownAt,
+      storiesFinished: data.storiesFinished.present ? data.storiesFinished.value : this.storiesFinished,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LastInterstitialRow(')
+          ..write('id: $id, ')
+          ..write('shownAt: $shownAt, ')
+          ..write('storiesFinished: $storiesFinished')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, shownAt, storiesFinished);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LastInterstitialRow &&
+          other.id == this.id &&
+          other.shownAt == this.shownAt &&
+          other.storiesFinished == this.storiesFinished);
+}
+
+class LastInterstitialCompanion extends UpdateCompanion<LastInterstitialRow> {
+  final Value<int> id;
+  final Value<DateTime> shownAt;
+  final Value<int> storiesFinished;
+  const LastInterstitialCompanion({
+    this.id = const Value.absent(),
+    this.shownAt = const Value.absent(),
+    this.storiesFinished = const Value.absent(),
+  });
+  LastInterstitialCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime shownAt,
+    required int storiesFinished,
+  }) : shownAt = Value(shownAt),
+       storiesFinished = Value(storiesFinished);
+  static Insertable<LastInterstitialRow> custom({
+    Expression<int>? id,
+    Expression<int>? shownAt,
+    Expression<int>? storiesFinished,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (shownAt != null) 'shown_at': shownAt,
+      if (storiesFinished != null) 'stories_finished': storiesFinished,
+    });
+  }
+
+  LastInterstitialCompanion copyWith({Value<int>? id, Value<DateTime>? shownAt, Value<int>? storiesFinished}) {
+    return LastInterstitialCompanion(
+      id: id ?? this.id,
+      shownAt: shownAt ?? this.shownAt,
+      storiesFinished: storiesFinished ?? this.storiesFinished,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (shownAt.present) {
+      map['shown_at'] = Variable<int>($LastInterstitialTable.$convertershownAt.toSql(shownAt.value));
+    }
+    if (storiesFinished.present) {
+      map['stories_finished'] = Variable<int>(storiesFinished.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LastInterstitialCompanion(')
+          ..write('id: $id, ')
+          ..write('shownAt: $shownAt, ')
+          ..write('storiesFinished: $storiesFinished')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, SettingRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4715,6 +4929,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LexemeStateTable lexemeState = $LexemeStateTable(this);
   late final $DailyActivityTable dailyActivity = $DailyActivityTable(this);
   late final $RemoteConfigStateTable remoteConfigState = $RemoteConfigStateTable(this);
+  late final $LastInterstitialTable lastInterstitial = $LastInterstitialTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final Index eventsByType = Index('events_by_type', 'CREATE INDEX events_by_type ON events (type)');
   @override
@@ -4734,6 +4949,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     lexemeState,
     dailyActivity,
     remoteConfigState,
+    lastInterstitial,
     settings,
     eventsByType,
   ];
@@ -7106,6 +7322,128 @@ typedef $$RemoteConfigStateTableProcessedTableManager =
       RemoteConfigRow,
       PrefetchHooks Function()
     >;
+typedef $$LastInterstitialTableCreateCompanionBuilder = LastInterstitialCompanion Function({
+  Value<int> id,
+  required DateTime shownAt,
+  required int storiesFinished,
+});
+typedef $$LastInterstitialTableUpdateCompanionBuilder = LastInterstitialCompanion Function({
+  Value<int> id,
+  Value<DateTime> shownAt,
+  Value<int> storiesFinished,
+});
+
+class $$LastInterstitialTableFilterComposer extends Composer<_$AppDatabase, $LastInterstitialTable> {
+  $$LastInterstitialTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get shownAt =>
+      $composableBuilder(column: $table.shownAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get storiesFinished =>
+      $composableBuilder(column: $table.storiesFinished, builder: (column) => ColumnFilters(column));
+}
+
+class $$LastInterstitialTableOrderingComposer extends Composer<_$AppDatabase, $LastInterstitialTable> {
+  $$LastInterstitialTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get shownAt =>
+      $composableBuilder(column: $table.shownAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get storiesFinished =>
+      $composableBuilder(column: $table.storiesFinished, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LastInterstitialTableAnnotationComposer extends Composer<_$AppDatabase, $LastInterstitialTable> {
+  $$LastInterstitialTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get shownAt =>
+      $composableBuilder(column: $table.shownAt, builder: (column) => column);
+
+  GeneratedColumn<int> get storiesFinished =>
+      $composableBuilder(column: $table.storiesFinished, builder: (column) => column);
+}
+
+class $$LastInterstitialTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LastInterstitialTable,
+          LastInterstitialRow,
+          $$LastInterstitialTableFilterComposer,
+          $$LastInterstitialTableOrderingComposer,
+          $$LastInterstitialTableAnnotationComposer,
+          $$LastInterstitialTableCreateCompanionBuilder,
+          $$LastInterstitialTableUpdateCompanionBuilder,
+          (LastInterstitialRow, BaseReferences<_$AppDatabase, $LastInterstitialTable, LastInterstitialRow>),
+          LastInterstitialRow,
+          PrefetchHooks Function()
+        > {
+  $$LastInterstitialTableTableManager(_$AppDatabase db, $LastInterstitialTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$LastInterstitialTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$LastInterstitialTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$LastInterstitialTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> shownAt = const Value.absent(),
+            Value<int> storiesFinished = const Value.absent(),
+          }) => LastInterstitialCompanion(id: id, shownAt: shownAt, storiesFinished: storiesFinished),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime shownAt,
+            required int storiesFinished,
+          }) => LastInterstitialCompanion.insert(id: id, shownAt: shownAt, storiesFinished: storiesFinished),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LastInterstitialTable, LastInterstitialRow>(table),
+                  BaseReferences<_$AppDatabase, $LastInterstitialTable, LastInterstitialRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LastInterstitialTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LastInterstitialTable,
+      LastInterstitialRow,
+      $$LastInterstitialTableFilterComposer,
+      $$LastInterstitialTableOrderingComposer,
+      $$LastInterstitialTableAnnotationComposer,
+      $$LastInterstitialTableCreateCompanionBuilder,
+      $$LastInterstitialTableUpdateCompanionBuilder,
+      (LastInterstitialRow, BaseReferences<_$AppDatabase, $LastInterstitialTable, LastInterstitialRow>),
+      LastInterstitialRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
@@ -7235,5 +7573,7 @@ class $AppDatabaseManager {
   $$DailyActivityTableTableManager get dailyActivity => $$DailyActivityTableTableManager(_db, _db.dailyActivity);
   $$RemoteConfigStateTableTableManager get remoteConfigState =>
       $$RemoteConfigStateTableTableManager(_db, _db.remoteConfigState);
+  $$LastInterstitialTableTableManager get lastInterstitial =>
+      $$LastInterstitialTableTableManager(_db, _db.lastInterstitial);
   $$SettingsTableTableManager get settings => $$SettingsTableTableManager(_db, _db.settings);
 }

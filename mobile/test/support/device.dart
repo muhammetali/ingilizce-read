@@ -7,7 +7,9 @@ import 'package:litline/core/device/phone_notifications.dart';
 import 'package:reader/reader.dart';
 import 'package:reader/testing.dart';
 
-/// The players, the screen and the notifications of a phone, without sound or light.
+import 'ads.dart';
+
+/// The players, the screen, the notifications and the ads of a phone, without sound or light.
 class FakeDevice {
   /// One for each story that was opened.
   final engines = <FakeAudioEngine>[];
@@ -20,6 +22,7 @@ class FakeDevice {
   final stayOn = <bool>[];
 
   final notifications = FakeNotifications();
+  final ads = FakeAds();
 
   /// Whether it is on a connection that costs nothing.
   bool isOnWifi = false;

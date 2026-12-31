@@ -151,6 +151,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get catalog_update_app => 'Yeni hikâyeler için uygulamayı güncelle.';
 
   @override
+  String get ad_label => 'Reklam';
+
+  @override
+  String get ad_choices => 'Reklam tercihleri';
+
+  @override
   String get library_empty_title => 'Bu seviyede henüz hikâye yok';
 
   @override

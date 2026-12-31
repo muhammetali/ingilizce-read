@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/ads/ad_gate.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/core/reminders/reminders.dart';
@@ -59,6 +60,8 @@ class SettingsScreen extends ConsumerWidget {
               value: stories == null ? null : downloadsSize(texts, stories.values),
               onPressed: () => unawaited(showDownloads(context, ref)),
             ),
+            if (ref.watch(adGateProvider).changeChoices case final changeChoices?)
+              SettingTile(title: texts.ad_choices, onPressed: () => unawaited(changeChoices())),
             SettingTile(title: texts.about_title, onPressed: onAbout),
           ]) ...[row, const Divider(indent: Space.screen, endIndent: Space.screen)],
         ],

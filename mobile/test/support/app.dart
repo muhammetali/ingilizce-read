@@ -18,6 +18,8 @@ import 'package:litline/core/network/connection.dart';
 import 'package:litline/core/network/server.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/features/ads/application/ad_network.dart';
+import 'package:litline/features/ads/application/ad_stock.dart';
 import 'package:litline/features/preview/application/preview.dart';
 import 'package:litline/features/preview/application/preview_token.dart';
 
@@ -26,7 +28,8 @@ import 'fake_content.dart';
 import 'phone.dart';
 
 /// The app's providers with [content] as the server and an empty database in memory, or one made by [open]. The folder
-/// for the stories is [files], the database lies on [disk], [seed] is what travels inside the app, normally nothing, and [device] plays the sounds.
+/// for the stories is [files], the database lies on [disk], [seed] is what travels inside the app, normally nothing, and
+/// [device] plays the sounds and has the ads, unless they come from [adNetwork].
 ProviderContainer appContainer(
   FakeContent content, {
   AppDatabase Function()? open,
@@ -36,6 +39,7 @@ ProviderContainer appContainer(
   FakeDevice? device,
   MemoryFiles? previewFiles,
   MemoryToken? token,
+  AdNetwork? adNetwork,
   AppEnvironment environment = AppEnvironment.dev,
 }) {
   final phone = device ?? FakeDevice();
@@ -52,6 +56,8 @@ ProviderContainer appContainer(
             apiBase: Uri.parse('http://server.test'),
             contentBase: Uri.parse('http://server.test/content'),
             course: course,
+            androidAds: (card: 'card', interstitial: 'interstitial'),
+            iosAds: (card: 'card', interstitial: 'interstitial'),
           ),
         ),
         dioProvider.overrideWithValue(Dio()..httpClientAdapter = content),
@@ -60,6 +66,7 @@ ProviderContainer appContainer(
         clipPlayerProvider.overrideWithValue(phone.makeClipPlayer),
         screenLightProvider.overrideWithValue(phone.light),
         phoneNotificationsProvider.overrideWithValue(phone.notifications),
+        adNetworkProvider.overrideWithValue(adNetwork ?? phone.ads),
         freeConnectionProvider.overrideWithValue(() async => phone.isOnWifi),
         appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
         previewFilesProvider.overrideWithValue(previewFiles ?? MemoryFiles()),
@@ -107,6 +114,7 @@ Future<ProviderContainer> openApp(
   FakeDevice? device,
   MemoryFiles? previewFiles,
   MemoryToken? token,
+  AdNetwork? adNetwork,
   AppEnvironment environment = AppEnvironment.dev,
   bool newcomer = false,
 }) async {
@@ -118,12 +126,14 @@ Future<ProviderContainer> openApp(
     device: device,
     previewFiles: previewFiles,
     token: token,
+    adNetwork: adNetwork,
     environment: environment,
   );
   if (!newcomer) await welcome(container);
   await prepare(container);
   await tester.pumpWidget(appIn(container));
   keepReminding(container);
+  watchForAds(container);
   content.hold == null ? await tester.pumpAndSettle() : await pumpAFewTimes(tester);
   return container;
 }

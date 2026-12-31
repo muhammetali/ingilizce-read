@@ -52,6 +52,7 @@ Text('$a / ${b.c}');
 const ink = Color(0xFF112233);
 const body = TextStyle(fontSize: 17);
 """,
+    "mobile/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved": '"revision" : "' + "0a1b2c3d" * 5 + '"\n',
     "mobile/lib/l10n/generated/texts.dart": "const locale = 'tr';\n",
     "contracts/samples/catalog.json": (
         '{"path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/timings-en-us-1-b3864d1bd21d68b5.json"}\n'
@@ -59,6 +60,9 @@ const body = TextStyle(fontSize: 17);
     ),
     ".github/workflows/ci.yml": "- uses: actions/checkout@" + "0a1b2c3d" * 5 + " # v7\nhost: 127.0.0.1\n",
     "backend/uv.lock": "hash = " + "0a1b2c3d" * 8,
+    # Google's own account for trying ads out.
+    "mobile/env/example.json": '{"ADS_CARD_IOS": "ca-app-pub-3940256099942544/3986624511"}\n',
+    "mobile/lib/features/settings/presentation/ads.dart": "import 'package:litline/core/ads/ad_gate.dart';\n",
 }
 
 
@@ -145,6 +149,12 @@ VIOLATIONS = {
         "import 'package:google_mobile_ads/google_mobile_ads.dart';\n",
         1,
         "the ad network",
+    ),
+    "an ad while reading": (
+        "mobile/lib/features/reader/presentation/a.dart",
+        "import 'package:litline/core/ads/ad_gate.dart';\n",
+        1,
+        "an ad where there are none",
     ),
     "a feature that uses another": (
         LIBRARY,

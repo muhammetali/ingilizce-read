@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/ads/ad_gate.dart';
 import 'package:litline/core/content/catalog_sync.dart';
 import 'package:litline/core/network/failures.dart';
 import 'package:litline/core/progress/reader_profile.dart';
@@ -56,6 +57,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       title: texts.library_title,
       action: level == null ? null : _LevelButton(code: level, onPressed: _showLevels),
       onRefresh: ref.read(catalogSyncProvider.notifier).again,
+      // An ad comes in only where the reader has not been yet.
+      buildsAhead: true,
       children: switch (ref.watch(libraryProvider)) {
         AsyncData(value: final library?) => [
           DailyGoalLine(onPressed: widget.onProgress),
@@ -64,7 +67,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             _SectionTitle(library.unfinished == null ? texts.library_next : texts.library_continue),
             _row(story),
           ],
-          for (final unit in library.units) ..._unit(texts, unit),
+          ..._units(texts, library.units),
           if (library.units.isEmpty)
             _Below(StateMessage(title: texts.library_empty_title, body: texts.library_empty_body)),
         ],
@@ -83,7 +86,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ServerFailure() || IntegrityFailure() || CancelledFailure() || StorageFailure() || null => null,
   };
 
-  List<Widget> _unit(AppLocalizations texts, LibraryUnit unit) => [
+  Iterable<Widget> _units(AppLocalizations texts, List<LibraryUnit> units) sync* {
+    var above = 0;
+    for (final unit in units) {
+      yield* _unit(texts, unit, above: above);
+      above += unit.stories.length;
+    }
+  }
+
+  /// [above] is how many stories come before this unit.
+  List<Widget> _unit(AppLocalizations texts, LibraryUnit unit, {required int above}) => [
     const SizedBox(height: Space.s7),
     UnitHeader(
       title: unit.unit.title,
@@ -96,6 +108,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     for (final (index, story) in unit.stories.indexed) ...[
       if (index > 0) const Divider(indent: Space.screen, endIndent: Space.screen),
       _row(story),
+      ?ref.watch(adGateProvider).underLibraryRow(above + index + 1, isLastOfUnit: index == unit.stories.length - 1),
     ],
   ];
 

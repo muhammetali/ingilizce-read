@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/tabs.dart';
 import 'package:litline/app/update_screen.dart';
+import 'package:litline/core/ads/ad_gate.dart';
 import 'package:litline/core/config/update_required.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
@@ -61,7 +62,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           fromStart: state.uri.queryParameters.containsKey(Paths.fromStart),
           onClose: () => _leave(context),
           // In its place, so that whoever leaves the quiz is back in the library.
-          onQuiz: () => context.pushReplacement(Paths.toQuiz(state.pathParameters[Paths.storyId]!)),
+          onQuiz: () {
+            ref.read(adGateProvider).quizOpened();
+            context.pushReplacement(Paths.toQuiz(state.pathParameters[Paths.storyId]!));
+          },
         ),
       ),
       GoRoute(
@@ -69,7 +73,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => QuizScreen(
           storyId: state.pathParameters[Paths.storyId]!,
           onClose: () => _leave(context),
-          onStory: (id) => context.pushReplacement(Paths.toReader(id)),
+          onGoOn: (next) async {
+            await ref.read(adGateProvider).quizLeft();
+            if (!context.mounted) return;
+            next == null ? _leave(context) : context.pushReplacement(Paths.toReader(next));
+          },
         ),
       ),
       GoRoute(

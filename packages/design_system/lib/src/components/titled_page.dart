@@ -26,7 +26,15 @@ class BackArrow extends StatelessWidget {
 /// A page that scrolls under its title. On a tablet it is a column in the middle. With [onRefresh] it can be pulled
 /// down, and shows that until the future ends.
 class TitledPage extends StatelessWidget {
-  const TitledPage({super.key, required this.title, this.back, this.action, required this.children, this.onRefresh});
+  const TitledPage({
+    super.key,
+    required this.title,
+    this.back,
+    this.action,
+    required this.children,
+    this.onRefresh,
+    this.buildsAhead = false,
+  });
 
   final String title;
 
@@ -38,6 +46,9 @@ class TitledPage extends StatelessWidget {
   final List<Widget> children;
   final RefreshCallback? onRefresh;
 
+  /// Whether the next screen of a long page is built before the reader is there, for something that takes its time.
+  final bool buildsAhead;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -46,6 +57,7 @@ class TitledPage extends StatelessWidget {
       builder: (context, constraints) {
         final margin = ReadingColumn.marginIn(constraints.maxWidth);
         return ListView(
+          scrollCacheExtent: buildsAhead ? const ScrollCacheExtent.viewport(1) : null,
           padding: EdgeInsets.fromLTRB(margin, back == null ? Space.s6 : Space.s2, margin, Space.s6),
           children: [
             Padding(
