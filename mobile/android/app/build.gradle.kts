@@ -1,4 +1,5 @@
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -11,6 +12,14 @@ val dartDefines: Map<String, String> = (findProperty("dart-defines") as String?)
     .split(",").filter(String::isNotEmpty)
     .map { String(Base64.getDecoder().decode(it)) }
     .associate { it.substringBefore("=") to it.substringAfter("=") }
+
+// Only a build for Google Play (tools/store_build.py) takes the upload key. All others keep the debug keys, so that they
+// can be put over each other on a phone.
+val uploadKey: Properties? = if (hasProperty("shop")) {
+    Properties().apply { rootProject.file("key.properties").inputStream().use(::load) }
+} else {
+    null
+}
 
 android {
     namespace = "com.fixmob.litline"
@@ -41,10 +50,20 @@ android {
         manifestPlaceholders["adsAppId"] = dartDefines["ADS_APP_ID_ANDROID"].orEmpty()
     }
 
+    signingConfigs {
+        uploadKey?.let { key ->
+            create("upload") {
+                storeFile = file(key.getProperty("storeFile"))
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // The debug keys, so that `flutter run --release` works. The keys of the shop come in phase 5.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (uploadKey == null) "debug" else "upload")
         }
     }
 }

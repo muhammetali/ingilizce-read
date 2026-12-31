@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens store-pictures showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens store-pictures store-build showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -212,6 +212,9 @@ store-pictures: ## Put the pictures for the shops together: make store-pictures 
 	docker run --rm --network none -v "$(CURDIR):/repo:ro" -v "$(CURDIR)/mobile/build/shop:/out" -w /repo/tools -e HOME=/tmp \
 		-e PYTHONDONTWRITEBYTECODE=1 litline-browser \
 		python -m store.make_store /repo/mobile/build/store/$(or $(DEVICE),$(error Give the device that store-screens ran on)) $(SHAPE) /out/$(SHAPE)
+
+store-build: mobile-get ## Build this commit for the shops with the values of the live app: make store-build PLATFORM=android|ios
+	python3 tools/store_build.py $(or $(PLATFORM),$(error Give the shop: make store-build PLATFORM=android|ios))
 
 showcase: mobile-get ## Open the page with every component in Chrome
 	cd packages/design_system/example && $(FLUTTER) run --no-pub -d chrome

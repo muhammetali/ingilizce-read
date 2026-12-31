@@ -1,0 +1,73 @@
+"""Builds what goes into the shops: `make store-build PLATFORM=android|ios`.
+
+Only a commit is built that is on GitHub and passed every check there, only with the values of the live app
+(mobile/env/prod.json), and for Google Play only with the upload key. The stories inside the app are fetched anew.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import deploy_prod
+
+MOBILE = Path(__file__).resolve().parents[1] / "mobile"
+VALUES = "env/prod.json"
+# The number of the publisher in all sample ads: https://developers.google.com/admob/android/test-ads
+GOOGLE_TESTS = "3940256099942544"
+BUILDS = {
+    "android": (("appbundle", "--android-project-arg=shop=true"), "build/app/outputs/bundle/release/app-release.aab"),
+    "ios": (("ipa",), "build/ios/ipa/*.ipa"),
+}
+
+
+def objections(platform: str, values: dict[str, str], example: dict[str, str], *, has_key: bool) -> list[str]:
+    """Why the app may not be built for the shops with these values; empty when it may."""
+    found = [f"{name} is missing in {VALUES}." for name in example if not values.get(name)]
+    if values.get("APP_ENV", "prod") != "prod":
+        found.append(f"APP_ENV in {VALUES} is not prod.")
+    for name, value in values.items():
+        address = urlsplit(value)
+        if name.endswith("_URL") and (address.scheme != "https" or "localhost" in (address.hostname or "")):
+            found.append(f"{name} in {VALUES} is not a public address.")
+        if GOOGLE_TESTS in value:
+            found.append(f"{name} in {VALUES} is one of the sample ads of Google.")
+    if platform == "android" and not has_key:
+        found.append("There is no upload key for Google Play: tools/upload_key.sh makes it.")
+    return found
+
+
+def is_signed_for_the_shop(certificate: str) -> bool:
+    """Reads what `keytool -printcert` says about a file."""
+    return "Owner:" in certificate and "Android Debug" not in certificate
+
+
+def main(arguments: list[str]) -> int:
+    if len(arguments) != 1 or arguments[0] not in BUILDS:
+        print(__doc__, file=sys.stderr)
+        return 2
+    platform = arguments[0]
+    values = json.loads((MOBILE / VALUES).read_text())
+    example = json.loads((MOBILE / "env/example.json").read_text())
+    has_key = (MOBILE / "android/key.properties").is_file()
+    commit = deploy_prod.output_of("git", "rev-parse", "HEAD")
+    if found := deploy_prod.objections(commit) + objections(platform, values, example, has_key=has_key):
+        print(*found, sep="\n", file=sys.stderr)
+        return 1
+    options, result = BUILDS[platform]
+    subprocess.run(["make", "seed", "ENV=prod"], cwd=MOBILE.parent, check=True)
+    command = ["fvm", "flutter", "build", *options, "--release", f"--dart-define-from-file={VALUES}"]
+    subprocess.run(command, cwd=MOBILE, check=True)
+    (built,) = MOBILE.glob(result)
+    if platform == "android":
+        certificate = subprocess.run(["keytool", "-printcert", "-jarfile", built], capture_output=True, text=True)
+        if not is_signed_for_the_shop(certificate.stdout):
+            print(f"{built} is not signed with the upload key.", file=sys.stderr)
+            return 1
+    print(f"{built} ({built.stat().st_size / 1e6:.1f} MB) can go to the shop.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
