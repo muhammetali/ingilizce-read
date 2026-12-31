@@ -270,10 +270,14 @@ class _Swatches extends StatelessWidget {
           colors.ink,
           colors.pencil,
           colors.pen,
+          colors.action,
           colors.correct,
           colors.wrong,
           colors.notice,
           for (final marker in MarkerColor.values) colors.markerFill(marker),
+          // The mark of the word that is read, and the letters on it.
+          colors.markerLive(MarkerColor.yellow),
+          colors.onMarker,
         ])
           Container(
             width: Space.x10,
@@ -281,7 +285,7 @@ class _Swatches extends StatelessWidget {
             decoration: BoxDecoration(
               color: color,
               border: Border.all(color: colors.rule),
-              borderRadius: BorderRadius.circular(Radii.marker),
+              borderRadius: BorderRadius.circular(Radii.xs),
             ),
           ),
       ],

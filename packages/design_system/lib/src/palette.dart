@@ -61,4 +61,7 @@ abstract final class Palette {
   static const shade14 = Color(0x24000000);
   static const shade40 = Color(0x66000000);
   static const shade60 = Color(0x99000000);
+
+  // Glow: white that lets through what is under it.
+  static const glow16 = Color(0x29FFFFFF);
 }

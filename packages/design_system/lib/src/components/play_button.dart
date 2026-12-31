@@ -23,7 +23,7 @@ class PlayButton extends StatelessWidget {
         fixedSize: const Size.square(Sizes.control),
         backgroundColor: colors.action,
         foregroundColor: colors.onAction,
-      ),
+      ).copyWith(overlayColor: WidgetStatePropertyAll(colors.pressed)),
       icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
     );
   }

@@ -66,9 +66,9 @@ ThemeData buildAppTheme(AppColors colors) {
       unselectedLabelTextStyle: AppText.caption.copyWith(color: colors.pencil),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: colors.pen,
+      activeTrackColor: colors.action,
       inactiveTrackColor: colors.paperSunken,
-      thumbColor: colors.pen,
+      thumbColor: colors.action,
     ),
   );
 }

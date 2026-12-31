@@ -7,7 +7,7 @@
   --ink: #17191d;
   --pencil: #5a5f68;
   --pen: #1f45b0;
-  --action: #1f45b0;
+  --action: #132456;
   --on-action: #ffffff;
   --rule: #d5dbe6;
   --correct: #1b7a4b;
@@ -15,7 +15,8 @@
   --notice: #8a5a00;
   --scrim: rgb(0 0 0 / 0.4);
   --shadow: rgb(0 0 0 / 0.14);
-  --pressed: rgb(0 0 0 / 0.08);
+  --pressed: rgb(255 255 255 / 0.16);
+  --on-marker: #17191d;
   --marker: #ffe94a;
 }
 
@@ -36,6 +37,7 @@
     --scrim: rgb(0 0 0 / 0.6);
     --shadow: rgb(0 0 0 / 0.14);
     --pressed: rgb(0 0 0 / 0.08);
+    --on-marker: #121417;
     --marker: rgb(255 233 74 / 0.26);
   }
 }

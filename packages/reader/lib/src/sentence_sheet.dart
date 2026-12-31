@@ -44,7 +44,8 @@ class SentenceSheet extends StatelessWidget {
             SentenceText(
               sentence: sentence,
               style: AppText.english(step.englishSize, step.englishHeight, color: colors.ink),
-              markerColor: colors.markerFill(marker),
+              markerColor: colors.markerLive(marker),
+              onMarkerColor: colors.onMarker,
               activeToken: controller.activeToken,
               selection: words.selection,
               onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),

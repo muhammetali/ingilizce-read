@@ -47,9 +47,13 @@ abstract final class Sizes {
   static const bubbleTip = 12.0;
   static const bubbleMax = 280.0;
 
-  /// How far the highlighter reaches past the letters: at their sides, and above and below.
+  /// How far the highlighter reaches past the letters: at their sides (more where its slant needs more), and above
+  /// and below.
   static const markerBeside = 4.0;
   static const markerAbove = 1.0;
+
+  /// How far the ends of the highlighter lean, as a part of its height: as the stroke in the sign of the app does.
+  static const markerSlant = 0.25;
 
   /// The size of the image of the name. It is needed before the image has been read, or what is below would move.
   static const wordmark = Size(120, 36);
@@ -66,7 +70,6 @@ abstract final class Radii {
   /// Rounder than any side is long: the ends become half circles.
   static const full = 999.0;
 
-  static const marker = xs;
   static const chip = sm;
   static const control = md;
   static const bubble = lg;
