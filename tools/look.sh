@@ -16,7 +16,8 @@ picture() {
 }
 # The first picture takes much longer than the others.
 picture "$folder/warm-up.png" && rm "$folder/warm-up.png"
-fvm flutter test --no-pub "integration_test/$test" -d "$device" "$@" >"$folder/log" 2>&1 &
+# Without --no-uninstall the app goes from the phone afterwards, with all that its owner has read.
+fvm flutter test --no-pub --no-uninstall "integration_test/$test" -d "$device" "$@" >"$folder/log" 2>&1 &
 app=$!
 trap 'kill $app 2>/dev/null || true' EXIT
 seen=0
