@@ -4,6 +4,7 @@ import pytest
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.models import Group
+from django.test import Client
 from django.urls import reverse
 
 from apps.api.models import StaffToken
@@ -93,3 +94,52 @@ def test_a_name_in_the_panel_never_starts_with_the_wrong_capital():
     names = {str(name) for model in ours for name in (model._meta.verbose_name, model._meta.verbose_name_plural)}
     names |= {str(field.verbose_name) for model in ours for field in model._meta.fields + model._meta.many_to_many}
     assert [name for name in sorted(names) if name.startswith("i")] == []
+
+
+ENTRY = {"username": "admin", "password": "password"}  # what the fixture `admin_user` has
+
+
+@pytest.fixture
+def login():
+    return f"{reverse('admin:login')}?next={reverse('admin:content_story_changelist')}"
+
+
+@pytest.fixture
+def two_tabs(admin_user, login):
+    """One browser in which the login page was opened in two tabs, and the token in the form of each tab."""
+    browser = Client(enforce_csrf_checks=True)
+    return browser, [str(browser.get(login).context["csrf_token"]) for _ in range(2)]
+
+
+@pytest.mark.django_db
+def test_a_login_page_from_before_the_login_in_another_tab_leads_on(two_tabs, login):
+    browser, tokens = two_tabs
+    assert browser.post(login, {**ENTRY, "csrfmiddlewaretoken": tokens[0]}).status_code == 302
+
+    answer = browser.post(login, {**ENTRY, "csrfmiddlewaretoken": tokens[1]}, follow=True)
+
+    assert answer.status_code == 200
+    assert answer.request["PATH_INFO"] == reverse("admin:content_story_changelist")
+
+
+@pytest.mark.django_db
+def test_an_outdated_login_page_is_shown_anew_with_a_word_about_it(two_tabs, login):
+    browser, tokens = two_tabs
+    browser.post(login, {**ENTRY, "csrfmiddlewaretoken": tokens[0]})
+    token = browser.get(reverse("admin:index")).context["csrf_token"]
+    browser.post(reverse("admin:logout"), {"csrfmiddlewaretoken": token})
+    browser.get(login)
+
+    answer = browser.post(login, {**ENTRY, "csrfmiddlewaretoken": tokens[1]}, follow=True)
+
+    assert answer.status_code == 200
+    assert "Giriş sayfası eskimişti" in answer.content.decode()
+    assert "_auth_user_id" not in browser.session
+
+
+@pytest.mark.django_db
+def test_other_requests_without_a_valid_token_stay_refused(two_tabs, login):
+    browser, tokens = two_tabs
+    assert Client(enforce_csrf_checks=True).post(login, ENTRY).status_code == 403, "a browser without cookies"
+    browser.post(login, {**ENTRY, "csrfmiddlewaretoken": tokens[0]})
+    assert browser.post(reverse("admin:logout"), {"csrfmiddlewaretoken": tokens[1]}).status_code == 403
