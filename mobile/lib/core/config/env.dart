@@ -11,6 +11,7 @@ class Env {
     required this.environment,
     required this.apiBase,
     required this.contentBase,
+    required this.siteBase,
     required this.course,
     required this.androidAds,
     required this.iosAds,
@@ -29,6 +30,7 @@ class Env {
       environment: AppEnvironment.values.byName(values[_environment]!),
       apiBase: _address(values, _apiBase),
       contentBase: _address(values, _contentBase),
+      siteBase: _address(values, _siteBase),
       course: values[_course]!,
       androidAds: (card: values[_androidCard]!, interstitial: values[_androidInterstitial]!),
       iosAds: (card: values[_iosCard]!, interstitial: values[_iosInterstitial]!),
@@ -39,6 +41,7 @@ class Env {
     _environment: String.fromEnvironment(_environment),
     _apiBase: String.fromEnvironment(_apiBase),
     _contentBase: String.fromEnvironment(_contentBase),
+    _siteBase: String.fromEnvironment(_siteBase),
     _course: String.fromEnvironment(_course),
     _androidAppId: String.fromEnvironment(_androidAppId),
     _iosAppId: String.fromEnvironment(_iosAppId),
@@ -51,6 +54,7 @@ class Env {
   static const _environment = 'APP_ENV';
   static const _apiBase = 'API_BASE_URL';
   static const _contentBase = 'CONTENT_BASE_URL';
+  static const _siteBase = 'SITE_BASE_URL';
   static const _course = 'COURSE';
 
   // Read by build.gradle.kts and by the script in the Xcode project. Without them the app would not even start.
@@ -65,6 +69,7 @@ class Env {
     _environment,
     _apiBase,
     _contentBase,
+    _siteBase,
     _course,
     _androidAppId,
     _iosAppId,
@@ -77,6 +82,9 @@ class Env {
   final AppEnvironment environment;
   final Uri apiBase;
   final Uri contentBase;
+
+  /// The pages for the browser, such as the privacy policy.
+  final Uri siteBase;
 
   /// The code of the course, such as en-tr.
   final String course;

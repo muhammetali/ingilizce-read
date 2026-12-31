@@ -53,6 +53,8 @@ const ink = Color(0xFF112233);
 const body = TextStyle(fontSize: 17);
 """,
     "mobile/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved": '"revision" : "' + "0a1b2c3d" * 5 + '"\n',
+    "site/style.css": "a {\n  color: var(--pen);\n}\n",
+    "site/brand/colors.css": ":root {\n  --pen: #1f45b0;\n}\n",
     "mobile/lib/l10n/generated/texts.dart": "const locale = 'tr';\n",
     "contracts/samples/catalog.json": (
         '{"path": "v1/stories/6b0f6a52-5d0e-4c57-9a6e-0f3e1c9b7a11/timings-en-us-1-b3864d1bd21d68b5.json"}\n'
@@ -128,6 +130,8 @@ VIOLATIONS = {
     ),
     "the environment outside config": (SERVICE, 'import os\nx = os.environ["A"]\n', 2, "backend/config only"),
     "a colour by number": (APP, "final c = Color(0xFF000000);\n", 1, "fixed colour"),
+    "a colour of the site by number": ("site/style.css", "a {\n  color: #1f45b0;\n}\n", 2, "fixed colour"),
+    "a colour of the site by its parts": ("site/style.css", "a { color: rgb(1 2 3) }\n", 1, "fixed colour"),
     "a colour by name": (READER, "\nfinal c = Colors.red;\n", 2, "fixed colour"),
     "a text style": (READER, "final s = TextStyle(height: 1);\n", 1, "fixed text style"),
     "a font size": (LIBRARY, "style: base.copyWith(fontSize: 12),\n", 1, "fixed text style"),

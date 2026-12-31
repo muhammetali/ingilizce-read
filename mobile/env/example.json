@@ -2,6 +2,7 @@
   "APP_ENV": "dev",
   "API_BASE_URL": "http://localhost:8080",
   "CONTENT_BASE_URL": "http://localhost:8080/content",
+  "SITE_BASE_URL": "http://litline.localhost:8080",
   "COURSE": "en-tr",
   "ADS_APP_ID_ANDROID": "ca-app-pub-3940256099942544~3347511713",
   "ADS_CARD_ANDROID": "ca-app-pub-3940256099942544/2247696110",

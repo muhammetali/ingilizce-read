@@ -80,6 +80,19 @@ Her sabah ayrıca o gecenin yedeği alınmış mı diye bakar (`backup.yml`, "Ni
 
 Yoklanan adresler deponun gizli ayarlarındadır: `API_BASE_URL` ve `CONTENT_BASE_URL`.
 
+## Tanıtım sitesi
+
+Sayfalar `site/` klasöründedir ve sürümle birlikte gider. Site, sunucudaki `.env` dosyasında adı yazana kadar kapalıdır:
+
+| Değer | Ne |
+|---|---|
+| `SITE_HOST` | Sitenin adı. Boşsa site yoktur |
+| `SITE_OWNER` | Metinlerdeki veri sorumlusu |
+| `SITE_CONTACT` | Metinlerdeki e-posta adresi |
+| `ADS_PUBLISHER` | Reklam ağındaki hesap (`pub-...`). Boşsa `app-ads.txt` yoktur |
+
+`SITE_HOST` doluyken `SITE_OWNER` ya da `SITE_CONTACT` boşsa sürüm kurulmaz. İlk açılışta sırayla: metinler onaylanır, DNS kaydı açılır, sertifikaya yeni ad eklenir, değerler `.env` dosyasına yazılır, sürüm kurulur ve `release.sh site` çıktısı nginx dosyasının yerine konur (sertifika ve nginx dosyası yönetici yetkisi ister).
+
 ## Dokunulmayacaklar
 
 Sunucuda başka projeler de çalışır. Yalnızca `~/litline` klasörüne, `litline-` ile başlayan kaplara ve Litline'ın nginx dosyasına dokunulur. Docker ya da nginx yeniden başlatılmaz, `docker system prune` çalıştırılmaz.

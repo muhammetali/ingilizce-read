@@ -106,6 +106,12 @@ services:
     volumes:
       - publish:/srv/publish:ro
       - status:/srv/status:ro
+    # Without a name there is no site.
+    environment:
+      SITE_HOST: ${SITE_HOST:-site.invalid}
+      SITE_OWNER: ${SITE_OWNER:-}
+      SITE_CONTACT: ${SITE_CONTACT:-}
+      ADS_PUBLISHER: ${ADS_PUBLISHER:-}
     networks: [inside, front]
     cpus: 1
     mem_limit: 128m

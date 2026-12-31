@@ -16,6 +16,7 @@ Uygulama geliştirme aşamasındadır.
 | `packages/api_client` | Sözleşmeden üretilen Dart sınıfları; `make gen` yazar |
 | `packages/design_system` | Renkler, yazı tipleri, ölçüler ve ortak bileşenler |
 | `packages/reader` | Okuma ekranı: metin, ses ve kelime işareti |
+| `site` | Tanıtım sayfası, gizlilik metinleri ve koşullar; `make up` ile `http://litline.localhost:8080` adresinde görünür |
 | `tools` | Üretim ve denetim betikleri |
 
 ## Yerelde çalıştırma

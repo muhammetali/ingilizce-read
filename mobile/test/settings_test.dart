@@ -58,6 +58,21 @@ void main() {
       tester.widget<SettingTile>(find.ancestor(of: find.text(title), matching: find.byType(SettingTile)));
 
   group('the settings', () {
+    testWidgets('the privacy policy opens in the browser of the phone', (tester) async {
+      final device = FakeDevice();
+      await openSettings(tester, device: device);
+      final policy = find.text('Gizlilik politikası');
+      await tester.scrollUntilVisible(policy, 100);
+      await tester.tap(policy);
+      await tester.pumpAndSettle();
+      expect(device.webPages, [Uri.parse('http://site.test/gizlilik')]);
+
+      device.hasBrowser = false;
+      await tester.tap(policy);
+      await tester.pumpAndSettle();
+      expect(find.text('Sayfa açılamadı. Adresi: site.test/gizlilik'), findsOneWidget);
+    });
+
     testWidgets('are opened from the progress and lead back there', (tester) async {
       await openSettings(tester);
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -354,6 +369,9 @@ void main() {
     testOnPhones('about the app', (tester) async {
       final container = await openSettings(tester);
       await tester.scrollUntilVisible(find.text('Hakkında'), 100, scrollable: find.byType(Scrollable).last);
+      // It can be there and still be below the edge.
+      await tester.ensureVisible(find.text('Hakkında'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Hakkında'));
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'about');

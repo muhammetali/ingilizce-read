@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/ads/ad_gate.dart';
+import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/device/web_pages.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/core/reminders/reminders.dart';
 import 'package:litline/core/widgets/goal_sheet.dart';
@@ -62,10 +64,18 @@ class SettingsScreen extends ConsumerWidget {
             ),
             if (ref.watch(adGateProvider).changeChoices case final changeChoices?)
               SettingTile(title: texts.ad_choices, onPressed: () => unawaited(changeChoices())),
+            SettingTile(title: texts.privacy_policy, onPressed: () => unawaited(_openPrivacyPolicy(context, ref))),
             SettingTile(title: texts.about_title, onPressed: onAbout),
           ]) ...[row, const Divider(indent: Space.screen, endIndent: Space.screen)],
         ],
       ),
     );
+  }
+
+  Future<void> _openPrivacyPolicy(BuildContext context, WidgetRef ref) async {
+    final texts = AppLocalizations.of(context);
+    final page = ref.read(envProvider).siteBase.resolve(texts.privacy_policy_page);
+    final isOpen = await ref.read(openWebPageProvider)(page);
+    if (!isOpen && context.mounted) showAppToast(context, texts.page_failed('${page.authority}${page.path}'));
   }
 }

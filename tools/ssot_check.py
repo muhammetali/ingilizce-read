@@ -26,6 +26,8 @@ CONTRACT = "contracts/openapi.json"
 PROVIDER_CODE = ("backend/apps/pipeline/providers/", "backend/apps/publishing/storage.py")
 # What package managers write: names of versions, which look like keys.
 LOCK_FILES = (".lock", "/Package.resolved")
+# Made from the design system by tools/site_brand.py.
+SITE_BRAND = "site/brand/"
 ADS_CODE = "mobile/lib/features/ads/"
 # The only features that know of ads at all.
 AD_PLACES = (ADS_CODE, "mobile/lib/features/library/", "mobile/lib/features/settings/")
@@ -179,6 +181,16 @@ def fixed_colors(repository: Repository) -> Iterator[Problem]:
     yield from search(repository, app_code(repository), pattern, "a fixed colour; use AppColors")
 
 
+def fixed_site_colors(repository: Repository) -> Iterator[Problem]:
+    paths = [
+        path
+        for path in repository.paths
+        if path.startswith("site/") and not path.startswith(SITE_BRAND) and path.endswith((".css", ".html"))
+    ]
+    pattern = r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|hsl|oklch)a?\("
+    yield from search(repository, paths, pattern, f"a fixed colour; {SITE_BRAND}colors.css has those of the app")
+
+
 def fixed_styles(repository: Repository) -> Iterator[Problem]:
     pattern = r"\bTextStyle\(|\bfontSize:|\bfontFamily:"
     yield from search(repository, app_code(repository), pattern, "a fixed text style; use AppText")
@@ -283,6 +295,7 @@ CHECKS: tuple[Callable[[Repository], Iterator[Problem]], ...] = (
     server_environment_names,
     environment_access,
     fixed_colors,
+    fixed_site_colors,
     fixed_styles,
     fixed_texts,
     fixed_languages,

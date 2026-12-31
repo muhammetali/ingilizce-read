@@ -14,6 +14,7 @@ import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/features/ads/application/ad_network.dart';
 import 'package:litline/features/ads/application/ads.dart';
 import 'package:litline/features/ads/data/google_ads.dart';
 import 'package:litline/features/quiz/presentation/question_page.dart';
@@ -30,9 +31,19 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
+  late WatchedNetwork network;
+
   Future<void> look(WidgetTester tester, String name) async {
     debugPrint('LOOK $name');
     await tester.pump(const Duration(seconds: 6));
+  }
+
+  /// A simulator on a busy computer can take long to get its first ad.
+  Future<void> until(WidgetTester tester, bool Function() isThere) async {
+    for (var i = 0; i < 600 && !isThere(); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(isThere(), isTrue, reason: 'nothing came from the ad network');
   }
 
   /// The app of a reader who has finished two stories, on a phone that stands in [place].
@@ -43,14 +54,13 @@ void main() {
     final content = FakeContent();
     content.publish(content.stories(8, layers: quizStory()));
     await ConsentInformation.instance.reset();
-    final app = await openApp(tester, content, adNetwork: GoogleAds.of(Env.ofThisBuild(), pretendedPlace: place));
+    network = WatchedNetwork(GoogleAds.of(Env.ofThisBuild(), pretendedPlace: place));
+    final app = await openApp(tester, content, adNetwork: network);
     await app.read(remoteConfigStoreProvider).save(const RemoteConfig(adsEnabled: true));
     for (var i = 0; i < 2; i++) {
       await app.read(eventLogProvider).append(const StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 60));
     }
-    for (var i = 0; i < 100 && app.read(consentProvider).value == null; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await until(tester, () => app.read(consentProvider).value != null);
     return app;
   }
 
@@ -60,8 +70,7 @@ void main() {
     unawaited(app.read(routerProvider).push(Paths.toQuiz('story-1')));
     app.read(adsProvider).quizOpened();
     await waitFor(tester, find.byType(QuestionPage));
-    // Until it is there.
-    await tester.pump(const Duration(seconds: 8));
+    await until(tester, () => network.covers > 0);
     while (find.byType(QuestionPage).evaluate().isNotEmpty) {
       final quiz = tester.widget<QuestionPage>(find.byType(QuestionPage)).quiz;
       final choice = find.byType(ChoiceOption).at(quiz.item.answer);
@@ -74,13 +83,14 @@ void main() {
     expect(find.byType(ResultPage), findsOneWidget);
     await tester.tap(find.text('Kütüphaneye dön'));
     await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(ResultPage), findsOneWidget, reason: 'the app waits behind what covers it');
   }
 
   testWidgets('the card stands between the stories', (tester) async {
     final app = await open(tester);
     expect(app.read(consentProvider).requireValue.isOpen, isFalse, reason: 'nobody has to be asked here');
     // It comes before the reader does.
-    await tester.pump(const Duration(seconds: 8));
+    await until(tester, () => find.byType(AdWidget, skipOffstage: false).evaluate().isNotEmpty);
     await tester.dragUntilVisible(
       find.byType(AdWidget),
       find.byType(Scrollable).first,
@@ -93,7 +103,7 @@ void main() {
 
   testWidgets('the question is asked where it has to be', (tester) async {
     final app = await open(tester, place: DebugGeography.debugGeographyEea);
-    debugPrint('CONSENT ${app.read(consentProvider)}');
+    expect(app.read(consentProvider).requireValue.isOpen, isTrue);
     await finishStory(tester, app);
     await look(tester, 'question');
   });
@@ -102,4 +112,36 @@ void main() {
     await finishStory(tester, await open(tester));
     await look(tester, 'interstitial');
   });
+}
+
+/// Says when something that covers the whole screen has come.
+class WatchedNetwork implements AdNetwork {
+  WatchedNetwork(this._network);
+
+  final AdNetwork _network;
+  int covers = 0;
+
+  Future<Cover?> _count(Future<Cover?> loaded) async {
+    final cover = await loaded;
+    if (cover != null) covers++;
+    return cover;
+  }
+
+  @override
+  Future<Cover?> loadInterstitial() => _count(_network.loadInterstitial());
+
+  @override
+  Future<Cover?> loadQuestion() => _count(_network.loadQuestion());
+
+  @override
+  Future<AdCard?> loadCard(CardLook look) => _network.loadCard(look);
+
+  @override
+  Future<Consent> consent() => _network.consent();
+
+  @override
+  Future<void> changeAnswer() => _network.changeAnswer();
+
+  @override
+  Future<void> start() => _network.start();
 }

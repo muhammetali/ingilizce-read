@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Privacy policy, Litline</title>
+  <meta name="description" content="Which data the Litline app and this site process.">
+  <link rel="canonical" href="https://{{env "SITE_HOST"}}/privacy">
+{{include "/parts/head.html"}}</head>
+<body>
+{{include "/parts/header.html"}}<main>
+  <article class="document">
+    <h1>Privacy policy</h1>
+    <p class="quiet">Last changed: 31 December 2026</p>
+    <p>Litline has no accounts. We do not ask for your name, your email address or your phone number. The stories you read, your words and your settings stay on your phone; they are not sent to us.</p>
+    <p>The app is free and paid for by ads. Google shows them and processes some data of its own to do so. All of it is listed below.</p>
+
+    <h2>What stays on your phone</h2>
+    <p>The stories you have finished, your test results, the words you are learning, your daily goal and your settings are kept in the app on your phone. They are deleted when you delete the app. If your phone makes backups of its own (iCloud or Google), they may contain this data; the backup belongs to your account and we cannot see it.</p>
+    <p>If you switch on reminders, your phone shows them itself. Nothing is sent anywhere for that.</p>
+
+    <h2>What reaches us</h2>
+    <p>The app downloads new stories and general settings from our server. As with every internet connection, the server receives your IP address. We send no number that identifies you, and we keep no record of who downloads which story. The IP address is used only to make the connection and to prevent abuse; when something fails or the server is attacked, it can appear in error logs for a short time.</p>
+    <p>The files are delivered through Cloudflare, which processes connection data on our behalf to provide its service safely: <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
+    <p>If you write us an email, we use your address and your message only to answer you.</p>
+
+    <h2>Ads</h2>
+    <p>The ads come from Google AdMob. There are none in your first session or before you have finished two stories; until then Google's ad software does not run at all. After that Google may process:</p>
+    <ul>
+      <li>your IP address and the approximate location that follows from it,</li>
+      <li>how you interact with the ads, such as seeing or tapping one,</li>
+      <li>technical information about how the ad software works,</li>
+      <li>identifiers of the app and the device.</li>
+    </ul>
+    <p>We only request non-personalized ads: what you see is not chosen by what you did before. On Android we have removed the app's permission to read your phone's advertising ID; on iPhone we do not ask for permission to track you, so the app is not given your advertising ID. Google uses the data to show ads, to limit how often you see them, to measure them and to prevent fraud: <a href="https://policies.google.com/technologies/partner-sites?hl=en">How Google uses this information</a>.</p>
+    <p>If you are in the European Economic Area, the United Kingdom or Switzerland, you are asked for your consent before the first ad. You can change your answer at any time in the app's settings, under "Reklam tercihleri".</p>
+
+    <h2>Children</h2>
+    <p>Litline is made for readers aged 13 and over and is not directed at children. The app does not ask how old you are, so we restrict all our ad requests to what is suitable for teenagers.</p>
+
+    <h2>This site</h2>
+    <p>This site has no cookies, no ads and no visitor statistics.</p>
+
+    <h2>Your rights</h2>
+    <p>You can ask what data about you is processed, and have it corrected or deleted. Since your data is on your phone and not with us, deleting the app is usually enough. You can also complain to the data protection authority of your country.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this text changes, the new one is published on this page with its date. Responsible for your data: {{env "SITE_OWNER"}}. Write to <a href="mailto:{{env "SITE_CONTACT"}}">{{env "SITE_CONTACT"}}</a> with any question.</p>
+  </article>
+</main>
+{{include "/parts/footer.html"}}</body>
+</html>

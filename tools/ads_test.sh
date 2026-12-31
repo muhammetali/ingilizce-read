@@ -37,6 +37,6 @@ while kill -0 $app 2>/dev/null; do
   fi
   sleep 0.3
 done
-grep -E "No ad|CONSENT|cannot|could not|All tests|Some tests|EXCEPTION|^  (Expected|Actual)" "$folder/log" || true
+grep -E "No ad|cannot|could not|All tests|Some tests|EXCEPTION|^  (Expected|Actual)" "$folder/log" || true
 wait $app || { tail -40 "$folder/log"; echo "FAILED on $device" >&2; exit 1; }
 echo "Look at the $seen pictures in mobile/$folder."

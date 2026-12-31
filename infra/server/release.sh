@@ -33,6 +33,12 @@ fail() {
   exit 1
 }
 
+# The law wants the texts of the site to say who is responsible for them.
+check_site() {
+  [ -z "$(value SITE_HOST)" ] || { [ -n "$(value SITE_OWNER)" ] && [ -n "$(value SITE_CONTACT)" ]; } ||
+    fail "The site needs SITE_OWNER and SITE_CONTACT in .env."
+}
+
 prepare() {
   cp "$files/.env.example" .env.example
   sh "$files/make_env.sh" .
@@ -93,6 +99,7 @@ deploy() {
   prepare
   examples=$(sed -n '/^[A-Z_]*=.*example/s/=.*//p' .env | tr '\n' ' ')
   [ -z "$examples" ] || fail "Still examples in .env: $examples"
+  check_site
   compose "$new" pull --quiet
   compose "$new" up -d --wait postgres
 
@@ -209,7 +216,8 @@ case ${1:-} in
     compose "$(running)" ps
     ;;
   site)
-    sed "$(for name in API_HOST CONTENT_HOST PORT CERTIFICATE_FILE CERTIFICATE_KEY_FILE; do
+    check_site
+    sed "$(for name in API_HOST CONTENT_HOST SITE_HOST PORT CERTIFICATE_FILE CERTIFICATE_KEY_FILE; do
       printf 's|@%s@|%s|g;' "$name" "$(value "$name")"
     done)" "$files/nginx.conf"
     ;;

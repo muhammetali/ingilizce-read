@@ -157,6 +157,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ad_choices => 'Reklam tercihleri';
 
   @override
+  String get privacy_policy => 'Gizlilik politikası';
+
+  @override
+  String get privacy_policy_page => 'gizlilik';
+
+  @override
+  String page_failed(String address) {
+    return 'Sayfa açılamadı. Adresi: $address';
+  }
+
+  @override
   String get library_empty_title => 'Bu seviyede henüz hikâye yok';
 
   @override

@@ -108,11 +108,13 @@ format: REPO_ACCESS := rw
 format: env ## Format the Python code
 	$(REPO_RUN) sh -c "ruff format backend tools && ruff check --fix backend tools && ruff format backend tools"
 
+gen: REPO_ACCESS := rw
 gen: database mobile-get ## Write the generated files: the contract, its Dart classes, the app's database code and texts
 	$(WEB_RUN) python manage.py export_openapi > contracts/openapi.json.new
 	mv contracts/openapi.json.new contracts/openapi.json
 	cd packages/api_client && $(DART) run swagger_parser -f swagger_parser.yaml && $(DART) run tool/published.dart
 	tools/dart_gen.sh
+	$(REPO_RUN) python tools/site_brand.py
 
 gen-check: contract-check client-check dart-gen-check ## The generated files are the ones the code gives now
 
@@ -146,8 +148,8 @@ tools-test: env ## Tests of the scripts in tools/
 panel-test: ## Tests of the script of the review page
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo node:26-alpine node --test backend/apps/review/tests/review.test.mjs
 
-caddy-test: ## Cache rules of the published files
-	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" caddy:2-alpine sh /etc/caddy/test.sh
+caddy-test: ## The pages of the site and the cache rules of the published files
+	docker run --rm -v "$(CURDIR)/infra/caddy:/etc/caddy:ro" -v "$(CURDIR)/site:/srv/site:ro" caddy:2-alpine sh /etc/caddy/test.sh
 
 check: lint ssot-check test worker-test browser-test tools-test panel-test caddy-test backup-test mobile-check pictures-check ## Run every check and every test
 

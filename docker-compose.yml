@@ -86,6 +86,13 @@ services:
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - publish:/srv/publish:ro
+      - ./site:/srv/site:ro
+    # The site is at http://litline.localhost:8080; the live one gets its names from the .env of the server.
+    environment:
+      SITE_HOST: litline.localhost
+      SITE_OWNER: "[Veri sorumlusunun adı]"
+      SITE_CONTACT: iletisim@site.example
+      ADS_PUBLISHER: pub-0000000000000000
     depends_on:
       web:
         condition: service_healthy

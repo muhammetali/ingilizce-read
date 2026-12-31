@@ -14,6 +14,7 @@ import 'package:litline/core/database/database.dart';
 import 'package:litline/core/device/phone_notifications.dart';
 import 'package:litline/core/device/players.dart';
 import 'package:litline/core/device/screen_light.dart';
+import 'package:litline/core/device/web_pages.dart';
 import 'package:litline/core/network/connection.dart';
 import 'package:litline/core/network/server.dart';
 import 'package:litline/core/progress/event_log.dart';
@@ -55,6 +56,7 @@ ProviderContainer appContainer(
             environment: environment,
             apiBase: Uri.parse('http://server.test'),
             contentBase: Uri.parse('http://server.test/content'),
+            siteBase: Uri.parse('http://site.test'),
             course: course,
             androidAds: (card: 'card', interstitial: 'interstitial'),
             iosAds: (card: 'card', interstitial: 'interstitial'),
@@ -67,6 +69,7 @@ ProviderContainer appContainer(
         screenLightProvider.overrideWithValue(phone.light),
         phoneNotificationsProvider.overrideWithValue(phone.notifications),
         adNetworkProvider.overrideWithValue(adNetwork ?? phone.ads),
+        openWebPageProvider.overrideWithValue(phone.openWebPage),
         freeConnectionProvider.overrideWithValue(() async => phone.isOnWifi),
         appVersionProvider.overrideWithValue(const AsyncData((name: '1.2.3', build: 7))),
         previewFilesProvider.overrideWithValue(previewFiles ?? MemoryFiles()),

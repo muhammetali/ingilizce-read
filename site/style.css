@@ -1,0 +1,303 @@
+/* A page someone has studied, like the app itself: English is printed in black, the help beside it is in blue pen, and
+   the highlighter marks the word that is being read. The colours come from brand/colors.css. */
+@font-face {
+  font-family: Literata;
+  src: url("/brand/literata.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Figtree;
+  src: url("/brand/figtree.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.65 Figtree, system-ui, sans-serif;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 62rem;
+  padding: 2rem 1.5rem 3rem;
+}
+
+[lang="en"] {
+  font-family: Literata, Georgia, serif;
+}
+
+a {
+  color: var(--pen);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wordmark {
+  display: inline-block;
+}
+
+.wordmark img {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The front page */
+
+.promise {
+  max-width: 40rem;
+  margin: 4rem 0 3.5rem;
+}
+
+.promise h1 {
+  font-size: clamp(2rem, 1.4rem + 2.6vw, 3.125rem);
+  letter-spacing: -0.015em;
+  margin: 0 0 1.25rem;
+}
+
+.promise p {
+  font-size: 1.1875rem;
+  margin: 0 0 0.75rem;
+}
+
+.quiet {
+  color: var(--pencil);
+}
+
+.story {
+  border-block: 1px solid var(--rule);
+  padding: 2.5rem 0;
+  margin: 0;
+}
+
+.story h2 {
+  font-size: 1.6875rem;
+  margin: 0;
+}
+
+.story ol {
+  list-style: none;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.story p {
+  margin: 0;
+}
+
+.story .read {
+  font-size: 1.375rem;
+  line-height: 1.55;
+}
+
+.story .help {
+  color: var(--pen);
+}
+
+/* Where there is room, the help stands in the margin, as it would on paper. */
+@media (min-width: 48rem) {
+  .story .title,
+  .story li {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 3rem;
+    align-items: baseline;
+  }
+
+  .story .read {
+    font-size: 1.5rem;
+  }
+}
+
+/* The marker goes over the words once, as slowly as the voice of the app reads, with a breath after every sentence:
+   --before counts the words and breaths until its line, --word those before it in the line. */
+@keyframes read {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+
+  8%,
+  92% {
+    background-color: var(--marker);
+  }
+}
+
+.read span {
+  border-radius: 4px;
+  padding: 0.05em 0.12em;
+  margin: 0 -0.12em;
+  --pace: 0.6s;
+  animation: read var(--pace) linear both;
+  animation-delay: calc(1.2s + (var(--before) + var(--word)) * var(--pace));
+}
+
+.story li:nth-child(1) {
+  --before: 0;
+}
+
+.story li:nth-child(2) {
+  --before: 7;
+}
+
+.story li:nth-child(3) {
+  --before: 15;
+}
+
+.story li:nth-child(4) {
+  --before: 25;
+}
+
+.read span:nth-child(1) {
+  --word: 0;
+}
+
+.read span:nth-child(2) {
+  --word: 1;
+}
+
+.read span:nth-child(3) {
+  --word: 2;
+}
+
+.read span:nth-child(4) {
+  --word: 3;
+}
+
+.read span:nth-child(5) {
+  --word: 4;
+}
+
+.read span:nth-child(6) {
+  --word: 5;
+}
+
+.read span:nth-child(7) {
+  --word: 6;
+}
+
+.read span:nth-child(8) {
+  --word: 7;
+}
+
+.read span:nth-child(9) {
+  --word: 8;
+}
+
+/* It stays where the story goes on. */
+.read .here {
+  animation-name: arrive;
+}
+
+@keyframes arrive {
+  0% {
+    background-color: transparent;
+  }
+
+  8%,
+  100% {
+    background-color: var(--marker);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read span {
+    animation: none;
+  }
+
+  .read .here {
+    background-color: var(--marker);
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 2.25rem 3rem;
+  margin: 3.5rem 0;
+}
+
+.facts h2 {
+  font-size: 1.1875rem;
+  margin: 0 0 0.375rem;
+}
+
+.facts p {
+  margin: 0;
+  max-width: 34rem;
+}
+
+/* The pages to be read once, and then to be found again */
+
+.document {
+  max-width: 42rem;
+  margin: 3.5rem 0;
+}
+
+.document h1 {
+  font-size: 2.125rem;
+  margin: 0 0 0.5rem;
+}
+
+.document h2 {
+  font-size: 1.25rem;
+  margin: 2.5rem 0 0.5rem;
+}
+
+.document p,
+.document ul {
+  margin: 0 0 1rem;
+}
+
+.document ul {
+  padding-inline-start: 1.25rem;
+}
+
+.document li {
+  margin-bottom: 0.375rem;
+}
+
+.document li::marker {
+  color: var(--pencil);
+}
+
+footer {
+  border-top: 1px solid var(--rule);
+  padding-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+}
+
+footer a {
+  padding-block: 0.625rem;
+}

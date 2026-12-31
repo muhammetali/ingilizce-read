@@ -8,6 +8,30 @@
 	}
 }
 
+# The site: what Litline is, and the texts that the shops and the law ask for. The texts name the owner, who is set by
+# the environment and not in this public repository. Nothing in it comes from anywhere else, and it keeps no cookies.
+http://{$SITE_HOST:litline.localhost}:8080 {
+	root * /srv/site
+	header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	header Referrer-Policy no-referrer
+	encode
+	templates
+	@pieces path /parts/*
+	error @pieces 404
+	try_files {path} {path}.html
+	@brand path /brand/*
+	@page not path /brand/*
+	header @brand Cache-Control "public, max-age=86400"
+	header @page Cache-Control "public, max-age=300"
+	file_server
+	handle_errors {
+		header Cache-Control no-store
+		rewrite * /404.html
+		templates
+		file_server
+	}
+}
+
 :8080 {
 	handle_path /content/* {
 		root * /srv/publish

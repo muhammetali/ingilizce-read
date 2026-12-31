@@ -346,6 +346,24 @@ abstract class AppLocalizations {
   /// **'Reklam tercihleri'**
   String get ad_choices;
 
+  /// Row of the settings that opens the page in the browser
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik politikası'**
+  String get privacy_policy;
+
+  /// The name of that page on our site, in this language; site/ has a file of the same name
+  ///
+  /// In tr, this message translates to:
+  /// **'gizlilik'**
+  String get privacy_policy_page;
+
+  /// Shortly shown when the phone has not opened a page in its browser
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa açılamadı. Adresi: {address}'**
+  String page_failed(String address);
+
   /// The level has no stories
   ///
   /// In tr, this message translates to:

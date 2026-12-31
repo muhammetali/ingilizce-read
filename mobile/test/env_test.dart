@@ -13,6 +13,7 @@ void main() {
     expect(env.environment, AppEnvironment.dev);
     expect(env.apiBase, Uri.parse('http://localhost:8080'));
     expect(env.contentBase, Uri.parse('http://localhost:8080/content'));
+    expect(env.siteBase, Uri.parse('http://litline.localhost:8080'));
     expect(env.course, 'en-tr');
   });
 
@@ -32,6 +33,7 @@ void main() {
       {'APP_ENV': 'test'},
       {'API_BASE_URL': 'localhost:8080'},
       {'CONTENT_BASE_URL': 'https://'},
+      {'SITE_BASE_URL': 'site'},
     ]) {
       expect(() => Env.from({...example, ...wrong}), throwsA(isA<Error>()), reason: '$wrong');
     }

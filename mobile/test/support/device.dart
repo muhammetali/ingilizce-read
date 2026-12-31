@@ -24,6 +24,15 @@ class FakeDevice {
   final notifications = FakeNotifications();
   final ads = FakeAds();
 
+  /// The pages it has opened in its browser, unless it has none.
+  final webPages = <Uri>[];
+  bool hasBrowser = true;
+
+  Future<bool> openWebPage(Uri address) async {
+    if (hasBrowser) webPages.add(address);
+    return hasBrowser;
+  }
+
   /// Whether it is on a connection that costs nothing.
   bool isOnWifi = false;
 

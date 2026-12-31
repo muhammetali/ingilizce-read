@@ -1,0 +1,98 @@
+"""The pages of the site as they are written. What the server makes of them is tested in infra/caddy/test.sh."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import site_brand
+
+SITE = Path(__file__).resolve().parents[2] / "site"
+PAGES = sorted(SITE.glob("*.html"))
+CSS = (SITE / "style.css").read_text()
+
+
+def addresses(text: str) -> list[str]:
+    return re.findall(r"\b(?:href|src|srcset)=\"([^\"]+)\"|url\(\"([^\"]+)\"\)", text)
+
+
+def test_the_site_has_the_colours_and_signs_of_the_app(capsys):
+    assert site_brand.main(["--check"]) == 0, capsys.readouterr().out
+
+
+def test_the_colours_come_with_the_strength_of_the_highlighter():
+    source = """
+        enum MarkerColor { yellow(Color(0xFFFFE94A)); }
+        static const night = AppColors(
+          paperRaised: Color(0xFF1B1E23),
+          scrim: Color(0x99000000),
+          markerOpacity: 0.26,
+        );
+    """
+    assert site_brand.paper(source, "night") == {
+        "paper-raised": "#1b1e23",
+        "scrim": "rgb(0 0 0 / 0.6)",
+        "marker": "rgb(255 233 74 / 0.26)",
+    }
+    with pytest.raises(ValueError, match="no white paper"):
+        site_brand.paper(source, "white")
+
+
+@pytest.mark.parametrize(
+    "path", [*PAGES, *sorted((SITE / "parts").iterdir()), SITE / "style.css"], ids=lambda p: p.name
+)
+def test_every_address_leads_somewhere_and_nothing_is_loaded_from_elsewhere(path):
+    text = path.read_text()
+    for found in addresses(text):
+        address = next(filter(None, found))
+        if address.startswith("/"):
+            target = SITE / address.removeprefix("/")
+            assert address == "/" or target.is_file() or target.with_suffix(".html").is_file(), address
+        elif address.startswith("https://"):
+            # A link that a reader follows, or the name of the page itself; nothing that the browser fetches by itself.
+            assert re.search(rf'<a href="{re.escape(address)}"|<link rel="canonical" href="{re.escape(address)}"', text)
+        else:
+            assert address.startswith("mailto:{{env "), address
+    for name in re.findall(r"\{\{include \"/([^\"]+)\"\}\}", text):
+        assert (SITE / name).is_file(), name
+
+
+@pytest.mark.parametrize("path", PAGES, ids=lambda p: p.name)
+def test_a_page_says_what_it_is(path):
+    text = path.read_text()
+    assert re.search(r'<html lang="(tr|en)">', text)
+    assert re.search(r"<title>.+</title>", text)
+    assert re.search(r'<meta name="description" content=".+">', text)
+    assert text.count("<h1>") == 1
+    # The browser would refuse both.
+    assert "<script" not in text
+    assert " style=" not in text
+
+
+@pytest.mark.parametrize("name", ["gizlilik", "privacy", "kvkk"])
+def test_the_texts_name_the_owner_only_through_the_settings(name):
+    text = (SITE / f"{name}.html").read_text()
+    assert '{{env "SITE_OWNER"}}' in text
+    assert '{{env "SITE_CONTACT"}}' in text
+    assert not re.search(r"\b[\w.]+@[\w.]+\.\w+", text)
+
+
+def test_the_app_opens_a_page_that_is_there():
+    for texts in (SITE.parent / "mobile/lib/l10n").glob("app_*.arb"):
+        assert (SITE / f"{json.loads(texts.read_text())['privacy_policy_page']}.html").is_file(), texts.name
+
+
+def test_both_languages_of_the_privacy_policy_have_the_same_parts():
+    turkish, english = ((SITE / f"{name}.html").read_text() for name in ("gizlilik", "privacy"))
+    for tag in ("<h2>", "<p>", "<li>"):
+        assert turkish.count(tag) == english.count(tag), tag
+
+
+def test_the_marker_goes_over_the_words_one_after_the_other():
+    lines = re.findall(r'<p class="read" lang="en">(.*)</p>', (SITE / "index.html").read_text())
+    words = [line.count("<span") for line in lines]
+    before = [int(number) for number in re.findall(r"--before: (\d+);", CSS)]
+    # A breath as long as a word follows every sentence.
+    assert before == [sum(words[:line]) + line for line in range(len(words))]
+    assert [int(number) for number in re.findall(r"--word: (\d+);", CSS)] == list(range(max(words)))

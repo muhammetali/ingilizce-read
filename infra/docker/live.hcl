@@ -28,6 +28,6 @@ target "worker" {
 target "caddy" {
   context    = "infra/caddy"
   dockerfile = "../docker/caddy.Dockerfile"
-  contexts   = { web = "target:web" }
+  contexts   = { web = "target:web", site = "site" }
   tags       = ["${IMAGES}/caddy:${APP_VERSION}"]
 }

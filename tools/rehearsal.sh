@@ -106,7 +106,7 @@ done' >/dev/null 2>&1 &
 snapshot() { as_deployer sh -s <infra/server/snapshot.sh >"$work/$1"; }
 compare() { # BEFORE AFTER
   docker compose run --rm -T --no-deps --quiet-build -v "$PWD:/repo:ro" -v "$work:/work:ro" -w /repo web \
-    python tools/compare_snapshots.py "/work/$1" "/work/$2" --port 8300 --site api.test --site content.test 2>/dev/null
+    python tools/compare_snapshots.py "/work/$1" "/work/$2" --port 8300 --site api.test --site content.test --site site.test 2>/dev/null
 }
 snapshot before
 grep -q "neighbour.example 200" "$work/before" || fail "the snapshot does not see the neighbour"
@@ -117,9 +117,13 @@ if tools/deploy.sh first deploy 2>"$work/refused"; then fail "deployed with the 
 grep -q "Still examples in .env: API_HOST CONTENT_HOST CERTIFICATE_FILE CERTIFICATE_KEY_FILE IMAGES" "$work/refused" || fail "$(cat "$work/refused")"
 as_deployer 'cd litline && sed -i \
   -e "s|^API_HOST=.*|API_HOST=api.test|" -e "s|^CONTENT_HOST=.*|CONTENT_HOST=content.test|" \
+  -e "s|^SITE_HOST=.*|SITE_HOST=site.test|" -e "s|^SITE_OWNER=.*|SITE_OWNER=Someone Else|" \
   -e "s|^IMAGES=.*|IMAGES=registry:5000/litline|" \
   -e "s|^CERTIFICATE_FILE=.*|CERTIFICATE_FILE=/etc/ssl/certs/rehearsal.pem|" \
   -e "s|^CERTIFICATE_KEY_FILE=.*|CERTIFICATE_KEY_FILE=/etc/ssl/private/rehearsal.key|" .env'
+if tools/deploy.sh first deploy 2>"$work/refused"; then fail "deployed a site without the address of its owner"; fi
+grep -q "The site needs SITE_OWNER and SITE_CONTACT" "$work/refused" || fail "$(cat "$work/refused")"
+as_deployer 'cd litline && sed -i "s|^SITE_CONTACT=.*|SITE_CONTACT=someone@site.test|" .env'
 tools/deploy.sh first deploy
 
 on_server() { as_deployer "litline/releases/first/release.sh $1"; }
@@ -162,6 +166,8 @@ PYTHON
 expect "a published file" "$(ask content.test /v1/courses.json -o /dev/null -w '%{http_code} %header{cache-control}')" "200 public, max-age=60"
 expect "and what kind of file it is" "$(headers content.test /v1/courses.json)" "x-content-type-options: nosniff;"
 expect "the name of the files shows nothing else" "$(status content.test /v1/health)" 404
+expect "the site says who is responsible for it" "$(ask site.test /kvkk | grep -c 'Someone Else<br>')" 1
+expect "and shows nothing of the panel" "$(status site.test "/$panel/login/") $(status site.test /v1/health)" "404 404"
 
 say "Closed doors"
 open_ports=$(docker run --rm --network "$name" caddy:2-alpine sh -c \
