@@ -157,7 +157,7 @@ class StoryRow extends StatelessWidget {
           child: CircularProgressIndicator(
             value: progress,
             strokeWidth: Strokes.thick,
-            color: colors.pen,
+            color: colors.action,
             backgroundColor: colors.paperSunken,
           ),
         ),

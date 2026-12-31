@@ -61,7 +61,8 @@ class _LiveSentenceState extends State<LiveSentence> {
         SentenceText(
           sentence: widget.sentence,
           style: AppText.english(step.englishSize, step.englishHeight, color: colors.ink),
-          markerColor: colors.markerFill(MarkerColor.yellow),
+          markerColor: colors.markerLive(MarkerColor.yellow),
+          onMarkerColor: colors.onMarker,
           activeToken: _word,
           selection: _nothing,
         ),

@@ -44,7 +44,7 @@ class AppTextField extends StatelessWidget {
       inputFormatters: inputFormatters,
       onSubmitted: onSubmitted,
       style: AppText.body.copyWith(color: colors.ink),
-      cursorColor: colors.pen,
+      cursorColor: colors.action,
       decoration: InputDecoration(
         labelText: label,
         labelStyle: AppText.body.copyWith(color: colors.pencil),
@@ -53,7 +53,7 @@ class AppTextField extends StatelessWidget {
         errorStyle: AppText.caption.copyWith(color: colors.wrong),
         errorMaxLines: 3,
         enabledBorder: border(colors.pencil),
-        focusedBorder: border(colors.pen, width: Strokes.thick),
+        focusedBorder: border(colors.action, width: Strokes.thick),
         errorBorder: border(colors.wrong),
         focusedErrorBorder: border(colors.wrong, width: Strokes.thick),
       ),

@@ -44,7 +44,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.scrim,
     required this.shadow,
     required this.pressed,
+    required this.onMarker,
     required this.markerOpacity,
+    required this.liveMarkerOpacity,
   });
 
   final Brightness brightness;
@@ -85,11 +87,17 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Under what floats above the page.
   final Color shadow;
 
-  /// Over a filled control while it is pressed.
+  /// Over a filled control while it is pressed: light on a dark one, dark on a light one.
   final Color pressed;
 
-  /// How strong the highlighter is behind words on this paper.
+  /// The letters on the mark of the word that is being read or touched.
+  final Color onMarker;
+
+  /// How strong the highlighter is behind words that stay marked on this paper.
   final double markerOpacity;
+
+  /// How strong it is behind the word that is being read or touched.
+  final double liveMarkerOpacity;
 
   static const white = AppColors(
     brightness: Brightness.light,
@@ -99,7 +107,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ink: Palette.slate900,
     pencil: Palette.slate600,
     pen: Palette.blue600,
-    action: Palette.blue600,
+    action: Palette.blue900,
     onAction: Palette.white,
     rule: Palette.slate100,
     correct: Palette.green700,
@@ -107,8 +115,10 @@ class AppColors extends ThemeExtension<AppColors> {
     notice: Palette.amber700,
     scrim: Palette.shade40,
     shadow: Palette.shade14,
-    pressed: Palette.shade8,
+    pressed: Palette.glow16,
+    onMarker: Palette.slate900,
     markerOpacity: 1,
+    liveMarkerOpacity: 1,
   );
 
   static const straw = AppColors(
@@ -119,7 +129,7 @@ class AppColors extends ThemeExtension<AppColors> {
     ink: Palette.straw950,
     pencil: Palette.straw700,
     pen: Palette.blue700,
-    action: Palette.blue700,
+    action: Palette.blue900,
     onAction: Palette.white,
     rule: Palette.straw300,
     correct: Palette.green800,
@@ -127,8 +137,10 @@ class AppColors extends ThemeExtension<AppColors> {
     notice: Palette.amber800,
     scrim: Palette.shade40,
     shadow: Palette.shade14,
-    pressed: Palette.shade8,
+    pressed: Palette.glow16,
+    onMarker: Palette.straw950,
     markerOpacity: 0.85,
+    liveMarkerOpacity: 0.85,
   );
 
   static const night = AppColors(
@@ -148,7 +160,9 @@ class AppColors extends ThemeExtension<AppColors> {
     scrim: Palette.shade60,
     shadow: Palette.shade14,
     pressed: Palette.shade8,
+    onMarker: Palette.slate950,
     markerOpacity: 0.26,
+    liveMarkerOpacity: 1,
   );
 
   static AppColors forPaper(PaperTheme theme) => switch (theme) {
@@ -159,8 +173,11 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>() ?? white;
 
-  /// The highlighter behind words, which have to stay readable on it.
+  /// The highlighter behind words that stay marked; they keep the colour of the text and have to stay readable.
   Color markerFill(MarkerColor marker) => marker.color.withValues(alpha: markerOpacity);
+
+  /// The highlighter behind the word that is being read or touched. The letters on it are [onMarker].
+  Color markerLive(MarkerColor marker) => marker.color.withValues(alpha: liveMarkerOpacity);
 
   /// The highlighter as a line with nothing written on it.
   Color markerLine(MarkerColor marker) => marker.color;

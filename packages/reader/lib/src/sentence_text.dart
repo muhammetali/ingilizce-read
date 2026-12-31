@@ -15,6 +15,7 @@ class SentenceText extends StatefulWidget {
     required this.sentence,
     required this.style,
     required this.markerColor,
+    required this.onMarkerColor,
     required this.activeToken,
     required this.selection,
     this.onTokenTap,
@@ -25,6 +26,9 @@ class SentenceText extends StatefulWidget {
   final ReaderSentence sentence;
   final TextStyle style;
   final Color markerColor;
+
+  /// The colour of the letters where the highlighter is behind them.
+  final Color onMarkerColor;
   final ValueListenable<TokenRef?> activeToken;
 
   /// Words marked because the reader tapped them.
@@ -147,22 +151,72 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
     }
   }
 
+  /// What is marked at this moment: the word that is read, on its way from the one before, and the words that the
+  /// reader chose.
+  _Marks _marks() {
+    final marks = _Marks();
+    final sentence = widget.sentence.index;
+    final selected = {
+      for (final ref in widget.selection.value)
+        if (ref.sentence == sentence) ref.token,
+    };
+    final t = Motion.curve.transform(_motion.value);
+    final from = _from;
+    final to = _to;
+    final fromBoxes = from == null || selected.contains(from) ? const <Rect>[] : boxesOf(from);
+    final toBoxes = to == null || selected.contains(to) ? const <Rect>[] : boxesOf(to);
+
+    final slides = fromBoxes.length == 1 && toBoxes.length == 1 && (fromBoxes.first.top - toBoxes.first.top).abs() < 2;
+    if (slides) {
+      marks.add(Rect.lerp(fromBoxes.first, toBoxes.first, t)!, 1);
+    } else {
+      // A new line: the old mark fades out, the new one appears.
+      for (final box in fromBoxes) {
+        marks.add(box, 1 - t);
+      }
+      for (final box in toBoxes) {
+        marks.add(box, t);
+      }
+    }
+    // Neighbouring words, as in "get on", are one stroke of the pen.
+    final words = selected.toList()..sort();
+    var first = 0;
+    for (var i = 0; i < words.length; i++) {
+      if (i + 1 < words.length && words[i + 1] == words[i] + 1) continue;
+      for (final box in _boxesOfWords(words[first], words[i])) {
+        marks.add(box, 1);
+      }
+      first = i + 1;
+    }
+    return marks;
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = LearnedLanguage.of(context);
     final canBeTapped = widget.onTokenTap != null || widget.onBlankTap != null;
+    final style = widget.style;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // Where nothing follows, a screen reader must not offer it either.
       onTapUp: canBeTapped ? _onTapUp : null,
       onLongPress: widget.onLongPress,
       child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _MarkerPainter(this),
+        child: _Marked(
+          state: this,
+          repaint: Listenable.merge([_motion, widget.selection]),
+          // Where the letters have that colour anyway, they are not painted a second time.
+          lettersOnMark: style.color == widget.onMarkerColor
+              ? null
+              : TextSpan(
+                  text: widget.sentence.text,
+                  style: style.copyWith(color: widget.onMarkerColor),
+                  locale: locale,
+                ),
           child: RichText(
             key: _paragraphKey,
             textScaler: TextScaler.noScaling,
-            text: TextSpan(text: widget.sentence.text, style: widget.style, locale: locale),
+            text: TextSpan(text: widget.sentence.text, style: style, locale: locale),
             locale: locale,
           ),
         ),
@@ -171,54 +225,156 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
   }
 }
 
-class _MarkerPainter extends CustomPainter {
-  _MarkerPainter(this.state) : super(repaint: Listenable.merge([state._motion, state.widget.selection]));
+/// The strokes of the highlighter in a sentence.
+class _Marks {
+  /// Everything that is fully there, as one shape: a see-through pen is nowhere darker where two strokes meet.
+  final full = Path();
+
+  /// What is coming or going, each with how much of it is there.
+  final fading = <({Path shape, double strength})>[];
+
+  var _hasFull = false;
+
+  bool get isEmpty => !_hasFull && fading.isEmpty;
+
+  void add(Rect letters, double strength) {
+    if (strength <= 0) return;
+    final shape = markerAround(letters);
+    if (strength < 1) {
+      fading.add((shape: shape, strength: strength));
+    } else {
+      full.addPath(shape, Offset.zero);
+      _hasFull = true;
+    }
+  }
+
+  /// Each shape with its strength, moved to where the sentence is painted.
+  Iterable<({Path shape, double strength})> at(Offset offset) sync* {
+    if (_hasFull) yield (shape: full.shift(offset), strength: 1);
+    for (final mark in fading) {
+      yield (shape: mark.shape.shift(offset), strength: mark.strength);
+    }
+  }
+}
+
+/// Paints the highlighter behind a sentence and, over the sentence, its letters in the colour that they have on the
+/// highlighter: only where the highlighter is, so a mark that moves on takes that colour along, letter by letter.
+class _Marked extends SingleChildRenderObjectWidget {
+  const _Marked({
+    required this.state,
+    required this.repaint,
+    required this.lettersOnMark,
+    required RichText super.child,
+  });
 
   final SentenceTextState state;
+  final Listenable repaint;
+
+  /// The sentence in the colour for the highlighter, or null if it has that colour already.
+  final InlineSpan? lettersOnMark;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final sentence = state.widget.sentence.index;
-    final selected = {
-      for (final ref in state.widget.selection.value)
-        if (ref.sentence == sentence) ref.token,
-    };
-    final t = Motion.curve.transform(state._motion.value);
-    final from = state._from;
-    final to = state._to;
-    final fromBoxes = from == null || selected.contains(from) ? const <Rect>[] : state.boxesOf(from);
-    final toBoxes = to == null || selected.contains(to) ? const <Rect>[] : state.boxesOf(to);
+  RenderObject createRenderObject(BuildContext context) => _RenderMarked(state, repaint, lettersOnMark);
 
-    final slides = fromBoxes.length == 1 && toBoxes.length == 1 && (fromBoxes.first.top - toBoxes.first.top).abs() < 2;
-    if (slides) {
-      _stroke(canvas, Rect.lerp(fromBoxes.first, toBoxes.first, t)!, 1);
-    } else {
-      // A new line: the old mark fades out, the new one appears.
-      for (final box in fromBoxes) {
-        _stroke(canvas, box, 1 - t);
-      }
-      for (final box in toBoxes) {
-        _stroke(canvas, box, t);
-      }
+  @override
+  void updateRenderObject(BuildContext context, _RenderMarked renderObject) =>
+      renderObject.update(repaint, lettersOnMark);
+}
+
+class _RenderMarked extends RenderProxyBox {
+  _RenderMarked(this._state, this._repaint, this._lettersOnMark);
+
+  final SentenceTextState _state;
+  Listenable _repaint;
+  InlineSpan? _lettersOnMark;
+
+  /// [_lettersOnMark], laid out. It is made when a mark needs it, and thrown away when the sentence is laid out anew.
+  TextPainter? _letters;
+
+  void update(Listenable repaint, InlineSpan? lettersOnMark) {
+    if (attached) {
+      _repaint.removeListener(markNeedsPaint);
+      repaint.addListener(markNeedsPaint);
     }
-    // Neighbouring words, as in "get on", are one stroke of the pen.
-    final words = selected.toList()..sort();
-    var first = 0;
-    for (var i = 0; i < words.length; i++) {
-      if (i + 1 < words.length && words[i + 1] == words[i] + 1) continue;
-      for (final box in state._boxesOfWords(words[first], words[i])) {
-        _stroke(canvas, box, 1);
-      }
-      first = i + 1;
+    _repaint = repaint;
+    if (lettersOnMark != _lettersOnMark) {
+      _lettersOnMark = lettersOnMark;
+      _forgetLetters();
     }
+    markNeedsPaint();
   }
 
-  void _stroke(Canvas canvas, Rect box, double strength) {
-    if (strength <= 0) return;
-    final color = state.widget.markerColor;
-    canvas.drawRRect(markerAround(box), Paint()..color = color.withValues(alpha: color.a * strength));
+  void _forgetLetters() {
+    _letters?.dispose();
+    _letters = null;
   }
 
   @override
-  bool shouldRepaint(_MarkerPainter oldDelegate) => true;
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _repaint.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _repaint.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _forgetLetters();
+    super.dispose();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _forgetLetters();
+  }
+
+  /// The letters exactly where the sentence has them: with everything that [RenderParagraph] gives its own painter.
+  TextPainter _lettersLike(RenderParagraph sentence, InlineSpan text) {
+    assert(sentence.softWrap && sentence.overflow == TextOverflow.clip, 'a sentence wraps and is never cut short');
+    final letters = _letters ??= TextPainter(
+      text: text,
+      textAlign: sentence.textAlign,
+      textDirection: sentence.textDirection,
+      textScaler: sentence.textScaler,
+      maxLines: sentence.maxLines,
+      locale: sentence.locale,
+      strutStyle: sentence.strutStyle,
+      textWidthBasis: sentence.textWidthBasis,
+      textHeightBehavior: sentence.textHeightBehavior,
+      hyphens: sentence.hyphens,
+    );
+    return letters..layout(minWidth: constraints.minWidth, maxWidth: constraints.maxWidth);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final marks = _state._marks();
+    final color = _state.widget.markerColor;
+    for (final mark in marks.at(offset)) {
+      context.canvas.drawPath(mark.shape, Paint()..color = color.withValues(alpha: color.a * mark.strength));
+    }
+    super.paint(context, offset);
+
+    final text = _lettersOnMark;
+    if (text == null || marks.isEmpty) return;
+    final letters = _lettersLike(child! as RenderParagraph, text);
+    final canvas = context.canvas;
+    for (final mark in marks.at(offset)) {
+      canvas
+        ..save()
+        ..clipPath(mark.shape);
+      // A mark that is coming or going has as much of the colour as there is of the mark. Of the paint of a layer only
+      // its strength counts.
+      final fades = mark.strength < 1;
+      if (fades) canvas.saveLayer(mark.shape.getBounds(), Paint()..color = color.withValues(alpha: mark.strength));
+      letters.paint(canvas, offset);
+      if (fades) canvas.restore();
+      canvas.restore();
+    }
+  }
 }

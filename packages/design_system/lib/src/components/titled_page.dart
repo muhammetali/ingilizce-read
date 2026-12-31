@@ -89,7 +89,12 @@ class TitledPage extends StatelessWidget {
     );
     final body = onRefresh == null
         ? page
-        : RefreshIndicator(onRefresh: onRefresh!, color: colors.pen, backgroundColor: colors.paperRaised, child: page);
+        : RefreshIndicator(
+            onRefresh: onRefresh!,
+            color: colors.action,
+            backgroundColor: colors.paperRaised,
+            child: page,
+          );
     return SafeArea(
       bottom: false,
       child: switch (back) {

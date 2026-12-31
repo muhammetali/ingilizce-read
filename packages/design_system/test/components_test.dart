@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math';
 import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
@@ -371,6 +373,28 @@ void main() {
     });
   });
 
+  // Navy does not get darker to the eye, so on the light papers the layer is a light one.
+  for (final paper in PaperTheme.values) {
+    testWidgets('a filled control answers a press with the layer of ${paper.name} paper', (tester) async {
+      final colors = AppColors.forPaper(paper);
+      await tester.pumpWidget(
+        page(
+          paper: paper,
+          Column(
+            children: [
+              AppButton(label: 'Başla', onPressed: () {}),
+              PlayButton(label: 'Dinle', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      for (final control in [AppButton, PlayButton]) {
+        final ink = tester.widget<InkWell>(find.descendant(of: find.byType(control), matching: find.byType(InkWell)));
+        expect(ink.overlayColor!.resolve({WidgetState.pressed}), colors.pressed, reason: '$control');
+      }
+    });
+  }
+
   group('AppButton', () {
     testWidgets('a busy button keeps its size, does nothing and says what it does', (tester) async {
       var pressed = 0;
@@ -421,6 +445,13 @@ void main() {
     );
     // The widget directly below MarkerStroke's animation is the one that paints.
     final painted = find.ancestor(of: find.text(text, findRichText: true), matching: find.byType(MarkerStroke));
+
+    /// How far the stroke reaches past the letters, both ends together: its room beside them and its slant.
+    double past(Rect stroke) {
+      final lean = stroke.height * Sizes.markerSlant / 2;
+      return 2 * max(Sizes.markerBeside, lean) + 2 * lean;
+    }
+
     Path pathOf(WidgetTester tester) {
       late Path path;
       expect(
@@ -449,9 +480,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final half = pathOf(tester).getBounds();
       expect(half.left, whole.left);
-      // The stroke reaches past the letters at both ends.
-      const beside = 2 * Sizes.markerBeside;
-      expect(half.width - beside, closeTo((whole.width - beside) / 2, 0.5));
+      expect(half.width - past(whole), closeTo((whole.width - past(whole)) / 2, 0.5));
     });
 
     testWidgets('marks a word of it, and another one after that', (tester) async {
@@ -462,8 +491,43 @@ void main() {
       await tester.pumpWidget(stroke(1, range: const TextRange(start: 10, end: 13)));
       final bus = pathOf(tester).getBounds();
       expect(wrong.left, greaterThan(whole.left));
-      expect(bus.left, greaterThan(wrong.right - 2 * Sizes.markerBeside));
+      expect(bus.left, greaterThan(wrong.right - past(whole)));
       expect(bus.right, closeTo(whole.right, 0.5));
+    });
+
+    test('has the slanted ends of the stroke in the sign of the app', () {
+      // The upper edge from the left, then the lower one from the right.
+      final [x1, y1, x2, x3, y2, x4] = RegExp(r'd="M(\d+) (\d+) H(\d+) L(\d+) (\d+) H(\d+) Z"')
+          .firstMatch(File('brand/icon-mark.svg').readAsStringSync())!
+          .groups([1, 2, 3, 4, 5, 6])
+          .map((number) => double.parse(number!))
+          .toList();
+      expect(x2 - x3, x1 - x4, reason: 'both ends lean alike');
+      expect(Sizes.markerSlant, (x2 - x3) / (y2 - y1));
+
+      const letters = Rect.fromLTWH(100, 50, 80, 20);
+      final stroke = markerAround(letters);
+      final bounds = stroke.getBounds();
+      expect(bounds.center, letters.center);
+      expect(bounds.height, letters.height + 2 * Sizes.markerAbove);
+      expect(bounds.width, letters.width + 2 * Sizes.markerBeside + bounds.height * Sizes.markerSlant);
+      // The upper edge is further to the right than the lower one.
+      const inside = Offset(0.5, 0.5);
+      expect(stroke.contains(bounds.topRight + Offset(-inside.dx, inside.dy)), isTrue);
+      expect(stroke.contains(bounds.bottomLeft + Offset(inside.dx, -inside.dy)), isTrue);
+      expect(stroke.contains(bounds.topLeft + inside), isFalse);
+      expect(stroke.contains(bounds.bottomRight - inside), isFalse);
+    });
+
+    test('covers every letter, however large they are', () {
+      for (final height in [14.0, 20.0, 32.0, 44.0, 80.0]) {
+        final letters = Rect.fromLTWH(100, 50, 60, height);
+        final stroke = markerAround(letters);
+        for (final corner in [letters.topLeft, letters.topRight, letters.bottomLeft, letters.bottomRight]) {
+          final justInside = corner + (letters.center - corner) / letters.longestSide * 0.1;
+          expect(stroke.contains(justInside), isTrue, reason: 'letters that are $height high');
+        }
+      }
     });
 
     testWidgets('marks every line of a long text', (tester) async {

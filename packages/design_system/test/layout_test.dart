@@ -138,7 +138,7 @@ void main() {
     test('every corner is of the scale of Material 3', () {
       const scale = [Radii.xs, Radii.sm, Radii.md, Radii.lg, Radii.xl];
       expect(scale, [4, 8, 12, 16, 28]);
-      for (final role in [Radii.marker, Radii.chip, Radii.control, Radii.bubble, Radii.sheet]) {
+      for (final role in [Radii.chip, Radii.control, Radii.bubble, Radii.sheet]) {
         expect(scale, contains(role));
       }
       expect(Radii.pill, Radii.full);

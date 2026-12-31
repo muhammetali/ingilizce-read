@@ -74,10 +74,16 @@ def test_the_app_has_three_papers_with_the_same_roles_and_no_colour_twice():
 
 
 def test_every_colour_of_the_palette_has_a_job():
-    """A colour that nothing uses would be a colour that nobody decided on. The navy belongs to the sign of the app."""
+    """A colour that nothing uses would be a colour that nobody decided on."""
     tokens = design_tokens.read()
     used = {argb for paper in tokens.papers.values() for argb in paper.roles.values()} | set(tokens.markers.values())
     idle = {name for name, argb in tokens.palette.items() if argb not in used}
-    assert idle == {"blue900"}
+    assert idle == set()
+
+
+def test_the_navy_of_the_sign_is_the_filled_control_of_the_light_papers():
+    tokens = design_tokens.read()
     sign = (design_tokens.DESIGN / "brand/icon.svg").read_text().upper()
-    assert design_tokens.hex_color(tokens.palette["blue900"]) in sign
+    navy = tokens.palette["blue900"]
+    assert design_tokens.hex_color(navy) in sign
+    assert [tokens.papers[paper].roles["action"] for paper in ("white", "straw")] == [navy, navy]

@@ -22,7 +22,7 @@ class SelectBox extends StatelessWidget {
           type: MaterialType.transparency,
           shape: RoundedRectangleBorder(
             side: selected
-                ? BorderSide(color: colors.pen, width: Strokes.thick)
+                ? BorderSide(color: colors.action, width: Strokes.thick)
                 : BorderSide(color: colors.rule, width: Strokes.thin),
             borderRadius: BorderRadius.circular(Radii.control),
           ),
@@ -38,7 +38,7 @@ class SelectBox extends StatelessWidget {
                     // The empty circle keeps the place of the tick, so that nothing moves.
                     Icon(
                       selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                      color: selected ? colors.pen : colors.rule,
+                      color: selected ? colors.action : colors.rule,
                     ),
                     const SizedBox(width: Space.x3),
                     Expanded(child: child),

@@ -42,7 +42,8 @@ class AppButton extends StatelessWidget {
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) ? colors.pencil : foreground,
       ),
-      // The primary button gets darker on every paper, also where its colour is a light one.
+      // The primary button answers a press on every paper: it gets lighter where it is dark, and darker where it is
+      // light.
       overlayColor: kind == AppButtonKind.primary ? WidgetStatePropertyAll(colors.pressed) : null,
       side: kind == AppButtonKind.secondary
           ? WidgetStateProperty.resolveWith(

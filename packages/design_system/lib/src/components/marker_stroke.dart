@@ -6,14 +6,23 @@ import 'package:design_system/src/metrics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The shape of the highlighter around a piece of text.
-RRect markerAround(Rect text) => RRect.fromLTRBR(
-  text.left - Sizes.markerBeside,
-  text.top - Sizes.markerAbove,
-  text.right + Sizes.markerBeside,
-  text.bottom + Sizes.markerAbove,
-  const Radius.circular(Radii.marker),
-);
+/// The shape of the highlighter around a piece of text: one stroke of a pen with a slanted tip, as in the sign of the
+/// app. Its upper edge is moved to the right and its lower edge to the left, so that it stays in the middle of the text.
+Path markerAround(Rect text) {
+  final top = text.top - Sizes.markerAbove;
+  final bottom = text.bottom + Sizes.markerAbove;
+  final lean = (bottom - top) * Sizes.markerSlant / 2;
+  // However large the letters are, none of them is cut by a slanted end.
+  final beside = math.max(Sizes.markerBeside, lean);
+  final left = text.left - beside;
+  final right = text.right + beside;
+  return Path()..addPolygon([
+    Offset(left + lean, top),
+    Offset(right + lean, top),
+    Offset(right - lean, bottom),
+    Offset(left - lean, bottom),
+  ], true);
+}
 
 /// A text in the language being learned with the highlighter behind it, line by line: a finished story, or a word in its sentence.
 class MarkerStroke extends StatefulWidget {
@@ -129,7 +138,7 @@ class _RenderMarked extends RenderProxyBox {
       final width = math.min(left, box.right - box.left);
       left -= width;
       final start = box.direction == TextDirection.ltr ? box.left : box.right - width;
-      path.addRRect(markerAround(Rect.fromLTWH(start, box.top, width, box.bottom - box.top)));
+      path.addPath(markerAround(Rect.fromLTWH(start, box.top, width, box.bottom - box.top)), Offset.zero);
     }
     context.canvas.drawPath(path.shift(offset), Paint()..color = _color);
     super.paint(context, offset);
