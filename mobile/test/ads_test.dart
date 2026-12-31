@@ -37,7 +37,14 @@ void main() {
   });
   FakeAds ads() => device.ads;
 
-  const on = RemoteConfig(adsEnabled: true);
+  // Limits of its own: this is about what the app makes of them. Those it comes with are in ad_rules_test.dart.
+  const on = RemoteConfig(
+    adsEnabled: true,
+    interstitialMinIntervalS: 600,
+    interstitialMinStories: 2,
+    nativeAdFirstRow: 6,
+    nativeAdEveryRows: 12,
+  );
 
   Future<void> finish(ProviderContainer container, {int times = 1, String story = 'story-1'}) async {
     for (var i = 0; i < times; i++) {

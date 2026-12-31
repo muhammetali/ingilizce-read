@@ -5,11 +5,11 @@ class RemoteConfig {
     this.adsEnabled = false,
     this.highlightLeadMsAndroid = 60,
     this.highlightLeadMsIos = 60,
-    this.interstitialMinIntervalS = 600,
-    this.interstitialMinStories = 2,
+    this.interstitialMinIntervalS = 1200,
+    this.interstitialMinStories = 3,
     this.minSupportedBuild = 1,
-    this.nativeAdEveryRows = 12,
-    this.nativeAdFirstRow = 6,
+    this.nativeAdEveryRows = 20,
+    this.nativeAdFirstRow = 8,
     this.reviewDailyLimit = 30,
     this.additionalProperties = const {},
   });
@@ -22,11 +22,11 @@ class RemoteConfig {
     highlightLeadMsIos: json.containsKey("highlight_lead_ms_ios") ? json["highlight_lead_ms_ios"] as int : 60,
     interstitialMinIntervalS: json.containsKey("interstitial_min_interval_s")
         ? json["interstitial_min_interval_s"] as int
-        : 600,
-    interstitialMinStories: json.containsKey("interstitial_min_stories") ? json["interstitial_min_stories"] as int : 2,
+        : 1200,
+    interstitialMinStories: json.containsKey("interstitial_min_stories") ? json["interstitial_min_stories"] as int : 3,
     minSupportedBuild: json.containsKey("min_supported_build") ? json["min_supported_build"] as int : 1,
-    nativeAdEveryRows: json.containsKey("native_ad_every_rows") ? json["native_ad_every_rows"] as int : 12,
-    nativeAdFirstRow: json.containsKey("native_ad_first_row") ? json["native_ad_first_row"] as int : 6,
+    nativeAdEveryRows: json.containsKey("native_ad_every_rows") ? json["native_ad_every_rows"] as int : 20,
+    nativeAdFirstRow: json.containsKey("native_ad_first_row") ? json["native_ad_first_row"] as int : 8,
     reviewDailyLimit: json.containsKey("review_daily_limit") ? json["review_daily_limit"] as int : 30,
     additionalProperties: {
       for (final entry in json.entries)

@@ -1,10 +1,10 @@
 {
   "min_supported_build": 1,
   "ads_enabled": false,
-  "interstitial_min_interval_s": 600,
-  "interstitial_min_stories": 2,
-  "native_ad_first_row": 6,
-  "native_ad_every_rows": 12,
+  "interstitial_min_interval_s": 1200,
+  "interstitial_min_stories": 3,
+  "native_ad_first_row": 8,
+  "native_ad_every_rows": 20,
   "highlight_lead_ms_ios": 60,
   "highlight_lead_ms_android": 60,
   "review_daily_limit": 30

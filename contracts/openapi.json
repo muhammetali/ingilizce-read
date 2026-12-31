@@ -815,12 +815,12 @@
             "type": "integer"
           },
           "interstitial_min_interval_s": {
-            "default": 600,
+            "default": 1200,
             "title": "Interstitial Min Interval S",
             "type": "integer"
           },
           "interstitial_min_stories": {
-            "default": 2,
+            "default": 3,
             "title": "Interstitial Min Stories",
             "type": "integer"
           },
@@ -830,12 +830,12 @@
             "type": "integer"
           },
           "native_ad_every_rows": {
-            "default": 12,
+            "default": 20,
             "title": "Native Ad Every Rows",
             "type": "integer"
           },
           "native_ad_first_row": {
-            "default": 6,
+            "default": 8,
             "title": "Native Ad First Row",
             "type": "integer"
           },

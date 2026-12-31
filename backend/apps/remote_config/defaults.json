@@ -1,10 +1,10 @@
 [
   {"key": "min_supported_build", "value": 1, "description": "Bu numaradan eski uygulama sürümleri güncelleme ekranı görür."},
   {"key": "ads_enabled", "value": false, "description": "Reklamlar açık mı."},
-  {"key": "interstitial_min_interval_s", "value": 600, "description": "İki tam ekran reklam arasında geçmesi gereken en az süre (saniye)."},
-  {"key": "interstitial_min_stories", "value": 2, "description": "İki tam ekran reklam arasında bitirilmesi gereken en az hikâye sayısı."},
-  {"key": "native_ad_first_row", "value": 6, "description": "Kütüphane listesindeki ilk reklam kartının sırası."},
-  {"key": "native_ad_every_rows", "value": 12, "description": "Sonraki reklam kartları arasındaki satır sayısı."},
+  {"key": "interstitial_min_interval_s", "value": 1200, "description": "İki tam ekran reklam arasında geçmesi gereken en az süre (saniye)."},
+  {"key": "interstitial_min_stories", "value": 3, "description": "İki tam ekran reklam arasında bitirilmesi gereken en az hikâye sayısı."},
+  {"key": "native_ad_first_row", "value": 8, "description": "Kütüphane listesindeki ilk reklam kartının sırası."},
+  {"key": "native_ad_every_rows", "value": 20, "description": "Sonraki reklam kartları arasındaki satır sayısı."},
   {"key": "highlight_lead_ms_ios", "value": 60, "description": "iPhone'da kelime vurgusunun sesten ne kadar önce geçeceği (milisaniye)."},
   {"key": "highlight_lead_ms_android", "value": 60, "description": "Android'de kelime vurgusunun sesten ne kadar önce geçeceği (milisaniye)."},
   {"key": "review_daily_limit", "value": 30, "description": "Bir günde gösterilecek en çok tekrar kartı."}

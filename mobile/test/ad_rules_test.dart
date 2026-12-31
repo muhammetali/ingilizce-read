@@ -63,9 +63,38 @@ void main() {
     });
   });
 
-  group('the places in the library', () {
-    Map<int, int> places(RemoteConfig config) => {for (var row = 1; row <= 40; row++) row: ?adPlaceUnder(row, config)};
+  Map<int, int> places(RemoteConfig config) => {for (var row = 1; row <= 40; row++) row: ?adPlaceUnder(row, config)};
 
+  // Ads are to stay few: whoever raises these numbers does it against this wish.
+  group('with the settings the app comes with, once ads are switched on', () {
+    const settings = RemoteConfig(adsEnabled: true);
+
+    /// After which of ten stories, read one after the other, an ad fills the screen.
+    List<int> adsWhenAStoryTakes(Duration time) {
+      final ads = <int>[];
+      ({DateTime at, int finished})? last;
+      for (var story = 1; story <= 10; story++) {
+        final at = now.add(time * story);
+        final state = AdState(isFirstSession: false, finished: 10 + story, last: last);
+        if (!shouldShowInterstitial(state, settings, at)) continue;
+        ads.add(story);
+        last = (at: at, finished: state.finished);
+      }
+      return ads;
+    }
+
+    test('a quick reader sees one in twenty minutes', () {
+      expect(adsWhenAStoryTakes(const Duration(minutes: 4)), [1, 6]);
+    });
+    test('a slow reader sees one in three stories', () {
+      expect(adsWhenAStoryTakes(const Duration(minutes: 15)), [1, 4, 7, 10]);
+    });
+    test('the thirty stories of the library have two cards between them', () {
+      expect(places(settings).keys.where((row) => row <= 30), [8, 28]);
+    });
+  });
+
+  group('the places in the library', () {
     test('are under the first row that is set, and then at equal distances', () {
       expect(places(on), {6: 0, 18: 1, 30: 2});
     });
