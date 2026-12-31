@@ -65,7 +65,8 @@ expect gizlilik 200 ""
 
 host=site.test
 for page in "" gizlilik privacy kvkk kosullar; do
-  expect "$page" 200 "public, max-age=300"
+  # The proxy in front would hide the address in the texts behind a script, which the policy keeps from running.
+  expect "$page" 200 "public, max-age=300, no-transform"
   says "</footer>"
   says "mailto:someone@site.test"
   says "<link rel=\"canonical\" href=\"https://site.test/$page\">"
@@ -73,19 +74,19 @@ for page in "" gizlilik privacy kvkk kosullar; do
   [ -z "$page" ] || says "Someone Else"
   if echo "$answer" | grep -q '{{\|<no value>'; then wrong "/$page is not filled in"; fi
 done
-expect app-ads.txt 200 "public, max-age=300"
+expect app-ads.txt 200 "public, max-age=300, no-transform"
 says "google.com, pub-1, DIRECT, f08c47fec0942fa0"
-expect style.css 200 "public, max-age=300"
+expect style.css 200 "public, max-age=300, no-transform"
 expect brand/literata.woff2 200 "public, max-age=86400"
-expect none 404 "no-store"
+expect none 404 "no-store, no-transform"
 says "Bu adreste bir sayfa yok"
 # What the pages are made of is no page, and nothing of the rest of Litline is here.
-expect parts/footer.html 404 "no-store"
-expect content/v1/courses.json 404 "no-store"
-expect status/backup 404 "no-store"
-expect v1/health 404 "no-store"
+expect parts/footer.html 404 "no-store, no-transform"
+expect content/v1/courses.json 404 "no-store, no-transform"
+expect status/backup 404 "no-store, no-transform"
+expect v1/health 404 "no-store, no-transform"
 
 # Before we have an account at the ad network.
 start SITE_HOST=site.test
-expect app-ads.txt 404 "no-store"
+expect app-ads.txt 404 "no-store, no-transform"
 exit $failed

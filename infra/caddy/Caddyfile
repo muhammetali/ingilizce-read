@@ -22,10 +22,11 @@ http://{$SITE_HOST:litline.localhost}:8080 {
 	@brand path /brand/*
 	@page not path /brand/*
 	header @brand Cache-Control "public, max-age=86400"
-	header @page Cache-Control "public, max-age=300"
+	# Cloudflare is not to rewrite the pages: it would put the address in them behind a script of its own.
+	header @page Cache-Control "public, max-age=300, no-transform"
 	file_server
 	handle_errors {
-		header Cache-Control no-store
+		header Cache-Control "no-store, no-transform"
 		rewrite * /404.html
 		templates
 		file_server
