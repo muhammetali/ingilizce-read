@@ -80,4 +80,11 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+
+    constraints {
+        // The library of the ads asks for 2.7.0. Its rules, and those of the Room it brings, are from before
+        // `-keep class` stopped to keep the empty constructor, and the app of the shops closed itself at the start:
+        // https://developer.android.com/build/releases/agp-9-0-0-release-notes (strictFullModeForKeepRules).
+        implementation("androidx.work:work-runtime:2.11.2")
+    }
 }

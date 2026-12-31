@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from store_build import GOOGLE_TESTS, is_signed_for_the_shop, objections
+from store_build import GOOGLE_TESTS, is_signed_for_the_shop, lost_constructors, objections
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT / "mobile/env/example.json").read_text())
@@ -66,6 +66,33 @@ def test_the_key_of_the_development_builds_is_recognized():
     assert is_signed_for_the_shop("Owner: CN=Litline\nIssuer: CN=Litline\n")
     assert not is_signed_for_the_shop("Owner: C=US, O=Android, CN=Android Debug\n")
     assert not is_signed_for_the_shop("Not a signed jar file\n")
+
+
+MAPPING = """\
+# compiler: R8
+androidx.work.impl.WorkDatabase_Impl -> androidx.work.impl.WorkDatabase_Impl:
+    1:1:void clearAllTables():10:10 -> a
+androidx.work.impl.Processor -> b2.c:
+com.google.android.gms.ads.MobileAds -> com.google.android.gms.ads.MobileAds:
+com.fixmob.litline.MainActivity -> com.fixmob.litline.MainActivity:
+"""
+USAGE = """\
+androidx.work.impl.WorkDatabase_Impl:
+    public void <init>()
+    public void clearAllTables()
+androidx.work.impl.Processor:
+    public void <init>()
+com.google.android.gms.ads.MobileAds:
+    private void <init>()
+com.fixmob.litline.MainActivity:
+    public void <init>(int)
+"""
+
+
+def test_a_class_that_is_made_by_its_name_keeps_its_constructor():
+    """The first build for Google Play closed itself at the start: R8 had taken this one out."""
+    assert lost_constructors(MAPPING, USAGE) == ["androidx.work.impl.WorkDatabase_Impl"]
+    assert lost_constructors(MAPPING, "") == []
 
 
 @pytest.fixture

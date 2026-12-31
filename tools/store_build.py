@@ -5,6 +5,7 @@ Only a commit is built that is on GitHub and passed every check there, only with
 """
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,14 @@ MOBILE = Path(__file__).resolve().parents[1] / "mobile"
 VALUES = "env/prod.json"
 # The number of the publisher in all sample ads: https://developers.google.com/admob/android/test-ads
 GOOGLE_TESTS = "3940256099942544"
+# What R8 writes down when it makes the app for Android small.
+R8 = "build/app/outputs/mapping/release"
+# Nobody makes one of these: only static methods, only constants, and an abstract class.
+NEVER_MADE = {
+    "com.google.android.gms.ads.MobileAds",
+    "org.chromium.support_lib_boundary.ProcessGlobalConfigConstants",
+    "androidx.work.impl.WorkDatabase",
+}
 BUILDS = {
     "android": (("appbundle", "--android-project-arg=shop=true"), "build/app/outputs/bundle/release/app-release.aab"),
     "ios": (("ipa",), "build/ios/ipa/*.ipa"),
@@ -43,6 +52,22 @@ def is_signed_for_the_shop(certificate: str) -> bool:
     return "Owner:" in certificate and "Android Debug" not in certificate
 
 
+def lost_constructors(mapping: str, usage: str) -> list[str]:
+    """The classes that R8 left their name but took their empty constructor from.
+
+    Who makes one by its name fails, as the app then does at the start. An old library whose rules say only
+    `-keep class X` is hit by this since version 9 of the Android build tools: a newer one of it is the way out.
+    """
+    kept = {name for name, new in re.findall(r"^(\S+) -> (\S+):$", mapping, re.MULTILINE) if name == new}
+    lost, name = [], ""
+    for line in usage.splitlines():
+        if not line.startswith(" "):
+            name = line.rstrip(":")
+        elif line.endswith(" void <init>()") and name in kept and name not in NEVER_MADE:
+            lost.append(name)
+    return lost
+
+
 def main(arguments: list[str]) -> int:
     if len(arguments) != 1 or arguments[0] not in BUILDS:
         print(__doc__, file=sys.stderr)
@@ -64,6 +89,10 @@ def main(arguments: list[str]) -> int:
         certificate = subprocess.run(["keytool", "-printcert", "-jarfile", built], capture_output=True, text=True)
         if not is_signed_for_the_shop(certificate.stdout):
             print(f"{built} is not signed with the upload key.", file=sys.stderr)
+            return 1
+        mapping, usage = ((MOBILE / R8 / name).read_text() for name in ("mapping.txt", "usage.txt"))
+        if lost := lost_constructors(mapping, usage):
+            print("R8 took the constructor these are made with:", *lost, sep="\n  ", file=sys.stderr)
             return 1
     print(f"{built} ({built.stat().st_size / 1e6:.1f} MB) can go to the shop.")
     return 0
