@@ -1222,6 +1222,18 @@ abstract class AppLocalizations {
   /// **'Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.'**
   String get update_body;
 
+  /// Button of a version that does not work any more: opens the page of our site that leads to the shops
+  ///
+  /// In tr, this message translates to:
+  /// **'Güncelle'**
+  String get update_action;
+
+  /// The name of that page on our site, in this language; site/ has a file of the same name
+  ///
+  /// In tr, this message translates to:
+  /// **'guncelle'**
+  String get update_page;
+
   /// Tab and title of the reader's progress
   ///
   /// In tr, this message translates to:

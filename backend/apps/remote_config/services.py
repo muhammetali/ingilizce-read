@@ -3,7 +3,7 @@ from typing import Any
 from django.core.cache import cache
 from django.db import transaction
 
-from .models import ConfigEntry, defaults
+from .models import NEWEST_STORE_BUILD, OLDEST_BUILD, ConfigEntry, defaults
 
 
 @transaction.atomic
@@ -29,4 +29,7 @@ def app_config() -> dict[str, Any]:
 def _read_app_config() -> dict[str, Any]:
     values = {key: entry["value"] for key, entry in defaults().items()}
     changed = ConfigEntry.objects.filter(is_public=True, key__in=values).values_list("key", "value")
-    return values | dict(changed)
+    values |= dict(changed)
+    # The panel refuses more already. This holds for a value that was written past it as well.
+    values[OLDEST_BUILD] = min(values[OLDEST_BUILD], values[NEWEST_STORE_BUILD])
+    return values

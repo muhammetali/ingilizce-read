@@ -673,6 +673,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get update_body => 'Bu sürüm artık desteklenmiyor. Okumaya devam etmek için güncelle.';
 
   @override
+  String get update_action => 'Güncelle';
+
+  @override
+  String get update_page => 'guncelle';
+
+  @override
   String get progress_title => 'İlerleme';
 
   @override

@@ -1,5 +1,6 @@
 [
   {"key": "min_supported_build", "value": 1, "description": "Bu numaradan eski uygulama sürümleri güncelleme ekranı görür."},
+  {"key": "newest_store_build", "value": 1, "description": "İki mağazada da yayında olan en yeni sürümün numarası. Sürüm ikisinde de yayına girince yükseltilir."},
   {"key": "ads_enabled", "value": false, "description": "Reklamlar açık mı."},
   {"key": "interstitial_min_interval_s", "value": 1200, "description": "İki tam ekran reklam arasında geçmesi gereken en az süre (saniye)."},
   {"key": "interstitial_min_stories", "value": 3, "description": "İki tam ekran reklam arasında bitirilmesi gereken en az hikâye sayısı."},

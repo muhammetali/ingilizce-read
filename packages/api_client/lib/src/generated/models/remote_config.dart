@@ -10,6 +10,7 @@ class RemoteConfig {
     this.minSupportedBuild = 1,
     this.nativeAdEveryRows = 20,
     this.nativeAdFirstRow = 8,
+    this.newestStoreBuild = 1,
     this.reviewDailyLimit = 30,
     this.additionalProperties = const {},
   });
@@ -27,6 +28,7 @@ class RemoteConfig {
     minSupportedBuild: json.containsKey("min_supported_build") ? json["min_supported_build"] as int : 1,
     nativeAdEveryRows: json.containsKey("native_ad_every_rows") ? json["native_ad_every_rows"] as int : 20,
     nativeAdFirstRow: json.containsKey("native_ad_first_row") ? json["native_ad_first_row"] as int : 8,
+    newestStoreBuild: json.containsKey("newest_store_build") ? json["newest_store_build"] as int : 1,
     reviewDailyLimit: json.containsKey("review_daily_limit") ? json["review_daily_limit"] as int : 30,
     additionalProperties: {
       for (final entry in json.entries)
@@ -50,6 +52,8 @@ class RemoteConfig {
 
   final int nativeAdFirstRow;
 
+  final int newestStoreBuild;
+
   final int reviewDailyLimit;
 
   static const _knownKeys = <String>{
@@ -61,6 +65,7 @@ class RemoteConfig {
     "min_supported_build",
     "native_ad_every_rows",
     "native_ad_first_row",
+    "newest_store_build",
     "review_daily_limit",
   };
 
@@ -77,6 +82,7 @@ class RemoteConfig {
     "min_supported_build": this.minSupportedBuild,
     "native_ad_every_rows": this.nativeAdEveryRows,
     "native_ad_first_row": this.nativeAdFirstRow,
+    "newest_store_build": this.newestStoreBuild,
     "review_daily_limit": this.reviewDailyLimit,
   };
 }

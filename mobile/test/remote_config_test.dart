@@ -60,6 +60,14 @@ void main() {
     expect((await config()).toJson(), {...const RemoteConfig().toJson(), 'review_daily_limit': 50});
   });
 
+  test('a setting that this version of the app does not know is in nobody\'s way', () async {
+    // The server gets new settings while old versions of the app are still on phones.
+    answer({...const RemoteConfig().toJson(), 'review_daily_limit': 50, 'a_setting_of_a_later_version': 3});
+    expect(await ask(), isNull);
+    final read = await config();
+    expect((read.reviewDailyLimit, read.minSupportedBuild, read.adsEnabled), (50, 1, false));
+  });
+
   test('a broken answer changes nothing', () async {
     answer({'review_daily_limit': 50});
     await ask();

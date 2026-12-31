@@ -839,6 +839,11 @@
             "title": "Native Ad First Row",
             "type": "integer"
           },
+          "newest_store_build": {
+            "default": 1,
+            "title": "Newest Store Build",
+            "type": "integer"
+          },
           "review_daily_limit": {
             "default": 30,
             "title": "Review Daily Limit",

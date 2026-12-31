@@ -340,6 +340,22 @@ void main() {
       expect(find.byType(LibraryScreen), findsOneWidget);
     });
 
+    testWidgets('has one way out: the page of our site that leads to the shops', (tester) async {
+      final device = FakeDevice();
+      final container = await openApp(tester, content, device: device);
+      await container.read(remoteConfigStoreProvider).save(const RemoteConfig(minSupportedBuild: 8));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, 'Güncelle'));
+      await tester.pumpAndSettle();
+      expect(device.webPages, [Uri.parse('http://site.test/guncelle')]);
+
+      device.hasBrowser = false;
+      await tester.tap(find.widgetWithText(AppButton, 'Güncelle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sayfa açılamadı. Adresi: site.test/guncelle'), findsOneWidget);
+      expect(find.byType(UpdateScreen), findsOneWidget);
+    });
+
     testWidgets('says so in its first picture after the next start', (tester) async {
       final container = appContainer(content);
       await welcome(container);

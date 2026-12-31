@@ -95,9 +95,20 @@ def test_the_word_list_is_named_as_its_makers_ask_and_as_in_notice():
     assert "CEFR-J projesi Litline'ı resmî olarak onaylamaz" in terms
 
 
-def test_the_app_opens_a_page_that_is_there():
+@pytest.mark.parametrize("text", ["privacy_policy_page", "update_page"])
+def test_the_app_opens_a_page_that_is_there(text):
     for texts in (SITE.parent / "mobile/lib/l10n").glob("app_*.arb"):
-        assert (SITE / f"{json.loads(texts.read_text())['privacy_policy_page']}.html").is_file(), texts.name
+        assert (SITE / f"{json.loads(texts.read_text())[text]}.html").is_file(), texts.name
+
+
+def test_only_one_part_says_where_the_app_is_to_be_had():
+    """The front page and the page that an old version of the app opens. The shops are named in one place."""
+    part = '{{include "/parts/stores.html"}}'
+    for path in PAGES:
+        text = path.read_text()
+        assert (part in text) == (path.name in ("index.html", "guncelle.html")), path.name
+        assert not re.search(r"apps\.apple\.com|play\.google\.com", text), path.name
+    assert re.search(r"App Store.+Google Play", (SITE / "parts/stores.html").read_text())
 
 
 def test_both_languages_of_the_privacy_policy_have_the_same_parts():

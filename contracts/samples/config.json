@@ -1,5 +1,6 @@
 {
   "min_supported_build": 1,
+  "newest_store_build": 1,
   "ads_enabled": false,
   "interstitial_min_interval_s": 1200,
   "interstitial_min_stories": 3,
