@@ -1,4 +1,5 @@
 import 'package:design_system/src/components/reading_column.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +27,7 @@ class TaskPage extends StatelessWidget {
             child: SingleChildScrollView(
               child: ReadingColumn(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s6),
+                  padding: EdgeInsets.symmetric(horizontal: context.gutter, vertical: Space.x6),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                 ),
               ),
@@ -42,7 +43,7 @@ class TaskPage extends StatelessWidget {
         top: false,
         child: ReadingColumn(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.screen, Space.s3, Space.screen, Space.s4),
+            padding: EdgeInsets.fromLTRB(context.gutter, Space.x3, context.gutter, Space.x4),
             child: footer,
           ),
         ),

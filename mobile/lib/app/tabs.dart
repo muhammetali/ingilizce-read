@@ -13,20 +13,16 @@ class Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    return Scaffold(
-      body: GoalNotice(child: shell),
-      bottomNavigationBar: BottomBar(
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          // A tap on the open tab leads back to its first page.
-          onDestinationSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
-          destinations: [
-            NavigationDestination(icon: const Icon(Icons.menu_book_rounded), label: texts.library_title),
-            NavigationDestination(icon: const Icon(Icons.style_rounded), label: texts.review_title),
-            NavigationDestination(icon: const Icon(Icons.insights_rounded), label: texts.progress_title),
-          ],
-        ),
-      ),
+    return TabFrame(
+      selected: shell.currentIndex,
+      // A tap on the open tab leads back to its first page.
+      onSelected: (index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+      tabs: [
+        (icon: Icons.menu_book_rounded, label: texts.library_title),
+        (icon: Icons.style_rounded, label: texts.review_title),
+        (icon: Icons.insights_rounded, label: texts.progress_title),
+      ],
+      child: GoalNotice(child: shell),
     );
   }
 }

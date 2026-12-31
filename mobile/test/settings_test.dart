@@ -48,7 +48,7 @@ void main() {
       await tester.pumpAndSettle();
       await brought;
     }
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('İlerleme')));
+    await tester.tap(find.descendant(of: tabs, matching: find.text('İlerleme')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
@@ -77,7 +77,7 @@ void main() {
     testWidgets('are opened from the progress and lead back there', (tester) async {
       await openSettings(tester);
       expect(find.byType(SettingsScreen), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(tabs, findsNothing);
       await tester.tap(find.byTooltip('Geri'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsNothing);

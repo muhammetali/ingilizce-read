@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import design_tokens
 import site_brand
 
 SITE = Path(__file__).resolve().parents[2] / "site"
@@ -22,21 +23,27 @@ def test_the_site_has_the_colours_and_signs_of_the_app(capsys):
 
 
 def test_the_colours_come_with_the_strength_of_the_highlighter():
-    source = """
-        enum MarkerColor { yellow(Color(0xFFFFE94A)); }
+    palette = """
+        static const slate850 = Color(0xFF1B1E23);
+        static const shade60 = Color(0x99000000);
+        static const highlighterYellow = Color(0xFFFFE94A);
+    """
+    roles = """
+        enum MarkerColor { yellow(Palette.highlighterYellow); }
         static const night = AppColors(
-          paperRaised: Color(0xFF1B1E23),
-          scrim: Color(0x99000000),
+          paperRaised: Palette.slate850,
+          scrim: Palette.shade60,
           markerOpacity: 0.26,
         );
     """
-    assert site_brand.paper(source, "night") == {
+    tokens = design_tokens.read(palette, roles)
+    assert site_brand.paper(tokens, "night") == {
         "paper-raised": "#1b1e23",
         "scrim": "rgb(0 0 0 / 0.6)",
         "marker": "rgb(255 233 74 / 0.26)",
     }
     with pytest.raises(ValueError, match="no white paper"):
-        site_brand.paper(source, "white")
+        site_brand.paper(tokens, "white")
 
 
 @pytest.mark.parametrize(

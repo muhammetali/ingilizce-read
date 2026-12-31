@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/app.dart';
 import 'support/fake_content.dart';
+import 'support/screens.dart';
 
 Future<void> open(WidgetTester tester) async {
   addTearDown(tester.platformDispatcher.clearAllTestValues);
@@ -15,7 +16,7 @@ Future<void> open(WidgetTester tester) async {
 }
 
 Finder title(String text) => find.descendant(of: find.byType(TitledPage), matching: find.text(text));
-Finder tab(String text) => find.descendant(of: find.byType(NavigationBar), matching: find.text(text));
+Finder tab(String text) => find.descendant(of: tabs, matching: find.text(text));
 
 void main() {
   testWidgets('opens the library; the tabs lead to the other screens', (tester) async {
@@ -45,7 +46,7 @@ void main() {
 
   testWidgets('follows the light and dark setting of the phone', (tester) async {
     await open(tester);
-    Color paper() => Theme.of(tester.element(find.byType(NavigationBar))).scaffoldBackgroundColor;
+    Color paper() => Theme.of(tester.element(tabs)).scaffoldBackgroundColor;
     expect(paper(), AppColors.white.paper);
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpAndSettle();
@@ -63,10 +64,39 @@ void main() {
     }
   });
 
-  testWidgets('a wide screen shows the page as a column in the middle', (tester) async {
+  testWidgets('a wide screen has the tabs at its side and the page as a column in the middle of the rest', (
+    tester,
+  ) async {
+    const window = Size(1000, 1200);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.physicalSize = window;
     await open(tester);
-    expect(tester.getTopLeft(title('Kütüphane')).dx, (1000 - Space.readingColumn) / 2 + Space.screen);
+    expect(find.byType(NavigationBar), findsNothing);
+    final rail = tester.getRect(find.byType(NavigationRail));
+    expect((rail.left, rail.width, rail.bottom), (0, Sizes.rail, window.height));
+    // The tabs start as far below the top as the page beside them does.
+    expect(rail.top, Space.x6);
+    // The column is in the middle of the window, as on a page that has no tabs beside it.
+    expect(tester.getTopLeft(title('Kütüphane')).dx, (window.width - PageLayout.column) / 2 + Space.x8);
+    for (final name in ['Tekrar', 'İlerleme', 'Kütüphane']) {
+      await tester.tap(tab(name));
+      await tester.pumpAndSettle();
+      expect(title(name), findsOneWidget);
+    }
+  });
+
+  testWidgets('a page keeps where it is when the window gets wide and narrow again', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    await open(tester);
+    await tester.tap(tab('İlerleme'));
+    await tester.pumpAndSettle();
+    final page = tester.state(find.byType(Scrollable).last);
+    for (final window in [const Size(844, 600), const Size(390, 844)]) {
+      tester.view.physicalSize = window;
+      await tester.pumpAndSettle();
+      expect(title('İlerleme'), findsOneWidget);
+      expect(tester.state(find.byType(Scrollable).last), same(page));
+    }
   });
 }

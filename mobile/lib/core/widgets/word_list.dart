@@ -23,7 +23,7 @@ class WordList extends StatelessWidget {
         ),
         for (final (:word, :gloss) in words)
           Padding(
-            padding: const EdgeInsets.only(top: Space.s3),
+            padding: const EdgeInsets.only(top: Space.x3),
             child: MergeSemantics(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -32,7 +32,7 @@ class WordList extends StatelessWidget {
                   Expanded(
                     child: LearnedText(word, style: AppText.bodyEnglish.copyWith(color: colors.ink)),
                   ),
-                  const SizedBox(width: Space.s4),
+                  const SizedBox(width: Space.x4),
                   Expanded(
                     child: Text(gloss, style: AppText.body.copyWith(color: colors.pen)),
                   ),

@@ -69,7 +69,7 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
           WordQuestion(:final word) => _AboutWord(word),
           final ListeningQuestion question => _Heard(onListen: () => widget.onListen(question)),
         },
-        const SizedBox(height: Space.s6),
+        const SizedBox(height: Space.x6),
         AnswerOptions(
           options: item.options,
           answer: item.answer,
@@ -123,7 +123,7 @@ class _AboutWord extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Instruction(AppLocalizations.of(context).quiz_word_question),
-      const SizedBox(height: Space.s4),
+      const SizedBox(height: Space.x4),
       MarkedWord(word),
     ],
   );
@@ -141,7 +141,7 @@ class _Heard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Instruction(texts.quiz_listening_question),
-        const SizedBox(height: Space.s6),
+        const SizedBox(height: Space.x6),
         Center(
           child: PlayButton(label: texts.listen_sentence, onPressed: onListen),
         ),

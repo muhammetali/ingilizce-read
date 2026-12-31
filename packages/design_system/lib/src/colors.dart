@@ -1,3 +1,4 @@
+import 'package:design_system/src/palette.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The three sheets of paper the app can be read on.
@@ -5,16 +6,25 @@ enum PaperTheme { white, straw, night }
 
 /// The highlighter pens a reader can choose from.
 enum MarkerColor {
-  yellow(Color(0xFFFFE94A)),
-  green(Color(0xFFB4F06A)),
-  pink(Color(0xFFFF9FCB)),
-  orange(Color(0xFFFFBE5C)),
-  blue(Color(0xFF8FD6FF));
+  yellow(Palette.highlighterYellow),
+  green(Palette.highlighterGreen),
+  pink(Palette.highlighterPink),
+  orange(Palette.highlighterOrange),
+  blue(Palette.highlighterBlue);
 
   const MarkerColor(this.color);
   final Color color;
 }
 
+/// How strongly a touch shows on what is touched, as a share of the ink.
+abstract final class StateLayer {
+  static const pressed = 0.08;
+  static const focused = 0.08;
+  static const hovered = 0.04;
+}
+
+/// What a colour does on a paper. Screens and components know only these names; each paper binds them to its own
+/// colours of the [Palette].
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -25,80 +35,119 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.ink,
     required this.pencil,
     required this.pen,
-    required this.onPen,
+    required this.action,
+    required this.onAction,
     required this.rule,
     required this.correct,
     required this.wrong,
     required this.notice,
     required this.scrim,
+    required this.shadow,
+    required this.pressed,
     required this.markerOpacity,
   });
 
   final Brightness brightness;
+
+  /// The ground of a page.
   final Color paper;
+
+  /// What lies on the page: a sheet, a bubble, the chosen part of a set.
   final Color paperRaised;
+
+  /// What is let into the page: a field, the bed of a line.
   final Color paperSunken;
+
+  /// The language being learned, and titles.
   final Color ink;
+
+  /// What matters less: the sentences that are not being read, remarks.
   final Color pencil;
+
+  /// Help in the reader's own language, and what can be touched or is chosen: a link, a frame, a tick.
   final Color pen;
-  final Color onPen;
+
+  /// The ground of a filled control: the one thing to do on a page, the play button.
+  final Color action;
+
+  /// What is written on [action].
+  final Color onAction;
+
+  /// Lines between things, and frames.
   final Color rule;
   final Color correct;
   final Color wrong;
   final Color notice;
+
+  /// Over the page behind a sheet.
   final Color scrim;
 
-  /// How strong the highlighter is on this paper.
+  /// Under what floats above the page.
+  final Color shadow;
+
+  /// Over a filled control while it is pressed.
+  final Color pressed;
+
+  /// How strong the highlighter is behind words on this paper.
   final double markerOpacity;
 
   static const white = AppColors(
     brightness: Brightness.light,
-    paper: Color(0xFFFBFBF8),
-    paperRaised: Color(0xFFFFFFFF),
-    paperSunken: Color(0xFFF0F1EC),
-    ink: Color(0xFF17191D),
-    pencil: Color(0xFF5A5F68),
-    pen: Color(0xFF1F45B0),
-    onPen: Color(0xFFFFFFFF),
-    rule: Color(0xFFD5DBE6),
-    correct: Color(0xFF1B7A4B),
-    wrong: Color(0xFFC0342B),
-    notice: Color(0xFF8A5A00),
-    scrim: Color(0x66000000),
+    paper: Palette.chalk50,
+    paperRaised: Palette.white,
+    paperSunken: Palette.chalk100,
+    ink: Palette.slate900,
+    pencil: Palette.slate600,
+    pen: Palette.blue600,
+    action: Palette.blue600,
+    onAction: Palette.white,
+    rule: Palette.slate100,
+    correct: Palette.green700,
+    wrong: Palette.red600,
+    notice: Palette.amber700,
+    scrim: Palette.shade40,
+    shadow: Palette.shade14,
+    pressed: Palette.shade8,
     markerOpacity: 1,
   );
 
   static const straw = AppColors(
     brightness: Brightness.light,
-    paper: Color(0xFFF2E8D5),
-    paperRaised: Color(0xFFF8F0E0),
-    paperSunken: Color(0xFFE8DCC5),
-    ink: Color(0xFF2A2218),
-    pencil: Color(0xFF6B5D4A),
-    pen: Color(0xFF27408F),
-    onPen: Color(0xFFFFFFFF),
-    rule: Color(0xFFD9CBB0),
-    correct: Color(0xFF1B6E45),
-    wrong: Color(0xFFB3312A),
-    notice: Color(0xFF7A4F00),
-    scrim: Color(0x66000000),
+    paper: Palette.straw100,
+    paperRaised: Palette.straw50,
+    paperSunken: Palette.straw200,
+    ink: Palette.straw950,
+    pencil: Palette.straw700,
+    pen: Palette.blue700,
+    action: Palette.blue700,
+    onAction: Palette.white,
+    rule: Palette.straw300,
+    correct: Palette.green800,
+    wrong: Palette.red700,
+    notice: Palette.amber800,
+    scrim: Palette.shade40,
+    shadow: Palette.shade14,
+    pressed: Palette.shade8,
     markerOpacity: 0.85,
   );
 
   static const night = AppColors(
     brightness: Brightness.dark,
-    paper: Color(0xFF121417),
-    paperRaised: Color(0xFF1B1E23),
-    paperSunken: Color(0xFF0C0E10),
-    ink: Color(0xFFE9EAEC),
-    pencil: Color(0xFFA3A8B0),
-    pen: Color(0xFF9DB6FF),
-    onPen: Color(0xFF0F1A3D),
-    rule: Color(0xFF2A2F37),
-    correct: Color(0xFF6FCF9C),
-    wrong: Color(0xFFFF8A7A),
-    notice: Color(0xFFE7B655),
-    scrim: Color(0x99000000),
+    paper: Palette.slate950,
+    paperRaised: Palette.slate850,
+    paperSunken: Palette.slate1000,
+    ink: Palette.slate50,
+    pencil: Palette.slate300,
+    pen: Palette.blue200,
+    action: Palette.blue200,
+    onAction: Palette.blue950,
+    rule: Palette.slate800,
+    correct: Palette.green300,
+    wrong: Palette.red300,
+    notice: Palette.amber300,
+    scrim: Palette.shade60,
+    shadow: Palette.shade14,
+    pressed: Palette.shade8,
     markerOpacity: 0.26,
   );
 
@@ -110,7 +159,16 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>() ?? white;
 
+  /// The highlighter behind words, which have to stay readable on it.
   Color markerFill(MarkerColor marker) => marker.color.withValues(alpha: markerOpacity);
+
+  /// The highlighter as a line with nothing written on it.
+  Color markerLine(MarkerColor marker) => marker.color;
+
+  /// Over a surface that is not filled, while it is pressed, has the focus, or is under a pointer.
+  Color get pressedInk => ink.withValues(alpha: StateLayer.pressed);
+  Color get focusedInk => ink.withValues(alpha: StateLayer.focused);
+  Color get hoveredInk => ink.withValues(alpha: StateLayer.hovered);
 
   @override
   AppColors copyWith() => this;

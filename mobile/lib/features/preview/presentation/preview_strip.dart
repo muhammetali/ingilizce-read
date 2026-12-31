@@ -19,23 +19,23 @@ class PreviewStrip extends ConsumerWidget {
     return Column(
       children: [
         ColoredBox(
-          color: colors.pen,
+          color: colors.action,
           child: SafeArea(
             bottom: false,
             child: ReadingColumn(
               child: Padding(
-                padding: const EdgeInsets.only(left: Space.screen, right: Space.s2),
+                padding: EdgeInsetsDirectional.only(start: context.gutter, end: Space.x2),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(texts.preview_title, style: AppText.label.copyWith(color: colors.onPen)),
+                      child: Text(texts.preview_title, style: AppText.label.copyWith(color: colors.onAction)),
                     ),
                     TextButton(
                       onPressed: leave,
                       style: TextButton.styleFrom(
-                        foregroundColor: colors.onPen,
+                        foregroundColor: colors.onAction,
                         textStyle: AppText.label,
-                        minimumSize: const Size(Space.tapTarget, Space.tapTarget),
+                        minimumSize: const Size(Sizes.tapTarget, Sizes.tapTarget),
                       ),
                       child: Text(texts.close),
                     ),

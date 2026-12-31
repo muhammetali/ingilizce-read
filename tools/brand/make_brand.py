@@ -1,9 +1,10 @@
 """Render the brand images from the drawings in design_system/brand.
 
-Sources: icon.svg, icon-mark.svg, the Literata font and the theme colours in
-colors.dart. Writes the master PNGs that flutter_launcher_icons and
-flutter_native_splash turn into platform files, the wordmark the app shows, and
-the icon that Android puts on a notification of the app given as the argument.
+Sources: icon.svg, icon-mark.svg, the Literata font and the colours of the
+design system, which tools/design_tokens.py reads. Writes the master PNGs that
+flutter_launcher_icons and flutter_native_splash turn into platform files, the
+wordmark the app shows, and the icon that Android puts on a notification of
+the app given as the argument.
 Everything written here is generated: change a source and run make.sh again.
 """
 
@@ -22,6 +23,10 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+# The reader of the colours lies beside this folder.
+sys.path.insert(0, str(ROOT / "tools"))
+import design_tokens  # noqa: E402
+
 DESIGN = ROOT / "packages/design_system"
 BRAND = DESIGN / "brand"
 MASTERS = BRAND / "png"
@@ -36,9 +41,7 @@ SPLASH_MARK_SHARE = 0.78  # Android 12 cuts its launch image to a circle; this k
 
 
 def theme_color(theme: str, field: str) -> str:
-    source = (DESIGN / "lib/src/colors.dart").read_text()
-    block = re.search(rf"static const {theme} = AppColors\((.*?)\);", source, re.S).group(1)
-    return "#" + re.search(rf"\b{field}: Color\(0xFF([0-9A-F]{{6}})\)", block).group(1)
+    return design_tokens.hex_color(design_tokens.read().paper(theme).roles[field])
 
 
 def render(svg: str, width: int, height: int | None = None) -> Image.Image:

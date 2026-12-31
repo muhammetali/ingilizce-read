@@ -37,7 +37,7 @@ class NamedChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s4),
+    padding: const EdgeInsets.only(top: Space.x4),
     // Said before the first of its choices.
     child: Semantics(
       container: true,
@@ -46,7 +46,7 @@ class NamedChoice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(name, style: AppText.label.copyWith(color: AppColors.of(context).ink)),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           child,
         ],
       ),

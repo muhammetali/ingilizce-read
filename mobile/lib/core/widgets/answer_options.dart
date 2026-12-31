@@ -32,7 +32,7 @@ class AnswerOptions extends StatelessWidget {
     children: [
       for (final (option, text) in options.indexed)
         Padding(
-          padding: const EdgeInsets.only(bottom: Space.s3),
+          padding: const EdgeInsets.only(bottom: Space.x3),
           child: _option(AppLocalizations.of(context), option, text),
         ),
     ],

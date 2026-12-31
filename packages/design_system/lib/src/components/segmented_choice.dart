@@ -19,7 +19,7 @@ class SegmentedChoice<T> extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(color: colors.paperSunken, borderRadius: BorderRadius.circular(Radii.control)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+        padding: const EdgeInsets.symmetric(horizontal: Space.x1),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final columns = _columns(context, constraints.maxWidth);
@@ -55,14 +55,14 @@ class SegmentedChoice<T> extends StatelessWidget {
         onTap: () => onChanged(choice),
         // The edge of the bed belongs to the button: a finger does not aim that well.
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.s1),
+          padding: const EdgeInsets.symmetric(vertical: Space.x1),
           child: Container(
-            constraints: const BoxConstraints(minHeight: Space.tapTarget - 2 * Space.s1),
-            padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+            constraints: const BoxConstraints(minHeight: Sizes.tapTarget - 2 * Space.x1),
+            padding: const EdgeInsets.symmetric(horizontal: Space.x1),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isSelected ? colors.paperRaised : null,
-              borderRadius: BorderRadius.circular(Radii.control - Space.s1),
+              borderRadius: BorderRadius.circular(Radii.control - Space.x1),
             ),
             child: Text(
               text,
@@ -77,7 +77,7 @@ class SegmentedChoice<T> extends StatelessWidget {
 
   /// As many beside each other as leave room for the longest word, and no row with a gap at its end.
   int _columns(BuildContext context, double width) {
-    final needed = options.map((option) => _widestWord(context, option.$2)).reduce(math.max) + 2 * Space.s1;
+    final needed = options.map((option) => _widestWord(context, option.$2)).reduce(math.max) + 2 * Space.x1;
     for (var columns = options.length; columns > 1; columns--) {
       if (options.length % columns == 0 && width / columns >= needed) return columns;
     }

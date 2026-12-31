@@ -4,7 +4,7 @@ import 'dart:ui' show Tristate;
 import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,7 +116,7 @@ void main() {
       addTearDown(tester.view.reset);
     }
 
-    final lines = [for (var i = 0; i < 40; i++) SizedBox(height: Space.listRow, child: Text('$i'))];
+    final lines = [for (var i = 0; i < 40; i++) SizedBox(height: Sizes.listRow, child: Text('$i'))];
     for (final (name, child) in [
       ('a page with a title', TitledPage(title: 'Kütüphane', children: lines)),
       ('a page with a task', TaskPage(bar: const Text('bar'), footer: const Text('footer'), children: lines)),
@@ -148,8 +148,167 @@ void main() {
       await tester.tap(find.text('say'));
       await tester.pumpAndSettle();
       final toast = tester.getRect(find.ancestor(of: find.text('said'), matching: find.byType(Material)).first);
-      expect((toast.left, toast.right), (column.left + Space.s4, column.right - Space.s4));
+      expect((toast.left, toast.right), (column.left + Space.x4, column.right - Space.x4));
     });
+  });
+
+  group('TabFrame', () {
+    // Short ones: the letters of a test are as wide as they are high.
+    const names = ['Kitap', 'Kart', 'Yol'];
+    const phone = Size(390, 844);
+    const upright = Size(820, 1180);
+    const onItsSide = Size(1180, 820);
+    final bar = find.byType(NavigationBar);
+    final rail = find.byType(NavigationRail);
+
+    void useWindow(WidgetTester tester, Size size) {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+    }
+
+    Widget frame({int selected = 0, ValueChanged<int>? onSelected, Widget? child, double textScale = 1}) => MaterialApp(
+      theme: buildAppTheme(AppColors.white),
+      builder: (context, app) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: app!,
+      ),
+      home: TabFrame(
+        tabs: [for (final name in names) (icon: Icons.menu_book_rounded, label: name)],
+        selected: selected,
+        onSelected: onSelected ?? (_) {},
+        child: child ?? const SizedBox.expand(),
+      ),
+    );
+
+    /// The room that the page inside the frame is told it has.
+    Future<double> roomIn(WidgetTester tester, {double textScale = 1}) async {
+      late double room;
+      await tester.pumpWidget(
+        frame(
+          textScale: textScale,
+          child: Builder(
+            builder: (context) {
+              room = PageLayout.of(context).pageWidth;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      );
+      return room;
+    }
+
+    testWidgets('has its tabs at the bottom of a phone and of a low window, and the page has the whole width', (
+      tester,
+    ) async {
+      for (final window in [phone, const Size(320, 568), const Size(599, 900), const Size(900, 479)]) {
+        useWindow(tester, window);
+        expect(await roomIn(tester), window.width, reason: '$window');
+        expect(bar, findsOneWidget, reason: '$window');
+        expect(rail, findsNothing, reason: '$window');
+        expect(tester.getRect(bar).bottom, window.height);
+      }
+    });
+
+    testWidgets('has its tabs at the side of any other window, and the page has the room beside them', (tester) async {
+      for (final window in [const Size(600, 900), upright, onItsSide, const Size(900, 480)]) {
+        useWindow(tester, window);
+        final room = await roomIn(tester);
+        expect(bar, findsNothing, reason: '$window');
+        final place = tester.getRect(rail);
+        // It starts as far from the top as a page does, and reaches the bottom.
+        expect((place.left, place.width), (0, Sizes.rail), reason: '$window');
+        expect((place.top, place.bottom), (Space.x6, window.height), reason: '$window');
+        expect(room, window.width - Sizes.rail, reason: '$window');
+      }
+    });
+
+    for (final window in [phone, onItsSide]) {
+      testWidgets('a tab leads to its page; the open one is said and shown without a colour, in a window of $window', (
+        tester,
+      ) async {
+        useWindow(tester, window);
+        final chosen = <int>[];
+        await tester.pumpWidget(frame(selected: 1, onSelected: chosen.add));
+        for (final name in names) {
+          await tester.tap(find.text(name));
+        }
+        expect(chosen, [0, 1, 2]);
+        TextStyle styleOf(String name) => tester.renderObject<RenderParagraph>(find.text(name)).text.style!;
+        expect((styleOf('Kart').color, styleOf('Kart').fontWeight), (AppColors.white.ink, FontWeight.w600));
+        expect((styleOf('Kitap').color, styleOf('Kitap').fontWeight), (AppColors.white.pencil, FontWeight.w500));
+        bool selected(String name) =>
+            tester.getSemantics(find.text(name)).getSemanticsData().flagsCollection.isSelected == Tristate.isTrue;
+        expect([for (final name in names) selected(name)], [false, true, false]);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      });
+    }
+
+    testWidgets('the tabs at the side make room for large letters and break no word', (tester) async {
+      useWindow(tester, onItsSide);
+      final room = await roomIn(tester, textScale: 1.6);
+      final width = tester.getSize(rail).width;
+      expect(width, greaterThanOrEqualTo(Sizes.rail));
+      expect(room, onItsSide.width - width);
+      for (final name in names) {
+        final label = tester.renderObject<RenderParagraph>(find.text(name));
+        expect(label.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(label.size.width + 0.5), reason: name);
+      }
+    });
+
+    testWidgets('a toast of a page beside the tabs is as wide as the column of that page', (tester) async {
+      useWindow(tester, onItsSide);
+      await tester.pumpWidget(
+        frame(
+          child: Builder(
+            builder: (context) => Center(
+              child: AppButton(label: 'say', onPressed: () => showAppToast(context, 'said')),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('say'));
+      await tester.pumpAndSettle();
+      final toast = tester.getRect(find.ancestor(of: find.text('said'), matching: find.byType(Material)).first);
+      // The column of the page is in the middle of the window, and the message is in that column.
+      final margin = (onItsSide.width - PageLayout.column) / 2;
+      expect((toast.left, toast.right), (margin + Space.x4, onItsSide.width - margin - Space.x4));
+    });
+
+    testWidgets('the page keeps what it knows when the window becomes wide or narrow', (tester) async {
+      useWindow(tester, phone);
+      await tester.pumpWidget(frame(child: const TextField()));
+      await tester.enterText(find.byType(TextField), 'kept');
+      final page = tester.state(find.byType(TextField));
+      for (final window in [onItsSide, phone, upright]) {
+        tester.view.physicalSize = window;
+        await tester.pumpWidget(frame(child: const TextField()));
+        expect(tester.state(find.byType(TextField)), same(page), reason: '$window');
+        expect(find.text('kept'), findsOneWidget);
+      }
+    });
+  });
+
+  testWidgets('LevelChip is as high as the grid says, with its code in the middle, and grows with the letters', (
+    tester,
+  ) async {
+    await tester.pumpWidget(page(const LevelChip(code: 'A1')));
+    final chip = tester.getRect(find.byType(LevelChip));
+    final code = tester.getRect(find.text('A1'));
+    expect(chip.height, Sizes.chip);
+    expect(code.center.dy, chip.center.dy);
+    expect((code.left - chip.left, chip.right - code.right), (Space.x2, Space.x2));
+    await tester.pumpWidget(
+      page(
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: LevelChip(code: 'A1'),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(LevelChip)).height, tester.getSize(find.text('A1')).height);
+    expect(tester.getSize(find.text('A1')).height, greaterThan(Sizes.chip));
   });
 
   group('TitledPage', () {
@@ -182,7 +341,8 @@ void main() {
       await tester.pumpWidget(page(const TitledPage(title: 'Kütüphane', action: Text('A1'), children: [])));
       expect(tester.getCenter(find.text('A1')).dy, tester.getCenter(find.text('Kütüphane')).dy);
       final width = tester.getSize(find.byType(TitledPage)).width;
-      expect(tester.getTopRight(find.text('A1')).dx, width - ReadingColumn.marginIn(width) - Space.screen);
+      final gutter = tester.element(find.byType(TitledPage)).gutter;
+      expect(tester.getTopRight(find.text('A1')).dx, width - (width - PageLayout.column) / 2 - gutter);
     });
 
     testWidgets('keeps the way back in its corner while the page scrolls', (tester) async {
@@ -232,8 +392,8 @@ void main() {
     testWidgets('is easy to hit', (tester) async {
       await tester.pumpWidget(page(AppButton(label: 'İ', kind: AppButtonKind.text, onPressed: () {})));
       final size = tester.getSize(find.byType(AppButton));
-      expect(size.width, greaterThanOrEqualTo(Space.tapTarget));
-      expect(size.height, greaterThanOrEqualTo(Space.tapTarget));
+      expect(size.width, greaterThanOrEqualTo(Sizes.tapTarget));
+      expect(size.height, greaterThanOrEqualTo(Sizes.tapTarget));
     });
   });
 
@@ -289,7 +449,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       final half = pathOf(tester).getBounds();
       expect(half.left, whole.left);
-      expect(half.width - 6, closeTo((whole.width - 6) / 2, 0.5));
+      // The stroke reaches past the letters at both ends.
+      const beside = 2 * Sizes.markerBeside;
+      expect(half.width - beside, closeTo((whole.width - beside) / 2, 0.5));
     });
 
     testWidgets('marks a word of it, and another one after that', (tester) async {
@@ -300,7 +462,7 @@ void main() {
       await tester.pumpWidget(stroke(1, range: const TextRange(start: 10, end: 13)));
       final bus = pathOf(tester).getBounds();
       expect(wrong.left, greaterThan(whole.left));
-      expect(bus.left, greaterThan(wrong.right - 6));
+      expect(bus.left, greaterThan(wrong.right - 2 * Sizes.markerBeside));
       expect(bus.right, closeTo(whole.right, 0.5));
     });
 
@@ -601,7 +763,7 @@ void main() {
       await tester.pumpWidget(page(ChoiceOption(text: 'bilet', onPressed: () => chosen++)));
       await tester.tap(find.text('bilet'));
       expect(chosen, 1);
-      expect(tester.getSize(find.byType(ChoiceOption)).height, greaterThanOrEqualTo(Space.choice));
+      expect(tester.getSize(find.byType(ChoiceOption)).height, greaterThanOrEqualTo(Sizes.control));
     });
 
     testWidgets('says and shows whether it was right, not only by its colour', (tester) async {
@@ -660,7 +822,7 @@ void main() {
     );
     final screen = tester.getSize(find.byType(Scaffold));
     expect(tester.getTopLeft(find.text('Başlık')).dy, lessThan(screen.height / 3));
-    expect(tester.getTopLeft(find.text('Başlık')).dx, Space.screen);
+    expect(tester.getTopLeft(find.text('Başlık')).dx, tester.element(find.byType(StateMessage)).gutter);
   });
 
   group('AppSheet', () {
@@ -707,7 +869,7 @@ void main() {
     testWidgets('offers what can be done as whole lines', (tester) async {
       var done = 0;
       await open(tester, SheetAction(icon: Icons.replay_rounded, label: 'Baştan başla', onPressed: () => done++));
-      expect(tester.getSize(find.byType(SheetAction)).height, Space.choice);
+      expect(tester.getSize(find.byType(SheetAction)).height, Sizes.control);
       expect(tester.getSemantics(find.byType(SheetAction)).getSemanticsData().flagsCollection.isButton, isTrue);
       await tester.tapAt(tester.getRect(find.byType(SheetAction)).centerRight - const Offset(8, 0));
       expect(done, 1);
@@ -739,9 +901,9 @@ void main() {
         );
         await tester.tap(find.text('aç'));
         await tester.pumpAndSettle();
-        expect(tester.getTopLeft(find.text('satır 0')).dy, closeTo(Space.tapTarget + 28, 1), reason: '$lines');
-        expect(tester.getBottomLeft(find.text('son')).dy, 800 - Space.s4, reason: '$lines');
-        await tester.tapAt(const Offset(200, Space.tapTarget / 2));
+        expect(tester.getTopLeft(find.text('satır 0')).dy, closeTo(Sizes.tapTarget + 28, 1), reason: '$lines');
+        expect(tester.getBottomLeft(find.text('son')).dy, 800 - Space.x4, reason: '$lines');
+        await tester.tapAt(const Offset(200, Sizes.tapTarget / 2));
         await tester.pumpAndSettle();
         expect(find.text('son'), findsNothing);
       }
@@ -749,7 +911,7 @@ void main() {
 
     testWidgets('leaves room above it to touch, however long it is', (tester) async {
       await open(tester, Column(children: [for (var i = 0; i < 60; i++) Text('satır $i')]));
-      await tester.tapAt(const Offset(200, Space.tapTarget / 2));
+      await tester.tapAt(const Offset(200, Sizes.tapTarget / 2));
       await tester.pumpAndSettle();
       expect(find.text('satır 0'), findsNothing);
     });

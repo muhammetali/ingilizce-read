@@ -27,12 +27,15 @@ class MarkerChoice extends StatelessWidget {
             child: InkResponse(
               onTap: () => onChanged(marker),
               child: Container(
-                width: Space.tapTarget,
-                height: Space.tapTarget,
+                width: Sizes.tapTarget,
+                height: Sizes.tapTarget,
                 decoration: BoxDecoration(
                   color: colors.markerFill(marker),
                   shape: BoxShape.circle,
-                  border: Border.all(color: marker == value ? colors.ink : colors.rule, width: marker == value ? 2 : 1),
+                  border: Border.all(
+                    color: marker == value ? colors.ink : colors.rule,
+                    width: marker == value ? Strokes.thick : Strokes.thin,
+                  ),
                 ),
                 child: marker == value ? Icon(Icons.check_rounded, color: colors.ink) : null,
               ),

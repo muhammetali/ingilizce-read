@@ -30,16 +30,16 @@ class AboutScreen extends ConsumerWidget {
         back: BackArrow(label: texts.back, onPressed: onBack),
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.screen, Space.s6, Space.screen, Space.s4),
+            padding: EdgeInsets.fromLTRB(context.gutter, Space.x6, context.gutter, Space.x4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Wordmark(),
                 if (version != null) ...[
-                  const SizedBox(height: Space.s3),
+                  const SizedBox(height: Space.x3),
                   Text(version, style: AppText.body.copyWith(color: colors.pencil)),
                 ],
-                const SizedBox(height: Space.s6),
+                const SizedBox(height: Space.x6),
                 Text(texts.about_stories, style: AppText.body.copyWith(color: colors.ink)),
               ],
             ),
@@ -49,13 +49,13 @@ class AboutScreen extends ConsumerWidget {
             onPressed: () =>
                 showLicensePage(context: context, applicationName: Wordmark.name, applicationVersion: version),
           ),
-          const Divider(indent: Space.screen, endIndent: Space.screen),
+          Divider(indent: context.gutter, endIndent: context.gutter),
           if (onPreview case final onPreview? when offersPreview) ...[
             SettingTile(title: texts.preview_title, onPressed: onPreview),
-            const Divider(indent: Space.screen, endIndent: Space.screen),
+            Divider(indent: context.gutter, endIndent: context.gutter),
           ],
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.screen, Space.s6, Space.screen, 0),
+            padding: EdgeInsets.fromLTRB(context.gutter, Space.x6, context.gutter, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -63,7 +63,7 @@ class AboutScreen extends ConsumerWidget {
                   header: true,
                   child: Text(texts.about_credits, style: AppText.sectionTitle.copyWith(color: colors.ink)),
                 ),
-                const SizedBox(height: Space.s2),
+                const SizedBox(height: Space.x2),
                 for (final credit in [
                   texts.about_credits_fonts,
                   texts.about_credits_voices,
@@ -71,7 +71,7 @@ class AboutScreen extends ConsumerWidget {
                   texts.about_credits_words_note,
                 ])
                   Padding(
-                    padding: const EdgeInsets.only(bottom: Space.s2),
+                    padding: const EdgeInsets.only(bottom: Space.x2),
                     child: Text(credit, style: AppText.body.copyWith(color: colors.pencil)),
                   ),
               ],

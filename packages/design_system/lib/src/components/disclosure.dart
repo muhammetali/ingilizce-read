@@ -35,18 +35,18 @@ class _DisclosureState extends State<Disclosure> {
             child: InkWell(
               onTap: () => setState(() => _isOpen = !_isOpen),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.choice),
+                constraints: const BoxConstraints(minHeight: Sizes.control),
                 child: Row(
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.s2),
+                        padding: const EdgeInsets.symmetric(vertical: Space.x2),
                         child: widget.english
                             ? LearnedText(widget.title, style: AppText.bodyEnglish.copyWith(color: colors.ink))
                             : Text(widget.title, style: AppText.body.copyWith(color: colors.ink)),
                       ),
                     ),
-                    const SizedBox(width: Space.s3),
+                    const SizedBox(width: Space.x3),
                     AnimatedRotation(
                       turns: _isOpen ? 0.5 : 0,
                       duration: duration,
@@ -65,7 +65,7 @@ class _DisclosureState extends State<Disclosure> {
           alignment: Alignment.topCenter,
           child: _isOpen
               ? Padding(
-                  padding: const EdgeInsets.only(bottom: Space.s4),
+                  padding: const EdgeInsets.only(bottom: Space.x4),
                   child: widget.child,
                 )
               : const SizedBox(width: double.infinity),

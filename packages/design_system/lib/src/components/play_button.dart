@@ -18,11 +18,11 @@ class PlayButton extends StatelessWidget {
     return IconButton.filled(
       onPressed: onPressed,
       tooltip: label,
-      iconSize: 32,
+      iconSize: Sizes.iconLarge,
       style: IconButton.styleFrom(
-        fixedSize: const Size.square(Space.s9),
-        backgroundColor: colors.pen,
-        foregroundColor: colors.onPen,
+        fixedSize: const Size.square(Sizes.control),
+        backgroundColor: colors.action,
+        foregroundColor: colors.onAction,
       ),
       icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
     );

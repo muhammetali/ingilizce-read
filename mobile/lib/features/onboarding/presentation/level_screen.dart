@@ -37,7 +37,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
           AsyncData(value: final rows?) => [
             for (final row in rows)
               Padding(
-                padding: const EdgeInsets.only(bottom: Space.s3),
+                padding: const EdgeInsets.only(bottom: Space.x3),
                 child: SelectBox(
                   selected: row.code == level,
                   onPressed: () => setState(() => _level = row.code),

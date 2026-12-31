@@ -53,7 +53,7 @@ class _StoryEndState extends ConsumerState<_StoryEnd> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: Space.s4),
+        const SizedBox(height: Space.x4),
         Semantics(
           header: true,
           child: MarkerStroke(
@@ -63,22 +63,22 @@ class _StoryEndState extends ConsumerState<_StoryEnd> {
             drawIn: true,
           ),
         ),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         Text(texts.story_end_finished, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-        const SizedBox(height: Space.s4),
+        const SizedBox(height: Space.x4),
         Text(
           texts.story_end_summary(round.time.inMinutes, words.length),
           style: AppText.body.copyWith(color: colors.pencil),
         ),
         if (_isGoalReached) ...[
-          const SizedBox(height: Space.s1),
+          const SizedBox(height: Space.x1),
           Semantics(
             liveRegion: true,
             child: Text(texts.daily_goal_done, style: AppText.body.copyWith(color: colors.ink)),
           ),
         ],
         if (words.isNotEmpty) ...[
-          const SizedBox(height: Space.s7),
+          const SizedBox(height: Space.x8),
           WordList(title: texts.story_end_words, words: [...words]),
         ],
       ],
@@ -98,14 +98,14 @@ class _Ways extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppButton(label: texts.story_end_quiz, onPressed: () => Navigator.pop(context, AfterStory.quiz)),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         if (offersReread) ...[
           AppButton(
             label: texts.story_end_reread,
             kind: AppButtonKind.secondary,
             onPressed: () => Navigator.pop(context, AfterStory.reread),
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
         ],
         AppButton(
           label: texts.back_to_library,

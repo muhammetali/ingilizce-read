@@ -33,7 +33,7 @@ class DailyGoalLine extends ConsumerWidget {
       child: InkWell(
         onTap: onPressed,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s3),
+          padding: EdgeInsets.symmetric(horizontal: context.gutter, vertical: Space.x3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -45,7 +45,7 @@ class DailyGoalLine extends ConsumerWidget {
                   isReached ? texts.daily_goal_done : texts.daily_goal_today(read.inMinutes, goal),
                   style: AppText.caption.copyWith(color: colors.pencil),
                 ),
-              const SizedBox(height: Space.s2),
+              const SizedBox(height: Space.x2),
               ProgressLine(
                 value: read.inSeconds / Duration(minutes: goal).inSeconds,
                 marker: ref.watch(preferencesProvider.select((preferences) => preferences.marker)),

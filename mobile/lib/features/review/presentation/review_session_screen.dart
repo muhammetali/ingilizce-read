@@ -85,7 +85,7 @@ class _CardPage extends ConsumerWidget {
               icon: const Icon(Icons.volume_up_rounded),
             ),
           ),
-        const SizedBox(height: Space.s6),
+        const SizedBox(height: Space.x6),
         if (card.options case final options?)
           AnswerOptions(options: options, answer: card.answer, chosen: chosen, onChosen: notifier.choose),
         if (chosen != null)
@@ -96,7 +96,7 @@ class _CardPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(card.word.contextGloss, style: AppText.gloss.copyWith(color: AppColors.of(context).ink)),
-                const SizedBox(height: Space.s4),
+                const SizedBox(height: Space.x4),
                 _InGeneral(card.word),
               ],
             ),
@@ -136,7 +136,7 @@ class _Judgement extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppButton(label: texts.review_knew, onPressed: () => onJudged(true)),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         AppButton(label: texts.review_did_not_know, kind: AppButtonKind.secondary, onPressed: () => onJudged(false)),
       ],
     );
@@ -167,7 +167,7 @@ class _End extends StatelessWidget {
           ),
         ),
         if (count > 0) ...[
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           Text(
             known == count ? texts.review_end_all : texts.review_end_known(known),
             style: AppText.body.copyWith(color: colors.pencil),

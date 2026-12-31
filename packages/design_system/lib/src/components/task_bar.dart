@@ -1,5 +1,6 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/progress_line.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ class LeaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: Space.s2, top: Space.s1, bottom: Space.s1),
+    padding: const EdgeInsetsDirectional.only(start: Space.x2, top: Space.x1, bottom: Space.x1),
     child: IconButton(onPressed: onPressed, tooltip: label, icon: const Icon(Icons.close_rounded)),
   );
 }
@@ -45,16 +46,16 @@ class TaskBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(end: Space.screen),
+    padding: EdgeInsetsDirectional.only(end: context.gutter),
     child: Row(
       children: [
         LeaveButton(label: leaveLabel, onPressed: onLeave),
-        const SizedBox(width: Space.s2),
+        const SizedBox(width: Space.x2),
         Expanded(
           child: ProgressLine(value: progress, marker: marker, semanticLabel: progressLabel),
         ),
         if (position case final position?) ...[
-          const SizedBox(width: Space.s4),
+          const SizedBox(width: Space.x4),
           ExcludeSemantics(
             child: Text(position, style: AppText.caption.copyWith(color: AppColors.of(context).pencil)),
           ),

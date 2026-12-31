@@ -26,8 +26,8 @@ void main() {
     final bubble = tester.getRect(find.byType(WordBubble));
     for (final line in ['anlam', 'öbek', 'not']) {
       final box = tester.getRect(find.textContaining('$line '));
-      expect(box.left - bubble.left, Space.s4, reason: line);
-      expect(bubble.right - box.right, greaterThanOrEqualTo(Space.s4), reason: line);
+      expect(box.left - bubble.left, Space.x4, reason: line);
+      expect(bubble.right - box.right, greaterThanOrEqualTo(Space.x4), reason: line);
     }
   });
 

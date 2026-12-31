@@ -17,7 +17,6 @@ import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/review/application/review_session.dart';
 import 'package:litline/features/review/application/review_words.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'support/app.dart';
 import 'support/device.dart';
@@ -83,7 +82,7 @@ void main() {
       await ago(container, days, events);
     }
     await prepare?.call(container);
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Tekrar')));
+    await tester.tap(find.descendant(of: tabs, matching: find.text('Tekrar')));
     await tester.pumpAndSettle();
     return container;
   }

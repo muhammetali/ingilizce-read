@@ -321,7 +321,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           Positioned(
             left: 0,
             right: 0,
-            bottom: Space.s3,
+            bottom: Space.x3,
             child: Center(
               child: ColoredBox(
                 color: colors.paper,
@@ -337,10 +337,10 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           Positioned(
             left: 0,
             right: 0,
-            bottom: Space.s3,
+            bottom: Space.x3,
             child: ReadingColumn(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+                padding: EdgeInsets.symmetric(horizontal: context.gutter),
                 child: _hint(colors),
               ),
             ),
@@ -360,7 +360,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   Widget _hint(AppColors colors) => DecoratedBox(
     decoration: BoxDecoration(color: colors.ink, borderRadius: BorderRadius.circular(Radii.control)),
     child: Padding(
-      padding: const EdgeInsets.all(Space.s3),
+      padding: const EdgeInsets.all(Space.x3),
       child: Text(widget.hint!, style: AppText.bodySmall.copyWith(color: colors.paper)),
     ),
   );
@@ -381,7 +381,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           controller: _scroll,
           child: ReadingColumn(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(Space.screen, Space.s4, Space.screen, height / 2),
+              padding: EdgeInsets.fromLTRB(context.gutter, Space.x4, context.gutter, height / 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -415,17 +415,19 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     explicitChildNodes: true,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.rule, width: 0)),
+        border: Border(
+          top: BorderSide(color: colors.rule, width: Strokes.hairline),
+        ),
       ),
       child: ReadingColumn(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s4),
+          padding: EdgeInsets.symmetric(horizontal: context.gutter, vertical: Space.x4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
               Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
-              const SizedBox(height: Space.s3),
+              const SizedBox(height: Space.x3),
               AppButton(
                 label: widget.strings.audioRetry,
                 kind: AppButtonKind.secondary,
@@ -463,7 +465,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
         onTap: () => _onSentenceBlankTap(sentence.index),
         onLongPress: () => _openSheet(sentence),
         child: Container(
-          constraints: const BoxConstraints(minHeight: Space.tapTarget),
+          constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
           alignment: AlignmentDirectional.centerStart,
           padding: const EdgeInsets.symmetric(vertical: Space.betweenSentences / 2),
           child: AnimatedSize(

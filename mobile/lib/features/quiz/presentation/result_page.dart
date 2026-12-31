@@ -55,19 +55,19 @@ class ResultPage extends StatelessWidget {
           ),
         // Above what may be long, so that it is seen.
         if (quiz.outcome?.advice case final advice?) ...[
-          const SizedBox(height: Space.s7),
+          const SizedBox(height: Space.x8),
           _Advice(advice, onAnswer: ({required isTaken}) => onAdvice(advice, isTaken: isTaken)),
         ],
         if (missed.isNotEmpty) ...[
-          const SizedBox(height: Space.s7),
+          const SizedBox(height: Space.x8),
           _Title(texts.quiz_result_missed, style: AppText.sectionTitle),
           for (final item in missed)
             Disclosure(title: _titleOf(texts, item), english: item is! ListeningQuestion, child: _Solution(item)),
         ],
         if (newWords.isNotEmpty) ...[
-          const SizedBox(height: Space.s7),
+          const SizedBox(height: Space.x8),
           _Title(texts.quiz_result_words, style: AppText.sectionTitle),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           LearnedText(newWords.join(', '), style: AppText.bodyEnglish.copyWith(color: colors.ink)),
         ],
       ],
@@ -99,9 +99,9 @@ class _Advice extends StatelessWidget {
           isHarder ? texts.level_too_easy(to) : texts.level_too_hard(to),
           style: AppText.body.copyWith(color: AppColors.of(context).ink),
         ),
-        const SizedBox(height: Space.s3),
+        const SizedBox(height: Space.x3),
         AppButton(label: texts.level_take(to), kind: AppButtonKind.secondary, onPressed: () => onAnswer(isTaken: true)),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         AppButton(label: texts.level_keep, kind: AppButtonKind.text, onPressed: () => onAnswer(isTaken: false)),
       ],
     );
@@ -143,7 +143,7 @@ class _Solution extends StatelessWidget {
                   color: colors.correct,
                   semanticLabel: AppLocalizations.of(context).answer_right,
                 ),
-                const SizedBox(width: Space.s2),
+                const SizedBox(width: Space.x2),
                 Expanded(
                   child: item is WordQuestion
                       ? Text(item.options[item.answer], style: AppText.body.copyWith(color: colors.ink))
@@ -152,7 +152,7 @@ class _Solution extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.x3),
         ],
         Explanation(item, withSentence: true),
       ],
@@ -176,7 +176,7 @@ class _Ways extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppButton(label: texts.next_story, onPressed: () => onGoOn(next)),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         AppButton(label: texts.back_to_library, kind: AppButtonKind.text, onPressed: () => onGoOn(null)),
       ],
     );

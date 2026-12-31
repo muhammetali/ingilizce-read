@@ -7,18 +7,19 @@ the icon too. `make store-pictures` calls it.
 """
 
 import html
-import re
 import struct
 import sys
 from pathlib import Path
 from typing import NamedTuple
 
-import site_brand
+import design_tokens
 from store.pictures import BANNER, PICTURES
 
 ART = Path(__file__).parent / "art"
-DESIGN = site_brand.DESIGN
-NAVY = "#132456"  # of the sign of the app
+DESIGN = design_tokens.DESIGN
+NAVY = "blue900"  # the name that the palette has for the colour of the sign of the app
+# The frame of a screen that stands on that navy, a little lighter so that it is seen. Only these pictures have it.
+FRAME_ON_NAVY = "#2b3c77"  # ssot-ok: the-pictures-for-the-shops-alone-have-this-tone
 
 
 class Shape(NamedTuple):
@@ -40,17 +41,19 @@ ICON_SIZE = (512, 512)
 
 def colors() -> dict[str, str]:
     """The highlighters and the pen of the app, by their names there, and the navy of its sign."""
-    source = (DESIGN / "lib/src/colors.dart").read_text()
-    markers = re.findall(r"\b(\w+)\(Color\(0xFF([0-9A-F]{6})\)\)", source)
-    if NAVY not in (DESIGN / "brand/icon.svg").read_text():
-        raise ValueError("the sign of the app has another navy")
-    return {name: f"#{value}" for name, value in markers} | {
-        "pen": site_brand.paper(source, "white")["pen"],
-        "paper": site_brand.paper(source, "white")["paper"],
-        "sheet": site_brand.paper(source, "white")["paper-raised"],
-        "night": site_brand.paper(source, "night")["paper"],
-        "navy": NAVY,
+    tokens = design_tokens.read()
+    white, night = tokens.paper("white").roles, tokens.paper("night").roles
+    tones = tokens.markers | {
+        "pen": white["pen"],
+        "paper": white["paper"],
+        "sheet": white["paperRaised"],
+        "night": night["paper"],
+        "navy": tokens.palette[NAVY],
     }
+    tones = {name: design_tokens.hex_color(argb) for name, argb in tones.items()}
+    if tones["navy"].lower() not in (DESIGN / "brand/icon.svg").read_text().lower():
+        raise ValueError("the sign of the app has another navy")
+    return tones
 
 
 STYLE = """
@@ -70,13 +73,13 @@ mark::before { content: ""; position: absolute; z-index: -1; inset: 0.09em -0.13
 .screen { position: absolute; overflow: hidden; background: var(--paper); border-style: solid;
   border-color: var(--frame); border-width: calc(12 * var(--u)) calc(12 * var(--u)) 0;
   border-radius: calc(58 * var(--u)) calc(58 * var(--u)) 0 0;
-  box-shadow: 0 calc(18 * var(--u)) calc(70 * var(--u)) rgb(19 36 86 / 0.26); }
+  box-shadow: 0 calc(18 * var(--u)) calc(70 * var(--u)) rgb(%(navy_parts)s / 0.26); }
 .screen img { position: absolute; }
 /* Under a large drawing the screen fades into its paper, and under one in the dark its words do. */
 .rest { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); }
 .dark { position: absolute; background: radial-gradient(closest-side, var(--paper) 70%%, transparent); }
 .sign svg { display: block; width: 100%%; height: auto; }
-.art { position: absolute; filter: drop-shadow(0 calc(16 * var(--u)) calc(26 * var(--u)) rgb(19 36 86 / 0.24)); }
+.art { position: absolute; filter: drop-shadow(0 calc(16 * var(--u)) calc(26 * var(--u)) rgb(%(navy_parts)s / 0.24)); }
 """
 
 
@@ -86,9 +89,9 @@ def ground_of(picture: dict, tones: dict[str, str]) -> str:
     is_dark = ground in ("pen", "navy")
     values = {
         "ground": tones[ground],
-        "words": "#ffffff" if is_dark else NAVY,
+        "words": "#ffffff" if is_dark else tones["navy"],
         "stroke": "#ffffff" if ground == "yellow" else tones["yellow"],
-        "frame": "#ffffff" if ground == "pen" else "#2b3c77" if ground == "navy" else NAVY,
+        "frame": "#ffffff" if ground == "pen" else FRAME_ON_NAVY if ground == "navy" else tones["navy"],
         "paper": tones[{"night": "night", "settings": "sheet"}.get(picture.get("screen"), "paper")],
     }
     return "".join(f"--{name}:{value};" for name, value in values.items())
@@ -215,7 +218,9 @@ def main(screens: Path, shape: str, out: Path) -> None:
 
     wanted = SHAPES[shape]
     tones = colors()
-    style = STYLE % {"fonts": DESIGN / "assets/fonts", "navy": NAVY}
+    navy = tones["navy"]
+    parts = " ".join(str(int(navy[start : start + 2], 16)) for start in (1, 3, 5))
+    style = STYLE % {"fonts": DESIGN / "assets/fonts", "navy": navy, "navy_parts": parts}
     out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as driver:
         browser = driver.chromium.launch()

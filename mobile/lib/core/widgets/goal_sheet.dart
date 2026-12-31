@@ -31,7 +31,7 @@ class _GoalSheet extends StatelessWidget {
           style: AppText.sectionTitle.copyWith(color: AppColors.of(context).ink),
         ),
       ),
-      const SizedBox(height: Space.s3),
+      const SizedBox(height: Space.x3),
       GoalChoice(value: current, onChanged: (minutes) => Navigator.pop(context, minutes)),
     ],
   );
@@ -50,7 +50,7 @@ class GoalChoice extends StatelessWidget {
     children: [
       for (final minutes in DailyGoal.choices)
         Padding(
-          padding: const EdgeInsets.only(bottom: Space.s3),
+          padding: const EdgeInsets.only(bottom: Space.x3),
           child: SelectBox(
             selected: minutes == value,
             onPressed: () => onChanged(minutes),

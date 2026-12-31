@@ -21,16 +21,18 @@ class SelectBox extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           shape: RoundedRectangleBorder(
-            side: selected ? BorderSide(color: colors.pen, width: 2) : BorderSide(color: colors.rule),
+            side: selected
+                ? BorderSide(color: colors.pen, width: Strokes.thick)
+                : BorderSide(color: colors.rule, width: Strokes.thin),
             borderRadius: BorderRadius.circular(Radii.control),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.choice),
+              constraints: const BoxConstraints(minHeight: Sizes.control),
               child: Padding(
-                padding: const EdgeInsets.all(Space.s4),
+                padding: const EdgeInsets.all(Space.x4),
                 child: Row(
                   children: [
                     // The empty circle keeps the place of the tick, so that nothing moves.
@@ -38,7 +40,7 @@ class SelectBox extends StatelessWidget {
                       selected ? Icons.check_circle_rounded : Icons.circle_outlined,
                       color: selected ? colors.pen : colors.rule,
                     ),
-                    const SizedBox(width: Space.s3),
+                    const SizedBox(width: Space.x3),
                     Expanded(child: child),
                   ],
                 ),

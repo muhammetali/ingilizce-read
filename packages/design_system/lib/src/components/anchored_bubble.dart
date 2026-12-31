@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/metrics.dart';
 
 /// Places a bubble just above [anchor], or below when there is no room, with a
 /// small tip pointing at the middle of the anchor. Must fill its parent; the
@@ -13,8 +14,9 @@ class AnchoredBubble extends StatelessWidget {
   final Rect anchor;
   final Widget child;
 
-  static const edge = 12.0;
-  static const _tip = 12.0;
+  /// How near the bubble comes to the edge of its parent.
+  static const edge = Space.x3;
+  static const _tip = Sizes.bubbleTip;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +31,9 @@ class AnchoredBubble extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.paperRaised,
-                border: colors.brightness == Brightness.dark ? Border.all(color: colors.rule) : null,
+                border: colors.brightness == Brightness.dark
+                    ? Border.all(color: colors.rule, width: Strokes.thin)
+                    : null,
               ),
             ),
           ),
@@ -48,7 +52,10 @@ class _BubbleLayout extends MultiChildLayoutDelegate {
   final Rect anchor;
 
   /// Distance between the word and the bubble; the tip fills it.
-  static const _gap = 8.0;
+  static const _gap = Space.x2;
+
+  /// How far the tip stays from a corner of the bubble, which is round.
+  static const _corner = Radii.bubble;
 
   @override
   void performLayout(Size size) {
@@ -67,7 +74,7 @@ class _BubbleLayout extends MultiChildLayoutDelegate {
     positionChild(_Part.bubble, Offset(left, top));
 
     // Half of the tip hides behind the bubble.
-    final tipX = anchor.center.dx.clamp(left + 16, left + bubble.width - 16).toDouble();
+    final tipX = anchor.center.dx.clamp(left + _corner, left + bubble.width - _corner).toDouble();
     final tipY = above ? top + bubble.height : top;
     positionChild(_Part.tip, Offset(tipX - AnchoredBubble._tip / 2, tipY - AnchoredBubble._tip / 2));
   }

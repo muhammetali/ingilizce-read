@@ -27,26 +27,29 @@ class AppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final foreground = switch (kind) {
-      AppButtonKind.primary => colors.onPen,
+      AppButtonKind.primary => colors.onAction,
       AppButtonKind.secondary => colors.ink,
       AppButtonKind.text => colors.pen,
     };
     final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(Space.tapTarget, Space.button)),
+      minimumSize: const WidgetStatePropertyAll(Size(Sizes.tapTarget, Sizes.control)),
       textStyle: WidgetStatePropertyAll(AppText.label),
       shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.control))),
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (kind != AppButtonKind.primary) return Colors.transparent;
-        return states.contains(WidgetState.disabled) ? colors.paperSunken : colors.pen;
+        return states.contains(WidgetState.disabled) ? colors.paperSunken : colors.action;
       }),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled) ? colors.pencil : foreground,
       ),
       // The primary button gets darker on every paper, also where its colour is a light one.
-      overlayColor: kind == AppButtonKind.primary ? const WidgetStatePropertyAll(pressedShade) : null,
+      overlayColor: kind == AppButtonKind.primary ? WidgetStatePropertyAll(colors.pressed) : null,
       side: kind == AppButtonKind.secondary
           ? WidgetStateProperty.resolveWith(
-              (states) => BorderSide(color: states.contains(WidgetState.disabled) ? colors.rule : colors.ink),
+              (states) => BorderSide(
+                color: states.contains(WidgetState.disabled) ? colors.rule : colors.ink,
+                width: Strokes.thin,
+              ),
             )
           : null,
     );
@@ -60,8 +63,8 @@ class AppButton extends StatelessWidget {
         children: [
           ExcludeSemantics(child: Opacity(opacity: 0, child: text)),
           SizedBox.square(
-            dimension: Space.s5,
-            child: CircularProgressIndicator(strokeWidth: 2.5, color: foreground, semanticsLabel: busyLabel),
+            dimension: Sizes.spinner,
+            child: CircularProgressIndicator(strokeWidth: Strokes.thick, color: foreground, semanticsLabel: busyLabel),
           ),
         ],
       ),

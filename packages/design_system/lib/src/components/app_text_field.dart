@@ -31,7 +31,7 @@ class AppTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    OutlineInputBorder border(Color color, {double width = 1}) => OutlineInputBorder(
+    OutlineInputBorder border(Color color, {double width = Strokes.thin}) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(Radii.control),
       borderSide: BorderSide(color: color, width: width),
     );
@@ -53,9 +53,9 @@ class AppTextField extends StatelessWidget {
         errorStyle: AppText.caption.copyWith(color: colors.wrong),
         errorMaxLines: 3,
         enabledBorder: border(colors.pencil),
-        focusedBorder: border(colors.pen, width: 2),
+        focusedBorder: border(colors.pen, width: Strokes.thick),
         errorBorder: border(colors.wrong),
-        focusedErrorBorder: border(colors.wrong, width: 2),
+        focusedErrorBorder: border(colors.wrong, width: Strokes.thick),
       ),
     );
   }

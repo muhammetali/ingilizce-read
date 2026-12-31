@@ -42,7 +42,7 @@ class _AnswerNoteState extends State<AnswerNote> {
         false => texts.answer_wrong,
       },
       child: Padding(
-        padding: const EdgeInsets.only(top: Space.s3),
+        padding: const EdgeInsets.only(top: Space.x3),
         child: widget.child,
       ),
     );

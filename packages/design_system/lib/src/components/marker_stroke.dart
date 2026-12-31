@@ -7,8 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The shape of the highlighter around a piece of text.
-RRect markerAround(Rect text) =>
-    RRect.fromLTRBR(text.left - 3, text.top - 1, text.right + 3, text.bottom + 1, const Radius.circular(Radii.marker));
+RRect markerAround(Rect text) => RRect.fromLTRBR(
+  text.left - Sizes.markerBeside,
+  text.top - Sizes.markerAbove,
+  text.right + Sizes.markerBeside,
+  text.bottom + Sizes.markerAbove,
+  const Radius.circular(Radii.marker),
+);
 
 /// A text in the language being learned with the highlighter behind it, line by line: a finished story, or a word in its sentence.
 class MarkerStroke extends StatefulWidget {
@@ -68,7 +73,7 @@ class _MarkerStrokeState extends State<MarkerStroke> {
     final locale = LearnedLanguage.of(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: widget.drawIn ? 0 : widget.progress, end: _isHeldBack ? 0 : widget.progress),
-      duration: Motion.of(context, Motion.slow * 2),
+      duration: Motion.of(context, Motion.stroke),
       curve: Motion.curve,
       builder: (context, value, child) =>
           _Marked(color: color, range: widget.range, progress: value, child: child! as RichText),

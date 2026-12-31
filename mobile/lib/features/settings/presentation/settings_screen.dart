@@ -34,7 +34,7 @@ class SettingsScreen extends ConsumerWidget {
         title: texts.settings_title,
         back: BackArrow(label: texts.back, onPressed: onBack),
         children: [
-          const SizedBox(height: Space.s4),
+          const SizedBox(height: Space.x4),
           for (final row in [
             SettingTile(
               title: texts.settings_level,
@@ -66,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
               SettingTile(title: texts.ad_choices, onPressed: () => unawaited(changeChoices())),
             SettingTile(title: texts.privacy_policy, onPressed: () => unawaited(_openPrivacyPolicy(context, ref))),
             SettingTile(title: texts.about_title, onPressed: onAbout),
-          ]) ...[row, const Divider(indent: Space.screen, endIndent: Space.screen)],
+          ]) ...[row, Divider(indent: context.gutter, endIndent: context.gutter)],
         ],
       ),
     );

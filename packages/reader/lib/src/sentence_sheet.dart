@@ -61,19 +61,19 @@ class SentenceSheet extends StatelessWidget {
               ),
             if (sentence.note != null)
               Padding(
-                padding: const EdgeInsets.only(top: Space.s4),
+                padding: const EdgeInsets.only(top: Space.x4),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.edit_rounded, size: 18, color: colors.pencil),
-                    const SizedBox(width: Space.s2),
+                    Icon(Icons.edit_rounded, size: Sizes.iconSmall, color: colors.pencil),
+                    const SizedBox(width: Space.x2),
                     Expanded(
                       child: Text(sentence.note!, style: AppText.bodySmall.copyWith(color: colors.ink)),
                     ),
                   ],
                 ),
               ),
-            const SizedBox(height: Space.s6),
+            const SizedBox(height: Space.x6),
             AppButton(
               label: strings.listenSentence,
               onPressed: () {
@@ -81,7 +81,7 @@ class SentenceSheet extends StatelessWidget {
                 controller.playSentenceOnce(sentence.index);
               },
             ),
-            const SizedBox(height: Space.s3),
+            const SizedBox(height: Space.x3),
             AppButton(
               label: strings.listenSlowly,
               kind: AppButtonKind.secondary,

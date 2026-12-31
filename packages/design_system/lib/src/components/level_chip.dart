@@ -14,12 +14,19 @@ class LevelChip extends StatelessWidget {
     final colors = AppColors.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: colors.rule),
+        border: Border.all(color: colors.rule, width: Strokes.thin),
         borderRadius: BorderRadius.circular(Radii.chip),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: 3),
-        child: Text(code, style: AppText.levelCode.copyWith(color: colors.ink)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Sizes.chip),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.x2),
+          // As wide as its code, which stands in the middle of the height.
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text(code, style: AppText.levelCode.copyWith(color: colors.ink))],
+          ),
+        ),
       ),
     );
   }

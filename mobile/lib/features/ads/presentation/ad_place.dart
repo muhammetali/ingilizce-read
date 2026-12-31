@@ -58,12 +58,12 @@ class _AdPlaceState extends ConsumerState<AdPlace> {
   Widget build(BuildContext context) {
     final card = _card;
     if (card == null) return const SizedBox.shrink();
-    const line = Divider(indent: Space.screen, endIndent: Space.screen);
+    final line = Divider(indent: context.gutter, endIndent: context.gutter);
     return Column(
       children: [
         line,
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.screen, Space.s3, Space.screen, 0),
+          padding: EdgeInsets.fromLTRB(context.gutter, Space.x3, context.gutter, 0),
           child: SizedBox(height: _height, child: card.build()),
         ),
         if (widget.isLastOfUnit) line,

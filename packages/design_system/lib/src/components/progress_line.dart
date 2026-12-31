@@ -17,8 +17,8 @@ class ProgressLine extends StatelessWidget {
     return Semantics(
       label: semanticLabel,
       child: Container(
-        height: 6,
-        decoration: BoxDecoration(color: colors.paperSunken, borderRadius: BorderRadius.circular(3)),
+        height: Sizes.progressLine,
+        decoration: BoxDecoration(color: colors.paperSunken, borderRadius: BorderRadius.circular(Radii.pill)),
         alignment: AlignmentDirectional.centerStart,
         child: AnimatedFractionallySizedBox(
           duration: Motion.of(context, Motion.slow),
@@ -26,7 +26,10 @@ class ProgressLine extends StatelessWidget {
           widthFactor: value.clamp(0, 1),
           heightFactor: 1,
           child: DecoratedBox(
-            decoration: BoxDecoration(color: marker.color, borderRadius: BorderRadius.circular(3)),
+            decoration: BoxDecoration(
+              color: colors.markerLine(marker),
+              borderRadius: BorderRadius.circular(Radii.pill),
+            ),
           ),
         ),
       ),

@@ -47,7 +47,7 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
           child: LearnedText(story.story.title, style: AppText.storyTitle.copyWith(color: colors.ink)),
         ),
         Text(story.story.titleSupport, style: AppText.bodySmall.copyWith(color: colors.pen)),
-        const SizedBox(height: Space.s3),
+        const SizedBox(height: Space.x3),
         if (_showsWords)
           _Words(story.story.id)
         else ...[
@@ -81,9 +81,9 @@ class _Words extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(texts.library_words_failed_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-          const SizedBox(height: Space.s1),
+          const SizedBox(height: Space.x1),
           Text(texts.catalog_failed_body, style: AppText.body.copyWith(color: colors.pencil)),
-          const SizedBox(height: Space.s5),
+          const SizedBox(height: Space.x5),
           AppButton(
             label: texts.try_again,
             kind: AppButtonKind.secondary,
@@ -92,7 +92,7 @@ class _Words extends ConsumerWidget {
         ],
       ),
       AsyncLoading() => Padding(
-        padding: const EdgeInsets.all(Space.s6),
+        padding: const EdgeInsets.all(Space.x6),
         child: Center(child: CircularProgressIndicator(semanticsLabel: texts.library_words_loading)),
       ),
     };

@@ -55,20 +55,20 @@ class ChoiceOption extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           shape: RoundedRectangleBorder(
-            side: BorderSide(color: frame),
+            side: BorderSide(color: frame, width: Strokes.thin),
             borderRadius: BorderRadius.circular(Radii.control),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.choice),
+              constraints: const BoxConstraints(minHeight: Sizes.control),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
+                padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x3),
                 child: Row(
                   children: [
                     Icon(icon, color: iconColor, semanticLabel: stateLabel),
-                    const SizedBox(width: Space.s3),
+                    const SizedBox(width: Space.x3),
                     Expanded(
                       child: english
                           ? LearnedText(text, style: AppText.bodyEnglish.copyWith(color: color))

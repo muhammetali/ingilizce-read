@@ -31,7 +31,7 @@ class ProgressScreen extends ConsumerWidget {
       ),
       children: switch (ref.watch(progressProvider)) {
         AsyncData(value: Progress(:final days, :final level, :final words)) => [
-          const SizedBox(height: Space.s4),
+          const SizedBox(height: Space.x4),
           DailyGoalLine.large(onPressed: () => unawaited(showGoalSheet(context, ref))),
           _Section(_Streak(days, marker: marker)),
           if (level != null) _Section(_Level(level, marker: marker)),
@@ -41,7 +41,7 @@ class ProgressScreen extends ConsumerWidget {
             ),
         ],
         AsyncError() => [
-          const SizedBox(height: Space.s7),
+          const SizedBox(height: Space.x8),
           StateMessage(title: texts.progress_failed_title, body: texts.catalog_unreadable_body),
         ],
         // The phone answers before the eye would see a sign of waiting.
@@ -58,7 +58,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.fromLTRB(Space.screen, Space.s7, Space.screen, 0), child: child);
+      Padding(padding: EdgeInsets.fromLTRB(context.gutter, Space.x8, context.gutter, 0), child: child);
 }
 
 class _Streak extends StatelessWidget {
@@ -86,7 +86,7 @@ class _Streak extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Space.s4),
+        const SizedBox(height: Space.x4),
         Semantics(
           container: true,
           label: texts.progress_week(week.where(days.isReached).length),
@@ -94,7 +94,7 @@ class _Streak extends StatelessWidget {
           child: Row(
             children: [
               for (final day in week) ...[
-                if (day != week.first) const SizedBox(width: Space.s2),
+                if (day != week.first) const SizedBox(width: Space.x2),
                 Expanded(
                   child: Column(
                     children: [
@@ -104,7 +104,7 @@ class _Streak extends StatelessWidget {
                             ? AppText.tabSelected.copyWith(color: colors.ink)
                             : AppText.caption.copyWith(color: colors.pencil),
                       ),
-                      const SizedBox(height: Space.s1),
+                      const SizedBox(height: Space.x1),
                       ProgressLine(value: days.isReached(day) ? 1 : 0, marker: marker, semanticLabel: ''),
                     ],
                   ),
@@ -137,17 +137,17 @@ class _Level extends StatelessWidget {
           Row(
             children: [
               LevelChip(code: level.code),
-              const SizedBox(width: Space.s2),
+              const SizedBox(width: Space.x2),
               Expanded(
                 child: Text(level.title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
               ),
             ],
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           ExcludeSemantics(
             child: Text(stories, style: AppText.body.copyWith(color: colors.pencil)),
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           ProgressLine(value: read / all, marker: marker, semanticLabel: stories),
         ],
       ),

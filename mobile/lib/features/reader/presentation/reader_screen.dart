@@ -149,7 +149,7 @@ class _VoiceNote extends ConsumerWidget {
           };
     if (note == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s2),
+      padding: const EdgeInsets.only(top: Space.x2),
       child: Semantics(
         liveRegion: true,
         child: Text(note, style: AppText.caption.copyWith(color: AppColors.of(context).pencil)),

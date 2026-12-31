@@ -19,7 +19,7 @@ class OnboardingPage extends StatelessWidget {
     final canGoBack = GoRouter.of(context).canPop();
     return TaskPage(
       bar: SizedBox(
-        height: Space.s9,
+        height: Sizes.control,
         child: Row(
           children: [
             if (canGoBack)
@@ -29,11 +29,11 @@ class OnboardingPage extends StatelessWidget {
                 color: AppColors.of(context).ink,
                 icon: const Icon(Icons.arrow_back_rounded),
               ),
-            SizedBox(width: canGoBack ? Space.s2 : Space.screen),
+            SizedBox(width: canGoBack ? Space.x2 : context.gutter),
             Expanded(
               child: StepLine(step: step, steps: steps, semanticLabel: texts.onboarding_step(step)),
             ),
-            const SizedBox(width: Space.screen),
+            SizedBox(width: context.gutter),
           ],
         ),
       ),
@@ -54,7 +54,7 @@ class OnboardingQuestion extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s6),
+      padding: const EdgeInsets.only(bottom: Space.x6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -62,7 +62,7 @@ class OnboardingQuestion extends StatelessWidget {
             header: true,
             child: Text(title, style: AppText.screenTitle.copyWith(color: colors.ink)),
           ),
-          const SizedBox(height: Space.s2),
+          const SizedBox(height: Space.x2),
           Text(body, style: AppText.body.copyWith(color: colors.pencil)),
         ],
       ),

@@ -246,7 +246,7 @@ void main() {
       await tester.tap(rowOf('The Wrong Bus'));
       await tester.pumpAndSettle();
       expect((reader(tester)?.storyId, reader(tester)?.fromStart), ('story-1', false));
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(tabs, findsNothing);
     });
 
     testWidgets('fetches it first when it is not, and shows that', (tester) async {

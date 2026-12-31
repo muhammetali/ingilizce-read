@@ -1,5 +1,6 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/learned_text.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/components/progress_line.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
@@ -28,7 +29,7 @@ class UnitHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+      padding: EdgeInsets.symmetric(horizontal: context.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -37,7 +38,7 @@ class UnitHeader extends StatelessWidget {
             child: LearnedText(title, style: AppText.unitTitle.copyWith(color: colors.ink)),
           ),
           Text(titleSupport, style: AppText.body.copyWith(color: colors.pen)),
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.x3),
           ProgressLine(value: progress, marker: marker, semanticLabel: progressLabel),
         ],
       ),

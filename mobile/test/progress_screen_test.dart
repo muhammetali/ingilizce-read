@@ -22,7 +22,7 @@ import 'support/screens.dart';
 
 /// The progress, and the news that the goal of the day is reached.
 void main() {
-  Finder tab(String name) => find.descendant(of: find.byType(NavigationBar), matching: find.text(name));
+  Finder tab(String name) => find.descendant(of: tabs, matching: find.text(name));
 
   /// With a story read to its end, and minutes read on days before today, given by how many days ago.
   Future<ProviderContainer> openProgress(

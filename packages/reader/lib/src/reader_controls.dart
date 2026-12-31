@@ -31,7 +31,7 @@ class ReaderControls extends StatelessWidget {
     final colors = AppColors.of(context);
     return BottomBar(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.s2),
+        padding: const EdgeInsets.symmetric(vertical: Space.x2),
         child: Row(
           children: [
             Expanded(
@@ -43,7 +43,7 @@ class ReaderControls extends StatelessWidget {
                 child: InkWell(
                   onTap: onTranslation,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: Space.tapTarget),
+                    constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,

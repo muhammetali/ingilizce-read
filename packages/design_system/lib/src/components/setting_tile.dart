@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +21,9 @@ class SettingTile extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.listRow),
+            constraints: const BoxConstraints(minHeight: Sizes.listRow),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s2),
+              padding: EdgeInsets.symmetric(horizontal: context.gutter, vertical: Space.x2),
               child: Row(
                 children: [
                   Expanded(
@@ -30,14 +31,14 @@ class SettingTile extends StatelessWidget {
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: Space.s4,
+                      spacing: Space.x4,
                       children: [
                         Text(title, style: AppText.body.copyWith(color: colors.ink)),
                         if (value case final value?) Text(value, style: AppText.body.copyWith(color: colors.pencil)),
                       ],
                     ),
                   ),
-                  const SizedBox(width: Space.s2),
+                  const SizedBox(width: Space.x2),
                   Icon(Icons.chevron_right_rounded, color: colors.pencil),
                 ],
               ),

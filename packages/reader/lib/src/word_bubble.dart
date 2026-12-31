@@ -27,14 +27,14 @@ class WordBubble extends StatelessWidget {
   final String speakLabel;
   final VoidCallback onSpeak;
 
-  static const maxWidth = 280.0;
+  static const maxWidth = Sizes.bubbleMax;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Container(
       constraints: const BoxConstraints(maxWidth: maxWidth),
-      padding: const EdgeInsetsDirectional.fromSTEB(Space.s4, Space.s3, Space.s2, Space.s2),
+      padding: const EdgeInsetsDirectional.fromSTEB(Space.x4, Space.x3, Space.x2, Space.x2),
       decoration: floatingPaper(colors, BorderRadius.circular(Radii.bubble)),
       child: IntrinsicWidth(
         child: Column(
@@ -55,7 +55,7 @@ class WordBubble extends StatelessWidget {
               if (note case final note?) Text(note, style: AppText.bodySmall.copyWith(color: colors.pencil)),
             ])
               Padding(
-                padding: const EdgeInsetsDirectional.only(end: Space.s2),
+                padding: const EdgeInsetsDirectional.only(end: Space.x2),
                 child: line,
               ),
             Row(

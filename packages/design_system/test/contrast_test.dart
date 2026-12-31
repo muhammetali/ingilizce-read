@@ -23,7 +23,7 @@ void main() {
         'pencil on sunken paper': (colors.pencil, colors.paperSunken),
         'pen on paper': (colors.pen, colors.paper),
         'pen on raised paper': (colors.pen, colors.paperRaised),
-        'onPen on pen': (colors.onPen, colors.pen),
+        'onAction on pen': (colors.onAction, colors.pen),
         'correct on paper': (colors.correct, colors.paper),
         'wrong on paper': (colors.wrong, colors.paper),
         'notice on paper': (colors.notice, colors.paper),

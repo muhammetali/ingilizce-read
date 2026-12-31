@@ -96,7 +96,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   /// [above] is how many stories come before this unit.
   List<Widget> _unit(AppLocalizations texts, LibraryUnit unit, {required int above}) => [
-    const SizedBox(height: Space.s7),
+    const SizedBox(height: Space.x8),
     UnitHeader(
       title: unit.unit.title,
       titleSupport: unit.unit.titleSupport,
@@ -104,9 +104,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       progressLabel: texts.library_unit_progress(unit.readCount, unit.stories.length),
       marker: ref.watch(preferencesProvider.select((preferences) => preferences.marker)),
     ),
-    const SizedBox(height: Space.s3),
+    const SizedBox(height: Space.x3),
     for (final (index, story) in unit.stories.indexed) ...[
-      if (index > 0) const Divider(indent: Space.screen, endIndent: Space.screen),
+      if (index > 0) Divider(indent: context.gutter, endIndent: context.gutter),
       _row(story),
       ?ref.watch(adGateProvider).underLibraryRow(above + index + 1, isLastOfUnit: index == unit.stories.length - 1),
     ],
@@ -132,7 +132,7 @@ class _LevelButton extends StatelessWidget {
       onTap: onPressed,
       borderRadius: BorderRadius.circular(Radii.control),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Space.tapTarget, minWidth: Space.tapTarget),
+        constraints: const BoxConstraints(minHeight: Sizes.tapTarget, minWidth: Sizes.tapTarget),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -152,7 +152,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.screen, Space.s5, Space.screen, 0),
+    padding: EdgeInsets.fromLTRB(context.gutter, Space.x5, context.gutter, 0),
     child: Semantics(
       header: true,
       child: Text(text, style: AppText.sectionTitle.copyWith(color: AppColors.of(context).ink)),
@@ -167,7 +167,7 @@ class _Remark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(Space.screen, Space.s1, Space.screen, 0),
+    padding: EdgeInsets.fromLTRB(context.gutter, Space.x1, context.gutter, 0),
     child: Semantics(
       liveRegion: true,
       child: Text(text, style: AppText.caption.copyWith(color: AppColors.of(context).pencil)),
@@ -182,7 +182,7 @@ class _Below extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.s7),
+    padding: const EdgeInsets.only(top: Space.x8),
     child: child,
   );
 }

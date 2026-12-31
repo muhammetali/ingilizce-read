@@ -18,7 +18,7 @@ class ReviewScreen extends ConsumerWidget {
     return TitledPage(
       title: texts.review_title,
       children: [
-        const SizedBox(height: Space.s7),
+        const SizedBox(height: Space.x8),
         ...switch (ref.watch(reviewProvider)) {
           AsyncData(value: Review(words: [])) => [
             StateMessage(
@@ -30,7 +30,7 @@ class ReviewScreen extends ConsumerWidget {
           ],
           AsyncData(:final value) => [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              padding: EdgeInsets.symmetric(horizontal: context.gutter),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -38,7 +38,7 @@ class ReviewScreen extends ConsumerWidget {
                     _Done(tomorrow: value.tomorrow)
                   else
                     _Waiting(count: value.today.length, onStart: onStart),
-                  const SizedBox(height: Space.s8),
+                  const SizedBox(height: Space.x10),
                   _Groups(value.groups),
                 ],
               ),
@@ -75,7 +75,7 @@ class _Waiting extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: Space.s5),
+        const SizedBox(height: Space.x5),
         AppButton(label: texts.review_start, onPressed: onStart),
       ],
     );
@@ -97,7 +97,7 @@ class _Done extends StatelessWidget {
         children: [
           Text(texts.review_done, style: AppText.sectionTitle.copyWith(color: colors.ink)),
           if (tomorrow > 0) ...[
-            const SizedBox(height: Space.s1),
+            const SizedBox(height: Space.x1),
             Text(texts.review_tomorrow(tomorrow), style: AppText.body.copyWith(color: colors.pencil)),
           ],
         ],
@@ -124,14 +124,14 @@ class _Groups extends StatelessWidget {
         ),
         for (final MapEntry(key: group, value: count) in counts.entries)
           Padding(
-            padding: const EdgeInsets.only(top: Space.s3),
+            padding: const EdgeInsets.only(top: Space.x3),
             child: MergeSemantics(
               child: Row(
                 children: [
                   Expanded(
                     child: Text(texts.review_group(group.name), style: AppText.body.copyWith(color: colors.pencil)),
                   ),
-                  const SizedBox(width: Space.s4),
+                  const SizedBox(width: Space.x4),
                   Text('$count', style: AppText.body.copyWith(color: colors.ink)),
                 ],
               ),

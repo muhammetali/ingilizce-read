@@ -1,5 +1,6 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/app_button.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,14 +18,15 @@ class StateMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final gutter = context.gutter;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          Space.screen,
+          gutter,
           // In the upper third of a screen; right at the top where the height is open.
           constraints.hasBoundedHeight ? constraints.maxHeight / 6 : 0,
-          Space.screen,
-          Space.s6,
+          gutter,
+          Space.x6,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,10 +35,10 @@ class StateMessage extends StatelessWidget {
               header: true,
               child: Text(title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
             ),
-            const SizedBox(height: Space.s1),
+            const SizedBox(height: Space.x1),
             Text(body, style: AppText.body.copyWith(color: colors.pencil)),
             if (actionLabel != null) ...[
-              const SizedBox(height: Space.s5),
+              const SizedBox(height: Space.x5),
               AppButton(label: actionLabel!, kind: AppButtonKind.secondary, onPressed: onAction),
             ],
           ],

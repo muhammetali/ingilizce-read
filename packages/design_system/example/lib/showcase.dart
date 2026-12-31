@@ -30,7 +30,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         builder: (context) => Scaffold(
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: Space.s6),
+              padding: const EdgeInsets.symmetric(vertical: Space.x6),
               children: [
                 _Part('Kâğıt ve yazı ölçeği', [
                   SegmentedChoice(
@@ -70,7 +70,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
     ]),
     const _Part('LevelChip', [
       Wrap(
-        spacing: Space.s2,
+        spacing: Space.x2,
         children: [
           LevelChip(code: 'A1'),
           LevelChip(code: 'B2'),
@@ -234,17 +234,17 @@ class _Part extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.s8),
+    padding: const EdgeInsets.only(bottom: Space.x10),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+          padding: EdgeInsets.symmetric(horizontal: context.gutter),
           child: Text(name, style: AppText.caption.copyWith(color: AppColors.of(context).pencil)),
         ),
         for (final child in children)
           Padding(
-            padding: EdgeInsets.fromLTRB(wide ? 0 : Space.screen, Space.s3, wide ? 0 : Space.screen, 0),
+            padding: EdgeInsets.fromLTRB(wide ? 0 : context.gutter, Space.x3, wide ? 0 : context.gutter, 0),
             child: child,
           ),
       ],
@@ -259,8 +259,8 @@ class _Swatches extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Wrap(
-      spacing: Space.s2,
-      runSpacing: Space.s2,
+      spacing: Space.x2,
+      runSpacing: Space.x2,
       children: [
         for (final color in [
           colors.paper,
@@ -276,8 +276,8 @@ class _Swatches extends StatelessWidget {
           for (final marker in MarkerColor.values) colors.markerFill(marker),
         ])
           Container(
-            width: Space.s8,
-            height: Space.s8,
+            width: Space.x10,
+            height: Space.x10,
             decoration: BoxDecoration(
               color: color,
               border: Border.all(color: colors.rule),
@@ -323,7 +323,7 @@ class _Stories extends StatelessWidget {
         progressLabel: '12 hikâyenin 5’i okundu',
         marker: MarkerColor.yellow,
       ),
-      const SizedBox(height: Space.s2),
+      const SizedBox(height: Space.x2),
       for (final (index, status) in const <StoryStatus>[
         StoryReady(),
         StoryStarted(label: '12 cümlenin 5’i okundu', position: '5 / 12'),
@@ -332,7 +332,7 @@ class _Stories extends StatelessWidget {
         StoryNotDownloaded(label: 'İndirilmemiş'),
         StoryUnavailable(label: 'Okumak için internet gerekir'),
       ].indexed) ...[
-        if (index > 0) const Divider(indent: Space.screen, endIndent: Space.screen),
+        if (index > 0) Divider(indent: context.gutter, endIndent: context.gutter),
         StoryRow(
           order: index + 1,
           title: index == 0 ? 'The Wrong Bus' : 'The Neighbor’s Cat',
@@ -355,7 +355,7 @@ class _SheetContent extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('Seviye', style: _ink(context, AppText.sectionTitle)),
-      const SizedBox(height: Space.s2),
+      const SizedBox(height: Space.x2),
       Text('Kısa ve basit cümleler.', style: _ink(context, AppText.body)),
       SheetAction(icon: Icons.replay_rounded, label: 'Baştan başla', onPressed: () {}),
     ],

@@ -1,5 +1,6 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/reading_column.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +14,7 @@ class BackArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: Space.s2, top: Space.s1, bottom: Space.s1),
+    padding: const EdgeInsetsDirectional.only(start: Space.x2, top: Space.x1, bottom: Space.x1),
     child: IconButton(
       onPressed: onPressed,
       tooltip: label,
@@ -53,15 +54,20 @@ class TitledPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     // As wide as the screen, so that it can be scrolled beside the column as well.
-    final page = LayoutBuilder(
-      builder: (context, constraints) {
-        final margin = ReadingColumn.marginIn(constraints.maxWidth);
+    final page = Builder(
+      builder: (context) {
+        final layout = PageLayout.of(context);
         return ListView(
           scrollCacheExtent: buildsAhead ? const ScrollCacheExtent.viewport(1) : null,
-          padding: EdgeInsets.fromLTRB(margin, back == null ? Space.s6 : Space.s2, margin, Space.s6),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            layout.marginStart,
+            back == null ? Space.x6 : Space.x2,
+            layout.marginEnd,
+            Space.x6,
+          ),
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
+              padding: EdgeInsets.symmetric(horizontal: context.gutter),
               child: Row(
                 children: [
                   Expanded(

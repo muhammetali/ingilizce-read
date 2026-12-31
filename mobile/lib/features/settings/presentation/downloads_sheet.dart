@@ -45,7 +45,7 @@ class _Downloads extends ConsumerWidget {
           header: true,
           child: Text(texts.downloads_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         Text(
           stories.isEmpty
               ? texts.downloads_none
@@ -53,7 +53,7 @@ class _Downloads extends ConsumerWidget {
           style: AppText.body.copyWith(color: colors.pencil),
         ),
         if (stories.isNotEmpty) ...[
-          const SizedBox(height: Space.s3),
+          const SizedBox(height: Space.x3),
           SheetAction(
             icon: Icons.delete_outline_rounded,
             label: texts.downloads_remove,

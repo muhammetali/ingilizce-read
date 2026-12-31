@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,8 +13,8 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
     context: context,
     // A long sheet, too, can be left by touching the page behind it.
     constraints: BoxConstraints(
-      maxWidth: Space.readingColumn,
-      maxHeight: screen.height - MediaQuery.paddingOf(context).top - Space.tapTarget,
+      maxWidth: PageLayout.column,
+      maxHeight: screen.height - MediaQuery.paddingOf(context).top - Sizes.tapTarget,
     ),
     useRootNavigator: true,
     isScrollControlled: true,
@@ -37,6 +38,7 @@ class _SheetPaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final gutter = context.gutter;
     // The padding is what is left of the safe area once the keyboard is up.
     final below = MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom;
     return DecoratedBox(
@@ -52,24 +54,21 @@ class _SheetPaper extends StatelessWidget {
             // Outside the scrolling part, so that a long sheet can still be pulled down.
             Center(
               child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(top: Space.s2, bottom: Space.s4),
-                decoration: BoxDecoration(color: colors.rule, borderRadius: BorderRadius.circular(2)),
+                width: Sizes.grip.width,
+                height: Sizes.grip.height,
+                margin: const EdgeInsets.only(top: Space.x2, bottom: Space.x4),
+                decoration: BoxDecoration(color: colors.rule, borderRadius: BorderRadius.circular(Radii.pill)),
               ),
             ),
             Flexible(
               fit: footer == null ? FlexFit.loose : FlexFit.tight,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(Space.screen, 0, Space.screen, footer == null ? Space.s6 + below : 0),
+                padding: EdgeInsets.fromLTRB(gutter, 0, gutter, footer == null ? Space.x6 + below : 0),
                 child: builder(context),
               ),
             ),
             if (footer case final footer?)
-              Padding(
-                padding: EdgeInsets.fromLTRB(Space.screen, Space.s4, Space.screen, Space.s4 + below),
-                child: footer(context),
-              ),
+              Padding(padding: EdgeInsets.fromLTRB(gutter, Space.x4, gutter, Space.x4 + below), child: footer(context)),
           ],
         ),
       ),
@@ -94,11 +93,11 @@ class SheetAction extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.choice),
+            constraints: const BoxConstraints(minHeight: Sizes.control),
             child: Row(
               children: [
                 Icon(icon, color: colors.pencil),
-                const SizedBox(width: Space.s4),
+                const SizedBox(width: Space.x4),
                 Expanded(
                   child: Text(label, style: AppText.body.copyWith(color: colors.ink)),
                 ),

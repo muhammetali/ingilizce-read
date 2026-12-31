@@ -44,9 +44,9 @@ class _ReminderSheetState extends ConsumerState<_ReminderSheet> with KeepsChoice
           header: true,
           child: Text(texts.reminder_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.x2),
         Text(texts.reminder_about, style: AppText.body.copyWith(color: colors.pencil)),
-        const SizedBox(height: Space.s4),
+        const SizedBox(height: Space.x4),
         SegmentedChoice(
           options: [(false, texts.reminder_off), (true, texts.reminder_on)],
           value: isOn,
@@ -54,7 +54,7 @@ class _ReminderSheetState extends ConsumerState<_ReminderSheet> with KeepsChoice
         ),
         if (isLost || isBlocked)
           Padding(
-            padding: const EdgeInsets.only(top: Space.s2),
+            padding: const EdgeInsets.only(top: Space.x2),
             child: ChoiceWarning(isLost ? texts.save_failed : texts.reminder_blocked),
           ),
         if (isOn)

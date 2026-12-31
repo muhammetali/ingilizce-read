@@ -1,6 +1,7 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/components/marker_stroke.dart';
+import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,9 +97,9 @@ class StoryRow extends StatelessWidget {
           onTap: onTap,
           onLongPress: onLongPress,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.listRow),
+            constraints: const BoxConstraints(minHeight: Sizes.listRow),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen, vertical: Space.s3),
+              padding: EdgeInsets.symmetric(horizontal: context.gutter, vertical: Space.x3),
               child: Row(
                 children: [
                   Expanded(
@@ -107,10 +108,10 @@ class StoryRow extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: Space.s6),
+                          constraints: const BoxConstraints(minWidth: Space.x6),
                           child: Text('$order', style: AppText.rowNumber.copyWith(color: colors.pencil)),
                         ),
-                        const SizedBox(width: Space.s1),
+                        const SizedBox(width: Space.x1),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,12 +120,12 @@ class StoryRow extends StatelessWidget {
                                 MarkerStroke(text: title, style: titleStyle, marker: read.marker)
                               else
                                 LearnedText(title, style: titleStyle),
-                              const SizedBox(height: Space.s1),
+                              const SizedBox(height: Space.x1),
                               Text(
                                 titleSupport,
                                 style: AppText.bodySmall.copyWith(color: faded ? colors.pencil : colors.pen),
                               ),
-                              const SizedBox(height: Space.s1),
+                              const SizedBox(height: Space.x1),
                               Text(info, style: AppText.caption.copyWith(color: colors.pencil)),
                             ],
                           ),
@@ -132,7 +133,7 @@ class StoryRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (end != null) ...[const SizedBox(width: Space.s4), ExcludeSemantics(child: end)],
+                  if (end != null) ...[const SizedBox(width: Space.x4), ExcludeSemantics(child: end)],
                   for (final label in [?read?.label, ?status.label])
                     Semantics(label: label, child: const SizedBox.shrink()),
                 ],
@@ -147,15 +148,18 @@ class StoryRow extends StatelessWidget {
   Widget? _end(AppColors colors) => switch (status) {
     StoryReady() => null,
     StoryNotDownloaded() || StoryUnavailable() => Icon(Icons.download_rounded, color: colors.pencil),
+    // As large as the icon whose place it takes.
     StoryDownloading(:final progress) => SizedBox.square(
-      dimension: Space.s6,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: CircularProgressIndicator(
-          value: progress,
-          strokeWidth: 2.5,
-          color: colors.pen,
-          backgroundColor: colors.paperSunken,
+      dimension: Sizes.icon,
+      child: Center(
+        child: SizedBox.square(
+          dimension: Sizes.spinner,
+          child: CircularProgressIndicator(
+            value: progress,
+            strokeWidth: Strokes.thick,
+            color: colors.pen,
+            backgroundColor: colors.paperSunken,
+          ),
         ),
       ),
     ),

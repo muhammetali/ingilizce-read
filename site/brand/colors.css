@@ -1,4 +1,4 @@
-/* Written by tools/site_brand.py from packages/design_system/lib/src/colors.dart. */
+/* Written by tools/site_brand.py from the colours of packages/design_system. */
 :root {
   color-scheme: light dark;
   --paper: #fbfbf8;
@@ -7,12 +7,15 @@
   --ink: #17191d;
   --pencil: #5a5f68;
   --pen: #1f45b0;
-  --on-pen: #ffffff;
+  --action: #1f45b0;
+  --on-action: #ffffff;
   --rule: #d5dbe6;
   --correct: #1b7a4b;
   --wrong: #c0342b;
   --notice: #8a5a00;
   --scrim: rgb(0 0 0 / 0.4);
+  --shadow: rgb(0 0 0 / 0.14);
+  --pressed: rgb(0 0 0 / 0.08);
   --marker: #ffe94a;
 }
 
@@ -24,12 +27,15 @@
     --ink: #e9eaec;
     --pencil: #a3a8b0;
     --pen: #9db6ff;
-    --on-pen: #0f1a3d;
+    --action: #9db6ff;
+    --on-action: #0f1a3d;
     --rule: #2a2f37;
     --correct: #6fcf9c;
     --wrong: #ff8a7a;
     --notice: #e7b655;
     --scrim: rgb(0 0 0 / 0.6);
+    --shadow: rgb(0 0 0 / 0.14);
+    --pressed: rgb(0 0 0 / 0.08);
     --marker: rgb(255 233 74 / 0.26);
   }
 }

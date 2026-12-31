@@ -8,6 +8,8 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "ssot_check.py"
 
 APP = "mobile/lib/app/app.dart"
+COMPONENT = "packages/design_system/lib/src/components/a.dart"
+PALETTE = "packages/design_system/lib/src/palette.dart"
 READER = "packages/reader/lib/src/reader_view.dart"
 LIBRARY = "mobile/lib/features/library/presentation/library_screen.dart"
 SERVICE = "backend/apps/content/services.py"
@@ -41,17 +43,28 @@ MODELS = env.optional("MODEL_FOLDER")
     "backend/apps/remote_config/defaults.json": '[{"key": "ads_enabled", "value": false}]',
     CONTRACT: '{"components": {"schemas": {"RemoteConfig": {"properties": {"ads_enabled": {}}}}}}',
     APP: """\
-// Colors.red and TextStyle( are only named here
+// Colors.red, TextStyle( and EdgeInsets.all(12) are only named here
 final c = AppColors.of(context);
 Text(l10n.title);
 Text('$a / ${b.c}');
+// Measures by their names, a part or a multiple of one, nothing at all, and numbers that are no measure.
+padding: EdgeInsets.fromLTRB(context.gutter, 0, Space.x4 / 2, 2 * Space.x2),
+child: SizedBox(width: double.infinity, height: Sizes.control, child: Text(title, maxLines: 2)),
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.control)),
+final faded = Opacity(opacity: 0, child: Icon(icon, size: Sizes.icon));
+final strength = colors.ink.withValues(alpha: StateLayer.pressed);
+final wait = Duration(milliseconds: 200);
 """,
     READER: "final style = AppText.body;\n",
     LIBRARY: "import 'package:litline/features/library/data/stories.dart';\n",
-    "packages/design_system/lib/src/tokens.dart": """\
-const ink = Color(0xFF112233);
-const body = TextStyle(fontSize: 17);
-""",
+    PALETTE: "static const blue600 = Color(0xFF1F45B0);\n",
+    "packages/design_system/lib/src/colors.dart": "static const white = AppColors(pen: Palette.blue600);\n",
+    "packages/design_system/lib/src/metrics.dart": "static const grip = Size(32, 4);\nstatic const x4 = 16.0;\n",
+    "packages/design_system/lib/src/typography.dart": "const body = TextStyle(fontSize: 17, height: 1.5);\n",
+    COMPONENT: "final look = BoxDecoration(color: colors.pen, borderRadius: BorderRadius.circular(Radii.chip));\n",
+    # Drawn with the colours of the app, in either case of the letters.
+    "packages/design_system/brand/icon.svg": '<rect fill="#1F45B0"/><path fill="#1f45b0"/>\n',
+    "tools/store/make_store.py": 'navy = tones["navy"]\n',
     "mobile/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved": '"revision" : "' + "0a1b2c3d" * 5 + '"\n',
     "site/style.css": "a {\n  color: var(--pen);\n}\n",
     "site/brand/colors.css": ":root {\n  --pen: #1f45b0;\n}\n",
@@ -133,6 +146,54 @@ VIOLATIONS = {
     "a colour of the site by number": ("site/style.css", "a {\n  color: #1f45b0;\n}\n", 2, "fixed colour"),
     "a colour of the site by its parts": ("site/style.css", "a { color: rgb(1 2 3) }\n", 1, "fixed colour"),
     "a colour by name": (READER, "\nfinal c = Colors.red;\n", 2, "fixed colour"),
+    "a colour by number in a component": (COMPONENT, "final c = Color(0xFF1F45B0);\n", 1, "has the colours"),
+    "a colour of the palette on a screen": (LIBRARY, "color: Palette.blue600,\n", 1, "ask AppColors for what it does"),
+    "a colour of the palette in a component": (COMPONENT, "color: Palette.blue600,\n", 1, "ask AppColors"),
+    "a colour of a drawing that the app does not have": (
+        "packages/design_system/brand/icon.svg",
+        '<rect fill="#1F45B0"/>\n<path fill="#1F45B1"/>\n',
+        2,
+        "a colour that the palette does not have",
+    ),
+    "a colour of a script that the app does not have": (
+        "tools/store/make_store.py",
+        'navy = "#132456"\n',
+        1,
+        "a colour that the palette does not have",
+    ),
+    "a strength of a colour by number": (LIBRARY, "colors.ink.withValues(alpha: 0.08)\n", 1, "fixed strength"),
+    "something half seen": (COMPONENT, "Opacity(opacity: 0.5, child: child)\n", 1, "fixed strength"),
+    "a distance by number": (LIBRARY, "padding: const EdgeInsets.all(12),\n", 1, "fixed measure"),
+    "a distance by number on a line of its own": (
+        LIBRARY,
+        "padding: EdgeInsets.only(\n  left: context.gutter,\n  top: 12,\n),\n",
+        3,
+        "fixed measure",
+    ),
+    "a distance by number behind a call": (
+        READER,
+        "EdgeInsets.fromLTRB(max(a, b), 0, 6, 0)\n",
+        1,
+        "fixed measure",
+    ),
+    "a height by number": (LIBRARY, "\nconst SizedBox(height: 8),\n", 2, "fixed measure"),
+    "a size by number": (READER, "Icon(icon, size: 20)\n", 1, "fixed measure"),
+    "one of two sizes by number": (LIBRARY, "width: isWide ? 320 : Sizes.rail,\n", 1, "fixed measure"),
+    "a corner by number": (COMPONENT, "borderRadius: BorderRadius.circular(6),\n", 1, "fixed measure"),
+    "a corner by number, one of four": (
+        COMPONENT,
+        "BorderRadius.vertical(top: Radius.circular(22))\n",
+        1,
+        "fixed measure",
+    ),
+    "a thickness by number": (COMPONENT, "BorderSide(color: colors.rule, width: 1.5)\n", 1, "fixed measure"),
+    "a shadow by number": (COMPONENT, "BoxShadow(offset: const Offset(0, 6), blurRadius: x)\n", 1, "fixed measure"),
+    "a measure by number in the theme": (
+        "packages/design_system/lib/src/theme.dart",
+        "navigationRailTheme: NavigationRailThemeData(minWidth: 80),\n",
+        1,
+        "fixed measure",
+    ),
     "a text style": (READER, "final s = TextStyle(height: 1);\n", 1, "fixed text style"),
     "a font size": (LIBRARY, "style: base.copyWith(fontSize: 12),\n", 1, "fixed text style"),
     "a text in a widget": (LIBRARY, "child: const Text(\n  'Kütüphane',\n)\n", 2, "app_tr.arb"),

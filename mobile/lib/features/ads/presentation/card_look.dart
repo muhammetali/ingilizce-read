@@ -13,10 +13,9 @@ import 'package:litline/l10n/generated/app_localizations.dart';
   double sizeOf(TextStyle style) => scaler.scale(style.fontSize!);
   double lineOf(TextStyle style) => sizeOf(style) * style.height!;
 
-  final screen = MediaQuery.sizeOf(context).width;
-  final width = screen - 2 * (ReadingColumn.marginIn(screen) + Space.screen);
+  final width = PageLayout.of(context).lineWidth;
   final bodyLines = (_bodyLength * sizeOf(AppText.bodySmall) * _letterWidth / width).ceil();
-  final action = max(Space.tapTarget, lineOf(AppText.label));
+  final action = max(Sizes.tapTarget, lineOf(AppText.label));
   return (
     look: CardLook({
       'label': AppLocalizations.of(context).ad_label,
@@ -31,14 +30,14 @@ import 'package:litline/l10n/generated/app_localizations.dart';
       'bodyLines': bodyLines,
       'icon': _icon,
       'action': action,
-      'gap': Space.s1,
-      'iconGap': Space.s3,
+      'gap': Space.x1,
+      'iconGap': Space.x3,
     }),
     height:
         lineOf(AppText.caption) +
-        Space.s1 +
+        Space.x1 +
         max(_icon, lineOf(AppText.body)) +
-        Space.s1 +
+        Space.x1 +
         bodyLines * lineOf(AppText.bodySmall) +
         action,
   );
@@ -50,4 +49,4 @@ const _bodyLength = 90;
 /// How wide a letter is on average, as a part of its size.
 const _letterWidth = 0.5;
 
-const _icon = Space.s8;
+const _icon = Space.x10;

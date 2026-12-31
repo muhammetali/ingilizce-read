@@ -19,9 +19,9 @@ class WelcomeScreen extends ConsumerWidget {
       step: 1,
       button: AppButton(label: texts.onboarding_welcome_action, onPressed: onContinue),
       children: [
-        const SizedBox(height: Space.s7),
+        const SizedBox(height: Space.x8),
         const Align(alignment: AlignmentDirectional.centerStart, child: Wordmark()),
-        const SizedBox(height: Space.s7),
+        const SizedBox(height: Space.x8),
         Semantics(
           header: true,
           child: Text(
@@ -29,7 +29,7 @@ class WelcomeScreen extends ConsumerWidget {
             style: AppText.screenTitle.copyWith(color: AppColors.of(context).ink),
           ),
         ),
-        const SizedBox(height: Space.s8),
+        const SizedBox(height: Space.x10),
         if (ref.watch(sampleSentenceProvider).value case final sentence?) LiveSentence(sentence: sentence),
       ],
     );

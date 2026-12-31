@@ -19,7 +19,7 @@ class StepLine extends StatelessWidget {
       child: Row(
         children: [
           for (var part = 1; part <= steps; part++) ...[
-            if (part > 1) const SizedBox(width: Space.s1),
+            if (part > 1) const SizedBox(width: Space.x1),
             Expanded(
               child: ProgressLine(
                 value: part <= step ? 1 : 0,

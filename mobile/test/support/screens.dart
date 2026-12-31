@@ -8,12 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A test for the screens of a feature: on an ordinary phone, on the smallest one with the largest text that the
-/// interface follows, and on a tablet, which unlike a phone can lie on its side.
+/// A test for the screens of a feature, once in every kind of window: on an ordinary phone, on the smallest one with
+/// the largest text that the interface follows, and on a tablet both ways, which unlike a phone can lie on its side.
 void testOnPhones(String description, Future<void> Function(WidgetTester tester) body) {
   for (final (phone, size, textScale) in [
     ('a phone', const Size(390, 844), 1.0),
     (_smallest, const Size(320, 568), 1.6),
+    (_upright, const Size(820, 1180), 1.0),
     (_tablet, const Size(1180, 820), 1.0),
   ]) {
     testWidgets('$description, on $phone', (tester) async {
@@ -28,7 +29,11 @@ void testOnPhones(String description, Future<void> Function(WidgetTester tester)
 }
 
 const _smallest = 'the smallest phone';
+const _upright = 'a tablet held upright';
 const _tablet = 'a tablet on its side';
+
+/// The tabs, wherever the window has them: at its bottom or at its side.
+final tabs = find.byWidgetPredicate((widget) => widget is NavigationBar || widget is NavigationRail);
 
 /// A phone as high as a long page, so that a list builds all of it.
 void useLongPhone(WidgetTester tester) {
@@ -38,8 +43,9 @@ void useLongPhone(WidgetTester tester) {
 }
 
 /// Every screen has to pass this: on each paper the text can be read and nothing is too small to hit, and every button
-/// has a name for a screen reader, which also knows what is not in the language of the interface. On a tablet everything
-/// is in the column in the middle. What does not fit fails a test by itself. `make screens` takes pictures of them.
+/// has a name for a screen reader, which also knows what is not in the language of the interface. In a wide window
+/// everything is in the column in the middle of the room that its page has: beside the tabs, or the whole window for
+/// what lies over them. What does not fit fails a test by itself. `make screens` takes pictures of them.
 Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, String name) async {
   final semantics = tester.ensureSemantics();
   for (final paper in PaperTheme.values) {
@@ -54,17 +60,19 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   }
   final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-  final column = EdgeInsets.symmetric(horizontal: ReadingColumn.marginIn(screen.width))
-      .deflateRect(Offset.zero & screen);
   // That page is Flutter's own.
   final hasColumn = find.byType(LicensePage).evaluate().isEmpty;
   // An icon is a text as well.
-  for (final paragraph in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+  for (final element in find.byType(RichText).evaluate()) {
+    final paragraph = element.renderObject! as RenderParagraph;
     final place = MatrixUtils.transformRect(paragraph.getTransformTo(null), Offset.zero & paragraph.size);
+    final room = _roomOf(element, screen);
+    final layout = PageLayout.forWindow(screen, pageWidth: room.width);
+    final column = Rect.fromLTRB(room.left + layout.marginStart, room.top, room.right - layout.marginEnd, room.bottom);
     expect(
-      !hasColumn || (place.left >= column.left && place.right <= column.right),
+      !hasColumn || _isTab(element) || (place.left >= column.left && place.right <= column.right),
       isTrue,
-      reason: '"${paragraph.text.toPlainText()}" at $place is not in the column',
+      reason: '"${paragraph.text.toPlainText()}" at $place is not in the column $column',
     );
     final words = TextPainter(text: paragraph.text, textDirection: TextDirection.ltr, textScaler: paragraph.textScaler)
       ..layout();
@@ -89,9 +97,25 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
   semantics.dispose();
 }
 
+/// The room of the page that [element] is on: beside the tabs where they stand at the side, otherwise the window.
+Rect _roomOf(Element element, Size screen) {
+  Element? area;
+  element.visitAncestorElements((ancestor) {
+    if (ancestor.widget is! PageArea) return true;
+    area = ancestor;
+    return false;
+  });
+  final box = area?.renderObject as RenderBox?;
+  return box == null ? Offset.zero & screen : box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// The tabs at the side of a wide window are outside every page.
+bool _isTab(Element element) => element.findAncestorWidgetOfExactType<NavigationRail>() != null;
+
 Future<void> _takePicture(WidgetTester tester, String name) => tester.runAsync(() async {
   final phone = switch (tester.testDescription) {
     final test when test.endsWith(_smallest) => 'small',
+    final test when test.endsWith(_upright) => 'upright',
     final test when test.endsWith(_tablet) => 'tablet',
     _ => 'phone',
   };

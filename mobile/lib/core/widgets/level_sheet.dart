@@ -35,7 +35,7 @@ class _LevelSheet extends ConsumerWidget {
         ),
         for (final level in ref.watch(levelsProvider).value ?? const <LevelRow>[])
           Padding(
-            padding: const EdgeInsets.only(top: Space.s3),
+            padding: const EdgeInsets.only(top: Space.x3),
             child: SelectBox(
               selected: level.code == current,
               onPressed: () => Navigator.pop(context, level.code),
@@ -64,13 +64,13 @@ class LevelText extends StatelessWidget {
       Row(
         children: [
           LevelChip(code: level.code),
-          const SizedBox(width: Space.s2),
+          const SizedBox(width: Space.x2),
           Expanded(
             child: Text(level.title, style: AppText.sectionTitle.copyWith(color: AppColors.of(context).ink)),
           ),
         ],
       ),
-      const SizedBox(height: Space.s2),
+      const SizedBox(height: Space.x2),
       below,
     ],
   );

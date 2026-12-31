@@ -1,7 +1,7 @@
 """Usage: git ls-files -z --cached --others --exclude-standard | python tools/ssot_check.py
 
-Finds facts written in a second place: fixed colours, texts and language codes, settings only one side knows, code
-that goes around an interface, and anything that looks like a secret. `make ssot-check` runs it.
+Finds facts written in a second place: fixed colours, measures, texts and language codes, settings only one side
+knows, code that goes around an interface, and anything that looks like a secret. `make ssot-check` runs it.
 
 A false alarm gets a comment on its line that says why: "ssot-ok: <reason>". The check itself stays on.
 """
@@ -28,6 +28,15 @@ PROVIDER_CODE = ("backend/apps/pipeline/providers/", "backend/apps/publishing/st
 LOCK_FILES = (".lock", "/Package.resolved")
 # Made from the design system by tools/site_brand.py.
 SITE_BRAND = "site/brand/"
+DESIGN = "packages/design_system/lib/"
+# Every colour of the app, and the only file that gives them a job.
+PALETTE = DESIGN + "src/palette.dart"
+ROLES = DESIGN + "src/colors.dart"
+# Where the measures have their names. Everything else in the design system uses them, as the app does.
+MEASURES = (DESIGN + "src/metrics.dart", DESIGN + "src/layout.dart", DESIGN + "src/typography.dart")
+# What is drawn and configured outside Dart with the colours of the app: the sign, the launch screen, the shops.
+COLOURED = ("mobile/", "packages/", "tools/")
+NOT_COLOURED = ("tools/tests/", ".dart", ".md", *LOCK_FILES)
 ADS_CODE = "mobile/lib/features/ads/"
 # The only features that know of ads at all.
 AD_PLACES = (ADS_CODE, "mobile/lib/features/library/", "mobile/lib/features/settings/")
@@ -39,6 +48,19 @@ _NAMED_TEXT = re.compile(
     r":\s*" + _LITERAL
 )
 _INTERPOLATION = re.compile(r"\$\{[^}]*\}|\$\w+")
+# A call that is made of measures only: all of its numbers say how large, how far apart or how round something is.
+_GEOMETRY = re.compile(
+    r"\b(?:EdgeInsets(?:Directional)?\.\w+|BorderRadius(?:Directional)?\.\w+|Radius\.\w+|Size(?:\.\w+)?|Offset)\("
+)
+# A property that is a measure, whatever it belongs to.
+_SIZED = re.compile(
+    r"\b(?:size|iconSize|strokeWidth|width|height|thickness|indent|endIndent|spacing|runSpacing|elevation"
+    r"|blurRadius|spreadRadius|minWidth|maxWidth|minHeight|maxHeight|dimension|radius): *(?P<value>[^,(){};]*)"
+)
+# A number that is a value by itself: not zero, not part of a name, and not what something is multiplied or divided by.
+_NUMBER = re.compile(r"(?<![\w.$])(?<![*/] )(?!0+(?:\.0+)?(?![\d.]))\d+(?:\.\d+)?(?![\w.]| [*/])")
+_STRENGTH = r"\.with(?:Values\(alpha: *|Opacity\( *|Alpha\( *)[\d.]|\bopacity: *(?![01](?:\.0+)?(?![\d.]))[\d.]"
+_HEX_COLOR = re.compile(r"#([0-9a-fA-F]{6})\b")
 
 # Hashes that are public by nature: checksums, Flutter's own revision, the pinned version of a CI action.
 _PUBLIC_HASH = re.compile(
@@ -179,6 +201,61 @@ def environment_access(repository: Repository) -> Iterator[Problem]:
 def fixed_colors(repository: Repository) -> Iterator[Problem]:
     pattern = r"\bColor\(0x|\bColor\.from|(?<!\w)(?:Cupertino)?Colors\."
     yield from search(repository, app_code(repository), pattern, "a fixed colour; use AppColors")
+    design = [path for path in repository.code(DESIGN, suffix=".dart") if path != PALETTE]
+    message = f"a fixed colour; {PALETTE} has the colours"
+    yield from search(repository, design, r"\bColor\(0x|\bColor\.from", message)
+
+
+def palette_uses(repository: Repository) -> Iterator[Problem]:
+    """Screens and components ask for what a colour does, not for the colour."""
+    paths = [
+        path
+        for path in repository.code("mobile/lib/", "packages/", suffix=".dart")
+        if re.match(r"mobile/lib/|packages/\w+/(?:example/)?lib/", path) and path not in (PALETTE, ROLES)
+    ]
+    yield from search(repository, paths, r"\bPalette\.", "a colour of the palette; ask AppColors for what it does")
+
+
+def fixed_measures(repository: Repository) -> Iterator[Problem]:
+    """A size, a distance, a corner or a thickness written as a number where it is used."""
+    paths = app_code(repository) + [
+        path for path in repository.code(DESIGN, suffix=".dart") if path not in (*MEASURES, PALETTE, ROLES)
+    ]
+    for path in paths:
+        # A comment may name any number. The lines stay where they are.
+        source = re.sub(r"//[^\n]*", lambda comment: " " * len(comment[0]), repository.text(path))
+        places = set()
+        for call in _GEOMETRY.finditer(source):
+            end = end_of_call(source, call.end())
+            places.update(call.end() + number.start() for number in _NUMBER.finditer(source[call.end() : end]))
+        for sized in _SIZED.finditer(source):
+            places.update(sized.start("value") + number.start() for number in _NUMBER.finditer(sized["value"]))
+        for line in sorted({line_of(source, place) for place in places}):
+            yield Problem(path, line, "a fixed measure; use Space, Sizes, Radii or Strokes")
+    yield from search(repository, paths, _STRENGTH, "a fixed strength of a colour; AppColors has those")
+
+
+def end_of_call(source: str, start: int) -> int:
+    """Where the bracket closes that was opened just before the start."""
+    depth = 1
+    for at in range(start, len(source)):
+        depth += {"(": 1, ")": -1}.get(source[at], 0)
+        if depth == 0:
+            return at
+    return len(source)
+
+
+def foreign_colors(repository: Repository) -> Iterator[Problem]:
+    """A colour written outside the app's code is one that the palette has: the sign, the launch screen, the shops."""
+    if PALETTE not in repository.paths:
+        return
+    palette = {value.lower() for value in re.findall(r"\bColor\(0xFF([0-9A-Fa-f]{6})\)", repository.text(PALETTE))}
+    for path in repository.paths:
+        if not path.startswith(COLOURED) or path.endswith(NOT_COLOURED) or path.startswith(NOT_COLOURED):
+            continue
+        for number, line in repository.lines(path):
+            if any(color.lower() not in palette for color in _HEX_COLOR.findall(line)):
+                yield Problem(path, number, f"a colour that the palette does not have; see {PALETTE}")
 
 
 def fixed_site_colors(repository: Repository) -> Iterator[Problem]:
@@ -295,6 +372,9 @@ CHECKS: tuple[Callable[[Repository], Iterator[Problem]], ...] = (
     server_environment_names,
     environment_access,
     fixed_colors,
+    palette_uses,
+    fixed_measures,
+    foreign_colors,
     fixed_site_colors,
     fixed_styles,
     fixed_texts,

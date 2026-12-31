@@ -84,9 +84,9 @@ class _EntryState extends ConsumerState<_Entry> {
           header: true,
           child: Text(texts.preview_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
-        const SizedBox(height: Space.s1),
+        const SizedBox(height: Space.x1),
         Text(texts.preview_body, style: AppText.body.copyWith(color: colors.pencil)),
-        const SizedBox(height: Space.s5),
+        const SizedBox(height: Space.x5),
         AppTextField(
           label: texts.preview_token,
           controller: _token,
@@ -96,7 +96,7 @@ class _EntryState extends ConsumerState<_Entry> {
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[!-~]'))],
           onSubmitted: (_) => _open(),
         ),
-        const SizedBox(height: Space.s5),
+        const SizedBox(height: Space.x5),
         AppButton(label: texts.preview_open, busyLabel: _isOpening ? texts.preview_opening : null, onPressed: _open),
       ],
     );
