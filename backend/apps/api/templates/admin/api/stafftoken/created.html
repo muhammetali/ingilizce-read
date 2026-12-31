@@ -3,7 +3,7 @@
 
 {% block content %}
 <div id="content-main">
-  <p>“{{ record }}” için jeton aşağıda. Uygulamada Hakkında ekranındaki önizleme kipine yapıştırın.</p>
+  <p>“{{ record }}” için jeton aşağıda. Uygulamanın geliştirme derlemesinde, Hakkında ekranındaki önizleme kipine yapıştırın; mağazadaki uygulamada bu kip yoktur.</p>
   <p><label for="token">Jeton</label> <input id="token" type="text" value="{{ token }}" size="50" readonly></p>
   <p><strong>Bu sayfadan ayrılınca jeton bir daha gösterilmez.</strong> Kaybolursa bunu silip yenisini oluşturun.</p>
   <p><a href="{% url opts|admin_urlname:'changelist' %}">Jeton listesine dön</a></p>

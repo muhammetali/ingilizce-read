@@ -6,7 +6,7 @@ import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Which app this is, how its stories are made, and whose work is in it.
-class AboutScreen extends ConsumerStatefulWidget {
+class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key, required this.onBack, required this.onPreview});
 
   final VoidCallback onBack;
@@ -14,29 +14,20 @@ class AboutScreen extends ConsumerStatefulWidget {
   /// Null in the preview itself.
   final VoidCallback? onPreview;
 
-  /// How often the version has to be touched before the way to the preview shows. It is of use to the staff only.
-  static const touches = 7;
-
   @override
-  ConsumerState<AboutScreen> createState() => _AboutScreenState();
-}
-
-class _AboutScreenState extends ConsumerState<AboutScreen> {
-  int _touches = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final version = switch (ref.watch(appVersionProvider).value) {
       null => null,
       (:final name, :final build) => texts.about_version(name, build),
     };
-    final offersPreview = _touches >= AboutScreen.touches || ref.watch(envProvider).environment == AppEnvironment.dev;
+    // The shops are told that no part of the app is closed to anybody, so their build must not lead to the preview.
+    final offersPreview = ref.watch(envProvider).environment == AppEnvironment.dev;
     return Scaffold(
       body: TitledPage(
         title: texts.about_title,
-        back: BackArrow(label: texts.back, onPressed: widget.onBack),
+        back: BackArrow(label: texts.back, onPressed: onBack),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.screen, Space.s6, Space.screen, Space.s4),
@@ -46,12 +37,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                 const Wordmark(),
                 if (version != null) ...[
                   const SizedBox(height: Space.s3),
-                  GestureDetector(
-                    onTap: () => setState(() => _touches++),
-                    // Nothing that a screen reader should offer to everybody.
-                    excludeFromSemantics: true,
-                    child: Text(version, style: AppText.body.copyWith(color: colors.pencil)),
-                  ),
+                  Text(version, style: AppText.body.copyWith(color: colors.pencil)),
                 ],
                 const SizedBox(height: Space.s6),
                 Text(texts.about_stories, style: AppText.body.copyWith(color: colors.ink)),
@@ -64,7 +50,7 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                 showLicensePage(context: context, applicationName: Wordmark.name, applicationVersion: version),
           ),
           const Divider(indent: Space.screen, endIndent: Space.screen),
-          if (widget.onPreview case final onPreview? when offersPreview) ...[
+          if (onPreview case final onPreview? when offersPreview) ...[
             SettingTile(title: texts.preview_title, onPressed: onPreview),
             const Divider(indent: Space.screen, endIndent: Space.screen),
           ],

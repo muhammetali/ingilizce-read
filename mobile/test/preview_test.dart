@@ -101,14 +101,13 @@ void main() {
   }
 
   group('the way in', () {
-    testWidgets('shows in the shops only after seven touches of the version', (tester) async {
+    testWidgets('is not in the app of the shops, however often the version is touched', (tester) async {
       await openAbout(tester, environment: AppEnvironment.prod);
-      for (var touch = 1; touch <= AboutScreen.touches; touch++) {
-        expect(find.text('Önizleme kipi'), findsNothing);
+      for (var touch = 0; touch < 20; touch++) {
         await tester.tap(find.text('Sürüm 1.2.3 (7)'));
         await tester.pump();
       }
-      expect(find.text('Önizleme kipi'), findsOneWidget);
+      expect(find.text('Önizleme kipi'), findsNothing);
     });
 
     testWidgets('is always there while the app is being made', (tester) async {
