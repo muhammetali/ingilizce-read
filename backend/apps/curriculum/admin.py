@@ -64,3 +64,8 @@ class LexemeAdmin(admin.ModelAdmin):
     list_select_related = ("level",)
     search_fields = ("lemma",)
     inlines = (LexemeGlossInline,)
+
+    def save_model(self, request, obj, form, change):
+        if "level" in form.changed_data:
+            obj.source = models.Lexeme.MANUAL
+        super().save_model(request, obj, form, change)

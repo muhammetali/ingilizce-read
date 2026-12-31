@@ -636,6 +636,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get about_credits_voices => 'Sesler: Kokoro-82M modeli, Apache License 2.0.';
 
   @override
+  String get about_credits_words =>
+      'Kelime seviyeleri: The CEFR-J Wordlist Version 1.6. Derleyen: Yukio Tono, Tokyo University of Foreign Studies. 31.12.2026’da alındığı yer: https://www.cefr-j.org/download.html';
+
+  @override
+  String get about_credits_words_note => 'CEFR-J projesi bu uygulamayı resmî olarak onaylamaz, denetlemez ve önermez.';
+
+  @override
   String get preview_title => 'Önizleme kipi';
 
   @override

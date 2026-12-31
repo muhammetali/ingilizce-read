@@ -87,3 +87,9 @@ def _names(words: Sequence[tuple[str, WordForm]]) -> set[str]:
         and text[:1].isupper()
         and text.lower() not in lowercase
     }
+
+
+def listed_form(headword: str, language_code: str) -> str:
+    """A word of a list, written like the base forms above."""
+    stem = headword.rstrip(".")
+    return stem if stem in rules_of(language_code).capital_words else stem.lower()

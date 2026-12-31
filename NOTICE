@@ -17,4 +17,11 @@ espeak-ng (GPL 3.0) is used by that production step only and is not shipped.
 
 Word lists
 ----------
-None yet.
+The levels of the words come from:
+  The CEFR-J Wordlist Version 1.6. Compiled by Yukio Tono, Tokyo University of
+  Foreign Studies. Retrieved from https://www.cefr-j.org/download.html on
+  31/12/2026.
+It is used with the permission of its compiler. The CEFR-J Project does not
+officially endorse, supervise, or recommend Litline. The list is not part of
+this repository or of the app and has terms of its own: whoever wants to use it
+gets it from its makers.

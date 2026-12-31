@@ -190,6 +190,8 @@ class PartOfSpeech(models.TextChoices):
 class Lexeme(TimeStampedModel):
     """A dictionary word: one base form with one part of speech."""
 
+    MANUAL = "manual"
+    """The source of a word whose level somebody gave in the panel. No list changes it."""
     FROM_STORY = "story"
     """The source of a word that no list has: it came up in a story, and its level is not known."""
     BASIC = "basic"
@@ -202,7 +204,7 @@ class Lexeme(TimeStampedModel):
         Level, models.PROTECT, related_name="lexemes", verbose_name="seviye", null=True, blank=True
     )
     rank = models.PositiveIntegerField("sıklık sırası", null=True, blank=True)
-    source = models.CharField("kaynak", max_length=20, default="manual", help_text="Geldiği kelime listesi.")
+    source = models.CharField("kaynak", max_length=20, default=MANUAL, help_text="Geldiği kelime listesi.")
 
     class Meta:
         verbose_name = "sözcük"

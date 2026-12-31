@@ -2,10 +2,12 @@
 
 import json
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from django.db import models, transaction
+from django.utils import timezone
 
 from .models import BannedTerm, Course, GrammarTopic, GrammarTopicText, Language, Level, LevelText, Lexeme
 
@@ -17,7 +19,8 @@ def seed_curriculum(folder: Path = SEED_DIR) -> Counter[str]:
     """Add the records of the seed files that the database lacks, and count them by model.
 
     Existing records stay as they are: after the first run the database is the source, and the admin
-    panel changes it. The files are one folder per taught language next to the two shared lists.
+    panel changes it. Only the basic words follow their file, unless the panel gave them another level.
+    The files are one folder per taught language next to the two shared lists.
     """
     added: Counter[str] = Counter()
 
@@ -56,32 +59,46 @@ def seed_curriculum(folder: Path = SEED_DIR) -> Counter[str]:
             topic = add(GrammarTopic, values, language=language, code=entry["code"])
             for support, text in entry["texts"].items():
                 add(GrammarTopicText, text, topic=topic, language=languages[support])
-        added["Lexeme"] += sum(
-            _grade(language, levels[entry["level"]], entry["pos"], entry["lemmas"])
+        words = {
+            (lemma, entry["pos"]): levels[entry["level"]]
             for entry in _read(language_folder / "words.json")
-        )
+            for lemma in entry["lemmas"]
+        }
+        added["Lexeme"] += grade_words(language, Lexeme.BASIC, words).total()
         for term in _read(language_folder / "banned.json"):
             add(BannedTerm, {}, language=language, term=term)
     return +added
 
 
-def _grade(language: Language, level: Level, pos: str, lemmas: list[str]) -> int:
-    """Give words their level, unless they have one, and return how many got it."""
-    known = {word.lemma: word for word in language.lexemes.filter(pos=pos, lemma__in=lemmas)}
-    # A story may have brought the word before anyone knew its level.
-    waiting = [word for word in known.values() if word.level_id is None and word.source == Lexeme.FROM_STORY]
-    for word in waiting:
-        word.level, word.source = level, Lexeme.BASIC
-        word.save(update_fields=("level", "source", "updated_at"))
+@transaction.atomic
+def grade_words(language: Language, source: str, levels: Mapping[tuple[str, str], Level]) -> Counter[str]:
+    """Give words the level that a list has for their base form and part of speech; count the added and the changed.
+
+    The words of the same source follow the list. A word that a story brought before anyone knew its level becomes one
+    of the list, also when the parser took it for another part of speech. All others keep their level, and none goes.
+    """
+    lowest: dict[str, Level] = {}
+    for (lemma, _), level in levels.items():
+        lowest[lemma] = min(level, lowest.get(lemma, level), key=lambda level: level.order)
+    now, known, changed = timezone.now(), set(), []
+    for word in language.lexemes.filter(lemma__in=lowest):
+        key = (word.lemma, word.pos)
+        known.add(key)
+        waits = word.level_id is None and word.source == Lexeme.FROM_STORY
+        level = levels.get(key) or (lowest[word.lemma] if waits else None)
+        if level and (waits or word.source == source) and word.level_id != level.pk:
+            word.level, word.source, word.updated_at = level, source, now
+            changed.append(word)
     new = [
-        Lexeme(language=language, lemma=lemma, pos=pos, level=level, source=Lexeme.BASIC)
-        for lemma in lemmas
-        if lemma not in known
+        Lexeme(language=language, lemma=lemma, pos=pos, level=level, source=source)
+        for (lemma, pos), level in levels.items()
+        if (lemma, pos) not in known
     ]
     for word in new:
         word.clean_fields(exclude=("language", "level"))
-    Lexeme.objects.bulk_create(new)
-    return len(waiting) + len(new)
+    Lexeme.objects.bulk_update(changed, ("level", "source", "updated_at"), batch_size=1000)
+    Lexeme.objects.bulk_create(new, batch_size=1000)
+    return Counter(added=len(new), changed=len(changed))
 
 
 def _read(path: Path) -> list[dict[str, Any]]:

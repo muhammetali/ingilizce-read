@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
@@ -285,6 +286,20 @@ void main() {
     await tester.tap(find.byTooltip('Geri'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('about the app: the word list is named as its makers ask, and as in NOTICE', (tester) async {
+    await openSettings(tester);
+    await tester.tap(find.text('Hakkında'));
+    await tester.pumpAndSettle();
+    final notice = File('../NOTICE').readAsStringSync();
+    final list = RegExp(r'The CEFR-J Wordlist Version [\d.]+\.').stringMatch(notice)!;
+    final address = RegExp(r'https://www\.cefr-j\.org/\S+').stringMatch(notice)!;
+    expect(
+      find.textContaining(RegExp('${RegExp.escape(list)}.*Yukio Tono.*${RegExp.escape(address)}')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('CEFR-J projesi bu uygulamayı resmî olarak onaylamaz'), findsOneWidget);
   });
 
   group('a version that is too old', () {

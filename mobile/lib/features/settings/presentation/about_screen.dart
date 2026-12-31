@@ -78,9 +78,16 @@ class _AboutScreenState extends ConsumerState<AboutScreen> {
                   child: Text(texts.about_credits, style: AppText.sectionTitle.copyWith(color: colors.ink)),
                 ),
                 const SizedBox(height: Space.s2),
-                Text(texts.about_credits_fonts, style: AppText.body.copyWith(color: colors.pencil)),
-                const SizedBox(height: Space.s2),
-                Text(texts.about_credits_voices, style: AppText.body.copyWith(color: colors.pencil)),
+                for (final credit in [
+                  texts.about_credits_fonts,
+                  texts.about_credits_voices,
+                  texts.about_credits_words,
+                  texts.about_credits_words_note,
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Space.s2),
+                    child: Text(credit, style: AppText.body.copyWith(color: colors.pencil)),
+                  ),
               ],
             ),
           ),

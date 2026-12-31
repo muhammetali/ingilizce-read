@@ -1150,6 +1150,18 @@ abstract class AppLocalizations {
   /// **'Sesler: Kokoro-82M modeli, Apache License 2.0.'**
   String get about_credits_voices;
 
+  /// Whose word list says at which level a word is known; its makers ask for the version and the address
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelime seviyeleri: The CEFR-J Wordlist Version 1.6. Derleyen: Yukio Tono, Tokyo University of Foreign Studies. 31.12.2026’da alındığı yer: https://www.cefr-j.org/download.html'**
+  String get about_credits_words;
+
+  /// Below the word list; its makers ask for this sentence
+  ///
+  /// In tr, this message translates to:
+  /// **'CEFR-J projesi bu uygulamayı resmî olarak onaylamaz, denetlemez ve önermez.'**
+  String get about_credits_words_note;
+
   /// The mode in which the staff see stories that are not published
   ///
   /// In tr, this message translates to:

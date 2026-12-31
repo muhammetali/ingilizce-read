@@ -78,6 +78,16 @@ def test_the_texts_name_the_owner_only_through_the_settings(name):
     assert not re.search(r"\b[\w.]+@[\w.]+\.\w+", text)
 
 
+def test_the_word_list_is_named_as_its_makers_ask_and_as_in_notice():
+    notice = " ".join((SITE.parent / "NOTICE").read_text().split())
+    citation = re.search(r"The CEFR-J Wordlist Version [\d.]+\. Compiled by .+? Foreign Studies\.", notice)
+    address = re.search(r"https://www\.cefr-j\.org/\S+", notice)
+    terms = (SITE / "kosullar.html").read_text()
+    assert citation[0] in terms
+    assert f'href="{address[0]}"' in terms
+    assert "CEFR-J projesi Litline'ı resmî olarak onaylamaz" in terms
+
+
 def test_the_app_opens_a_page_that_is_there():
     for texts in (SITE.parent / "mobile/lib/l10n").glob("app_*.arb"):
         assert (SITE / f"{json.loads(texts.read_text())['privacy_policy_page']}.html").is_file(), texts.name

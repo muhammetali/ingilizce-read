@@ -56,6 +56,12 @@ make daily-copy SERVER=SUNUCU                                           # aynıs
 make rehearsal                                                          # kurulumun, dönüşün ve yedeğin yerel provası
 ```
 
+Kelimelerin seviyesi bir listeden gelir (`NOTICE`). Liste depoda durmaz; sahibinden indirilen dosya şöyle okunur. Yeniden çalıştırılabilir: panelde elle verilen seviyeler korunur.
+
+```sh
+ssh SUNUCU 'docker exec -i litline-web-1 python manage.py import_wordlist - --language en --source cefrj' <DOSYA
+```
+
 Sunucu her gece 04.15'te kendi yedeğini alır ve son on dördünü saklar. Zamanlayıcı bir kez kurulur:
 
 ```sh
