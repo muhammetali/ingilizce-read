@@ -33,6 +33,9 @@ jobs:
           persist-credentials: false
       - name: Build the image
         run: make env && docker compose build --quiet worker browser
+      # The checks run side by side. Each would make the network they share, and one of them would be refused.
+      - name: Start what they share
+        run: docker compose up -d --quiet-pull --wait postgres
       - name: Check
         run: make -j4 --output-sync ${{ matrix.checks }}
 
