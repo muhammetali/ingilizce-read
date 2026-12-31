@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens store-pictures store-build store-release store-try showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off keys-backup keys-check keys-restore makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens store-pictures store-build store-release store-try showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -88,6 +88,15 @@ daily-copy: ## Fetch it every day from now on, on a Mac (SERVER=<name in ~/.ssh/
 
 daily-copy-off: ## No longer fetch it every day; the copies stay
 	python3 tools/daily_copy.py off
+
+keys-backup: ## Lock the keys and settings that are in no repository into one file, for a place outside of this computer
+	python3 tools/keys_backup.py backup
+
+keys-check: ## Prove that the key on the clipboard opens that file and that it holds what is here now
+	python3 tools/keys_backup.py check
+
+keys-restore: ## Put the files of such a backup where they are missing: make keys-restore FROM=<file>
+	python3 tools/keys_backup.py restore $(or $(FROM),$(error Give the file: make keys-restore FROM=<file>))
 
 makemigrations: database ## Write migrations for changed models
 	$(WEB_RUN) python manage.py makemigrations
