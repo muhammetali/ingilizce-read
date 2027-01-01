@@ -43,6 +43,8 @@ void main() {
         (TranslationMode.hidden, ReadingSpeed.normal),
       ],
     );
+    // A level that this version of the app does not know is not one of beginners.
+    expect((chosen.translationFor('C1'), chosen.speedFor('C1')), (TranslationMode.hidden, ReadingSpeed.normal));
     expect((chosen.theme, chosen.voice), (null, null));
     expect((chosen.marker, chosen.pause), (MarkerColor.yellow, PauseMode.oneSecond));
     expect(chosen.readingStep, AppText.defaultReadingStep);

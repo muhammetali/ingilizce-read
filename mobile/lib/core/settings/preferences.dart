@@ -72,6 +72,21 @@ class Choice<T extends Object> {
   String _write(T value) => _names?[value] ?? value as String;
 }
 
+/// How much help a story gives to a reader who has chosen nothing.
+typedef _Help = ({ReadingSpeed speed, TranslationMode translation});
+
+/// The levels of beginners, by their code in the catalog. This is the one place where the app names a level: the
+/// catalog says which levels there are, but not what a reader needs at each.
+const _helpForBeginners = <String, _Help>{
+  'A1': (speed: ReadingSpeed.calm, translation: TranslationMode.shown),
+  'A2': (speed: ReadingSpeed.calm, translation: TranslationMode.onTap),
+};
+
+/// Every level above them, and one that this version of the app does not know.
+const _Help _helpAfterwards = (speed: ReadingSpeed.normal, translation: TranslationMode.hidden);
+
+_Help _helpAt(String level) => _helpForBeginners[level] ?? _helpAfterwards;
+
 /// What the reader has chosen, and what holds where they have chosen nothing.
 @immutable
 class Preferences {
@@ -95,17 +110,10 @@ class Preferences {
   ClockTime get reminderTime => Choice.reminderTime._read(_stored) ?? const ClockTime.stored('20:00');
 
   /// Beginners hear the stories a little slower.
-  ReadingSpeed speedFor(String level) =>
-      Choice.speed._read(_stored) ?? (level.startsWith('A') ? ReadingSpeed.calm : ReadingSpeed.normal);
+  ReadingSpeed speedFor(String level) => Choice.speed._read(_stored) ?? _helpAt(level).speed;
 
   /// The help fades as the level rises.
-  TranslationMode translationFor(String level) =>
-      Choice.translation._read(_stored) ??
-      switch (level) {
-        'A1' => TranslationMode.shown,
-        'A2' => TranslationMode.onTap,
-        _ => TranslationMode.hidden,
-      };
+  TranslationMode translationFor(String level) => Choice.translation._read(_stored) ?? _helpAt(level).translation;
 
   @override
   bool operator ==(Object other) => other is Preferences && mapEquals(other._stored, _stored);
