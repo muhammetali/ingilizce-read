@@ -3,6 +3,7 @@ import re
 
 import pytest
 from django.contrib.auth.models import Permission, User
+from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -17,6 +18,7 @@ from apps.pipeline.samples import load_samples
 from apps.pipeline.steps.check import check_story
 from apps.pipeline.tests.factories import make_finished_story
 from apps.pipeline.worker import Worker
+from apps.remote_config.models import ConfigEntry, defaults
 from apps.review.forms import CHECKLIST
 
 pytestmark = pytest.mark.django_db
@@ -77,6 +79,23 @@ def test_the_page_shows_what_a_reader_gets_and_what_is_wrong(admin_client, story
     for part in ("story", "words"):
         sound = admin_client.get(player[part], headers={"Range": "bytes=0-9"})
         assert (sound.status_code, sound["Content-Type"], len(sound.content)) == (206, "audio/mp4", 10)
+
+
+def test_the_marker_is_as_far_ahead_of_the_sound_as_in_the_app(admin_client, story):
+    def lead():
+        cache.clear()
+        players = re.search(r'<script id="sounds"[^>]*>(.*?)</script>', show(admin_client, story), re.S)[1]
+        return [player["lead_ms"] for player in json.loads(players)]
+
+    first = {key: entry["value"] for key, entry in defaults().items() if key.startswith("highlight_lead_ms_")}
+    assert len(first) == 2
+    assert lead() == [max(first.values())]
+    # The app takes the number from the settings; the page has no number of its own.
+    ConfigEntry.objects.create(key="highlight_lead_ms_android", value=max(first.values()) + 35)
+    assert lead() == [max(first.values()) + 35]
+    # Two phones, two numbers: the page shows the earliest that a reader can see the marker move.
+    ConfigEntry.objects.create(key="highlight_lead_ms_ios", value=5)
+    assert lead() == [max(first.values()) + 35]
 
 
 def test_the_page_needs_the_same_queries_for_a_story_of_any_length(admin_client, story, django_assert_num_queries):

@@ -21,6 +21,10 @@ from apps.content.models import (
 )
 from apps.curriculum.models import Language
 from apps.pipeline.steps.speak import unspoken
+from apps.remote_config.services import app_config
+
+LEAD_SETTINGS = "highlight_lead_ms_"
+"""One setting for each kind of phone."""
 
 
 @dataclass(frozen=True)
@@ -107,6 +111,15 @@ def players_of(story: Story, lines: list[Line]) -> list[Narration]:
         for narration in narrations.order_by("-voice__is_default", "voice__code")
         if [len(entry["tokens"]) for entry in narration.timings] == counts
     ]
+
+
+def highlight_lead_ms() -> int:
+    """How far the marker of a word is ahead of its sound, in milliseconds.
+
+    The number is the app's own setting, as it stands now. Where the phones differ, the page shows the earliest that a
+    reader can see the marker move.
+    """
+    return max(value for key, value in app_config().items() if key.startswith(LEAD_SETTINGS))
 
 
 def _line(sentence: Sentence) -> Line:

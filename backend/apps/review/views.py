@@ -187,6 +187,7 @@ def _player(story: Story, narration: page.Narration) -> dict:
         "story": address["story"],
         "words": address["words"],
         "sentences": narration.timings,
+        "lead_ms": page.highlight_lead_ms(),
         "clips": [[narration.words["clips"][clip] for clip in sentence] for sentence in narration.words["sentences"]],
     }
 

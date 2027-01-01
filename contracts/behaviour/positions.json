@@ -15,5 +15,14 @@
     {"at_ms": 2399, "sentence": 1, "token": 1, "because": "between sentences the last word stays"},
     {"at_ms": 2400, "sentence": 2, "token": 0, "because": "a sentence may have one word"},
     {"at_ms": 60000, "sentence": 2, "token": 0, "because": "after the end the last word of the story stays"}
+  ],
+  "lead_cases": [
+    {"at_ms": 600, "lead_ms": 0, "sentence": 0, "token": 1, "because": "without a lead the marker goes with the sound"},
+    {"at_ms": 140, "lead_ms": 60, "sentence": 0, "token": 0, "because": "the first word is marked the lead before it is heard"},
+    {"at_ms": 539, "lead_ms": 60, "sentence": 0, "token": 0, "because": "a word keeps the marker until the lead before the next one"},
+    {"at_ms": 540, "lead_ms": 60, "sentence": 0, "token": 1, "because": "the marker moves the lead before the sound of a word"},
+    {"at_ms": 1239, "lead_ms": 60, "sentence": 0, "token": 1, "because": "between sentences the last word stays until the lead before the next"},
+    {"at_ms": 1240, "lead_ms": 60, "sentence": 1, "token": 0, "because": "a sentence begins the lead before its first word"},
+    {"at_ms": 1600, "lead_ms": 100, "sentence": 1, "token": 1, "because": "another lead is another place"}
   ]
 }

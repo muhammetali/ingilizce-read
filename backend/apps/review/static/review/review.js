@@ -26,6 +26,14 @@ export function locate(sentences, position) {
   return { sentence, token: lastStarted(sentences[sentence].tokens.map((word) => word[1]), position) };
 }
 
+/** Which sentence and which word the marker is on at a position: it is ahead of the sound by the lead, as in the app
+ *  (packages/reader/lib/src/controller.dart). The lead is the app's own setting and comes with the page; both sides are
+ *  tested with the lead_cases of contracts/behaviour/positions.json. */
+export function marked(sentences, position, lead) {
+  if (!Number.isFinite(lead)) throw new Error('The page did not say the lead of the marker.');
+  return locate(sentences, position + lead);
+}
+
 const POLL_MS = 3000;
 
 function start() {
@@ -61,7 +69,8 @@ function start() {
 
   function mark() {
     const position = Math.round(audio.currentTime * 1000);
-    const { sentence, token } = sound && audio.currentTime > 0 ? locate(sound.sentences, position) : {};
+    const isHeard = sound && audio.currentTime > 0;
+    const { sentence, token } = isHeard ? marked(sound.sentences, position, sound.lead_ms) : {};
     const now = [
       document.getElementById(`sentence-${sentence}`),
       document.querySelector(`[data-word="${sentence}:${token}"]`),
