@@ -1,7 +1,6 @@
 import 'dart:math';
 
-/// How many wrong answers stand beside the right one.
-const wrongMeaningCount = 2;
+import 'package:litline/core/config/questions.dart';
 
 /// Chooses from [sources] meanings that nobody could take for one of [right] or for each other. A later source is only
 /// asked when those before it do not give enough. Null when all of them do not.
@@ -11,7 +10,7 @@ List<String>? wrongMeanings(List<String> right, {required List<Iterable<String>>
     for (final meaning in source.toList()..shuffle(random)) {
       if ([...right, ...wrong].any((taken) => meanAlike(meaning, taken))) continue;
       wrong.add(meaning);
-      if (wrong.length == wrongMeaningCount) return wrong;
+      if (wrong.length == wrongOptions) return wrong;
     }
   }
   return null;

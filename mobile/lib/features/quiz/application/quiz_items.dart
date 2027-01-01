@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:api_client/api_client.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:litline/core/config/questions.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/met_word.dart';
@@ -159,7 +160,7 @@ ListeningQuestion? _listeningQuestion(OpenStory opened, LocalDay day, Random ran
     for (final sentence in sentences)
       if (sentence.tokens.length >= _leastWordsToHear) sentence,
   ];
-  if (longEnough.isEmpty || sentences.length < 3) return null;
+  if (longEnough.isEmpty || sentences.length <= wrongOptions) return null;
   final ofTheDay = _seeded('${opened.row.id} ${day.iso}');
   final heard = longEnough[ofTheDay.nextInt(longEnough.length)];
   int difference(ReaderSentence other) => (other.tokens.length - heard.tokens.length).abs();
@@ -168,7 +169,11 @@ ListeningQuestion? _listeningQuestion(OpenStory opened, LocalDay day, Random ran
     for (final sentence in sentences)
       if (sentence != heard) (sentence, ofTheDay.nextDouble()),
   ]..sort((a, b) => _firstOf(difference(a.$1).compareTo(difference(b.$1)), a.$2.compareTo(b.$2)));
-  final (options, answer) = _mixed([heard.text, for (final (sentence, _) in others.take(2)) sentence.text], 0, random);
+  final (options, answer) = _mixed(
+    [heard.text, for (final (sentence, _) in others.take(wrongOptions)) sentence.text],
+    0,
+    random,
+  );
   return ListeningQuestion(
     index: heard.index,
     sentence: heard,
