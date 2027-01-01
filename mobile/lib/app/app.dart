@@ -67,9 +67,7 @@ class LitlineApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppColors.of(context).brightness == Brightness.dark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
+        value: systemBarsOn(AppColors.of(context)),
         child: LearnedLanguage(
           locale: learned,
           child: MediaQuery.withClampedTextScaling(maxScaleFactor: largestTextScale, child: child!),
@@ -77,4 +75,20 @@ class LitlineApp extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The bars of the phone, above and below the app, on a paper: they have its colour, and what they show is dark on a
+/// light paper and light on a dark one.
+///
+/// Android up to 14 paints the bars in these colours. From 15 on it ignores them: the app reaches from edge to edge and
+/// the paper itself is seen behind the bars. The iPhone has only the bar at the top and is told how bright it is.
+SystemUiOverlayStyle systemBarsOn(AppColors colors) {
+  final signs = colors.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: colors.paper,
+    statusBarIconBrightness: signs,
+    statusBarBrightness: colors.brightness,
+    systemNavigationBarColor: colors.paper,
+    systemNavigationBarIconBrightness: signs,
+  );
 }

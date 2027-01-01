@@ -2,17 +2,20 @@ import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/core/settings/preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/app.dart';
 import 'support/fake_content.dart';
 import 'support/screens.dart';
 
-Future<void> open(WidgetTester tester) async {
+Future<ProviderContainer> open(WidgetTester tester) {
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   addTearDown(tester.view.reset);
-  await openApp(tester, FakeContent()..publish(catalog()));
+  return openApp(tester, FakeContent()..publish(catalog()));
 }
 
 Finder title(String text) => find.descendant(of: find.byType(TitledPage), matching: find.text(text));
@@ -51,6 +54,22 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpAndSettle();
     expect(paper(), AppColors.night.paper);
+  });
+
+  testWidgets('the bars of the phone take the paper: its colour, and signs that can be seen on it', (tester) async {
+    final container = await open(tester);
+    for (final paper in PaperTheme.values) {
+      await container.read(preferencesStoreProvider).choose(Choice.theme, paper);
+      await tester.pumpAndSettle();
+      final colors = AppColors.forPaper(paper);
+      final signs = colors.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+      final bars = SystemChrome.latestStyle!;
+      expect(bars.statusBarColor, colors.paper, reason: '$paper: the bar at the top');
+      expect(bars.statusBarIconBrightness, signs, reason: '$paper: the signs at the top');
+      expect(bars.statusBarBrightness, colors.brightness, reason: '$paper: what the iPhone is told');
+      expect(bars.systemNavigationBarColor, colors.paper, reason: '$paper: the bar at the bottom');
+      expect(bars.systemNavigationBarIconBrightness, signs, reason: '$paper: the signs at the bottom');
+    }
   });
 
   testWidgets('follows the text size of the phone up to 1.6 and fits on a small one', (tester) async {
