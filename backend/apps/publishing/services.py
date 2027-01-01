@@ -7,19 +7,21 @@ The records are written before it in the same transaction, so a failure leaves b
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import BinaryIO
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max, QuerySet
 
-from apps.audio.models import Voice
+from apps.audio.models import Narration, Voice
 from apps.content.models import Story
 from apps.content.services import change_status
 from apps.curriculum.models import Course, Language, Level, LevelText, Unit, UnitText
 
 from . import schemas
 from .files import (
+    AUDIO,
     COURSE_INDEX_PATH,
     JSON,
     PublishedFile,
@@ -130,6 +132,29 @@ def preview_catalog(course: Course) -> schemas.CatalogManifest:
     if not entries:
         raise ValidationError(_nothing_to_show("Önizlenecek", skipped))
     return _manifest(course, _next_version(course), entries)
+
+
+def preview_story(public_id: UUID, *, support: str, voice: str) -> StoryPackage:
+    """One story that readers may not see yet, with one voice, as it would be published. Writes nothing.
+
+    What is not there raises the `DoesNotExist` of its record; a story that is not finished, `PackageError`.
+    """
+    story = _previewed(public_id)
+    language = Language.objects.get(code=support)
+    speaker = Voice.objects.get(code=voice, language=story.language)
+    return build_story(story, language, [speaker])
+
+
+def preview_sound(public_id: UUID, *, voice: str, words: bool) -> tuple[BinaryIO, str]:
+    """A sound of such a story, opened, and its kind of content: the narration, or the words one by one."""
+    narration = Narration.objects.get(story=_previewed(public_id), voice__code=voice)
+    file = narration.words_file if words else narration.file
+    return file.open("rb"), AUDIO
+
+
+def _previewed(public_id: UUID) -> Story:
+    stories = Story.objects.exclude(status=Story.Status.ARCHIVED).select_related("unit__level__language")
+    return stories.get(public_id=public_id)
 
 
 def _next_catalog(course: Course) -> tuple[schemas.CatalogManifest, dict[UUID, StoryPackage], dict[Story, str]]:

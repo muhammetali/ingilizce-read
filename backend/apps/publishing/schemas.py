@@ -19,6 +19,9 @@ from apps.curriculum.models import PartOfSpeech
 
 SCHEMA_VERSION = 1
 
+POINTER_PATH = "v1/courses/{course}/current.json"
+"""The one address that the app has to know; it finds every other file from there."""
+
 Index = Annotated[int, Field(ge=0)]
 Milliseconds = Annotated[int, Field(ge=0)]
 Text = Annotated[str, Field(min_length=1)]

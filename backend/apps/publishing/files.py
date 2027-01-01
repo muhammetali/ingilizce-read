@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
-from .schemas import Document, FileRef
+from .schemas import POINTER_PATH, Document, FileRef
 
 JSON = "application/json"
 AUDIO = "audio/mp4"
@@ -27,10 +27,6 @@ def sha256(data: bytes) -> str:
 
 def short(digest: str) -> str:
     return digest[:16]
-
-
-POINTER_PATH = "v1/courses/{course}/current.json"
-"""The one address that the app has to know; it finds every other file from there."""
 
 
 def pointer_path(course: str) -> str:

@@ -3,8 +3,8 @@
 from typing import Literal
 from uuid import UUID
 
-from django.core.exceptions import ValidationError
-from django.http import FileResponse, HttpRequest, HttpResponse
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.http import FileResponse, Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -13,13 +13,9 @@ from ninja.errors import HttpError
 
 from apps.api.auth import StaffTokenAuth
 from apps.api.schemas import ErrorResponse, StoryPreview
-from apps.audio.models import Narration, Voice
-from apps.content.models import Story
-from apps.curriculum.models import Course, Language
-from apps.publishing.files import AUDIO
-from apps.publishing.packages import PackageError, build_story
+from apps.curriculum.models import Course
 from apps.publishing.schemas import CatalogManifest, CatalogStory, NarrationFiles, StoryFiles
-from apps.publishing.services import preview_catalog
+from apps.publishing.services import PackageError, preview_catalog, preview_sound, preview_story
 
 # by_alias: the packages call one of their fields `schema`, a name a Python class cannot use.
 router = Router(auth=StaffTokenAuth(), by_alias=True)
@@ -53,11 +49,10 @@ def catalog(request: HttpRequest, response: HttpResponse, course: str) -> Catalo
 def story(request: HttpRequest, response: HttpResponse, public_id: UUID, support: str, voice: str) -> StoryPreview:
     """The files of one story in one answer, made by the code that publishes them."""
     response["Cache-Control"] = "no-store"
-    found = _story(public_id)
-    language = get_object_or_404(Language, code=support)
-    speaker = get_object_or_404(Voice, code=voice, language=found.language)
     try:
-        package = build_story(found, language, [speaker])
+        package = preview_story(public_id, support=support, voice=voice)
+    except ObjectDoesNotExist as error:
+        raise Http404 from error
     except PackageError as error:
         raise HttpError(409, str(error)) from error
     narration = package.narrations[0]
@@ -76,19 +71,15 @@ def story(request: HttpRequest, response: HttpResponse, public_id: UUID, support
     "/stories/{uuid:public_id}/{voice}/{sound}", response=ERRORS, url_name="preview_sound", include_in_schema=False
 )
 def sound(request: HttpRequest, public_id: UUID, voice: str, sound: Sound) -> FileResponse:
-    narration = get_object_or_404(Narration, story=_story(public_id), voice__code=voice)
-    file = narration.file if sound == "audio" else narration.words_file
     try:
-        response = FileResponse(file.open("rb"), content_type=AUDIO)
+        opened, content_type = preview_sound(public_id, voice=voice, words=sound == "words")
+    except ObjectDoesNotExist as error:
+        raise Http404 from error
     except FileNotFoundError as error:
         raise HttpError(409, f"{voice} sesinin dosyası bulunamadı.") from error
+    response = FileResponse(opened, content_type=content_type)
     response["Cache-Control"] = "no-store"
     return response
-
-
-def _story(public_id: UUID) -> Story:
-    stories = Story.objects.exclude(status=Story.Status.ARCHIVED).select_related("unit__level__language")
-    return get_object_or_404(stories, public_id=public_id)
 
 
 def _sound_path(story_id: UUID, voice: str, sound: Sound) -> str:

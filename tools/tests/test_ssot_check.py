@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import ssot_check
+
 SCRIPT = Path(__file__).resolve().parents[1] / "ssot_check.py"
 
 APP = "mobile/lib/app/app.dart"
@@ -13,6 +15,7 @@ PALETTE = "packages/design_system/lib/src/palette.dart"
 READER = "packages/reader/lib/src/reader_view.dart"
 LIBRARY = "mobile/lib/features/library/presentation/library_screen.dart"
 SERVICE = "backend/apps/content/services.py"
+PUBLISHING = "backend/apps/publishing/services.py"
 CONTRACT = "contracts/openapi.json"
 
 # A small repository without a problem.
@@ -39,6 +42,16 @@ MODELS = env.optional("MODEL_FOLDER")
     "infra/docker/worker.Dockerfile": "FROM web\nENV MODEL_FOLDER=/opt/models\n",
     SERVICE: "from django.conf import settings\n",
     "backend/apps/content/tests/test_services.py": 'language = "en"\nimport anthropic\n',
+    # An app uses the records of the apps below it and what they offer; its tests may use anything.
+    PUBLISHING: (
+        "from apps.content.models import Story\n"
+        "from apps.content.services import change_status\n"
+        "from apps.core.storage import work_storage\n"
+        "from apps.curriculum import models, selectors\n"
+        "from .packages import build_story\n"
+    ),
+    "backend/apps/publishing/tests/test_services.py": "from apps.pipeline.queue import take\n",
+    "backend/apps/publishing/migrations/0002_b.py": "import apps.review.forms\n",
     "backend/apps/pipeline/providers/claude.py": "def f():\n    import anthropic\n",
     "backend/apps/remote_config/defaults.json": '[{"key": "ads_enabled", "value": false}]',
     CONTRACT: '{"components": {"schemas": {"RemoteConfig": {"properties": {"ads_enabled": {}}}}}}',
@@ -227,6 +240,31 @@ VIOLATIONS = {
         1,
         "another feature",
     ),
+    "an app above its place": (SERVICE, "from apps.publishing.services import publish\n", 1, "may not depend on"),
+    "an app above its place, imported whole": (
+        "backend/apps/audio/models.py",
+        "import x\nimport apps.assessment.models\n",
+        2,
+        "may not depend on",
+    ),
+    "the inside of another app": (
+        PUBLISHING,
+        CLEAN[PUBLISHING] + "def f():\n    from apps.audio.sound import cut\n",
+        7,
+        "the inside of audio",
+    ),
+    "the inside of another app, by its name": (
+        "backend/apps/review/views.py",
+        "from apps.pipeline import queue\n",
+        1,
+        "the inside of pipeline",
+    ),
+    "an app that the table does not know": (
+        "backend/apps/billing/models.py",
+        "from apps.content.models import Story\n",
+        1,
+        "billing is not in the table",
+    ),
     "a setting the app does not know": (
         "backend/apps/remote_config/defaults.json",
         '[{"key": "ads_enabled"}, {"key": "new_key"}]',
@@ -268,6 +306,31 @@ def test_a_secret_is_not_shown(check):
 def test_an_exception_needs_a_reason(check):
     assert check({SERVICE: 'x = "tr"  # ssot-ok: the language of the panel\n'}).returncode == 0
     assert check({SERVICE: 'x = "tr"  # ssot-ok:\n'}).returncode == 1
+
+
+def test_a_leak_that_is_known_by_name_is_let_through_until_it_is_closed(check):
+    path, module = "backend/apps/review/services.py", "pipeline.queue"
+    assert [leak for leak in ssot_check.KNOWN_LEAKS if leak[0] == path] == [(path, module)]
+    assert check({path: f"from apps.{module} import check_free\n"}).returncode == 0
+    result = check({path: "from apps.pipeline.services import check_free\n"})
+    assert result.returncode == 1
+    assert f"{path}:1: no longer reaches into {module}" in result.stdout, result.stdout
+
+
+def test_every_app_of_the_backend_is_in_the_table_and_uses_only_apps_that_are():
+    apps = {folder.name for folder in (SCRIPT.parents[1] / "backend/apps").iterdir() if (folder / "apps.py").is_file()}
+    assert set(ssot_check.APP_MAY_USE) == apps
+    assert {used for uses in ssot_check.APP_MAY_USE.values() for used in uses} <= apps
+    assert all("core" not in uses for uses in ssot_check.APP_MAY_USE.values()), "core is open to every app anyway"
+
+
+def test_no_app_of_the_backend_can_reach_itself_through_others():
+    def reach(app: str, seen: frozenset[str] = frozenset()) -> set[str]:
+        assert app not in seen, f"{app} depends on itself through {sorted(seen)}"
+        return {app}.union(*(reach(used, seen | {app}) for used in ssot_check.APP_MAY_USE[app]))
+
+    for app in ssot_check.APP_MAY_USE:
+        reach(app)
 
 
 def test_no_list_of_files_is_an_error_not_a_pass(tmp_path):

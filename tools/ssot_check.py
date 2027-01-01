@@ -16,6 +16,7 @@ from functools import cache
 from pathlib import Path
 
 EXCEPTION = re.compile(r"ssot-ok: \S+")
+SCRIPT = "tools/ssot_check.py"
 
 ENV_EXAMPLE = ".env.example"
 SERVER_ENV_EXAMPLE = "infra/server/.env.example"
@@ -24,6 +25,38 @@ CONTRACT = "contracts/openapi.json"
 
 # The only places that may import the library of a provider.
 PROVIDER_CODE = ("backend/apps/pipeline/providers/", "backend/apps/publishing/storage.py")
+# Which apps of the backend an app may import. The table has no way back up: nobody imports `api` or `review`.
+# `core` is what all of them share, and every app may use all of it.
+BACKEND_APPS = "backend/apps/"
+APP_MAY_USE = {
+    "core": (),
+    "curriculum": (),
+    "remote_config": (),
+    "content": ("curriculum",),
+    "assessment": ("content", "curriculum"),
+    "audio": ("content", "curriculum"),
+    "publishing": ("content", "assessment", "audio", "curriculum"),
+    "pipeline": ("curriculum", "content", "assessment", "audio", "publishing"),
+    "api": ("publishing", "remote_config", "curriculum"),
+    "review": ("content", "assessment", "audio", "curriculum", "pipeline", "publishing"),
+}
+# What an app shows to the others: its records, what it offers to be called, what it offers to be read, and the shapes
+# of the contract. Every other file is its inside.
+OPEN_MODULES = ("models", "services", "selectors", "schemas")
+# Imports that went past this when the check was written (2027-01-01, card #14): the file, and what it reaches into.
+# They are named so that every new one is red. A line leaves the list when its import is gone; none is added.
+KNOWN_LEAKS = frozenset(
+    {
+        ("backend/apps/pipeline/services.py", "publishing.packages"),
+        ("backend/apps/publishing/packages.py", "assessment.word_questions"),
+        ("backend/apps/review/forms.py", "pipeline.language.words"),
+        ("backend/apps/review/forms.py", "pipeline.lexemes"),
+        ("backend/apps/review/page.py", "pipeline.steps.speak"),
+        ("backend/apps/review/services.py", "pipeline.queue"),
+        ("backend/apps/review/views.py", "assessment.word_questions"),
+        ("backend/apps/review/views.py", "pipeline.validators"),
+    }
+)
 # What package managers write: names of versions, which look like keys.
 LOCK_FILES = (".lock", "/Package.resolved")
 # Made from the design system by tools/site_brand.py.
@@ -41,6 +74,9 @@ ADS_CODE = "mobile/lib/features/ads/"
 # The only features that know of ads at all.
 AD_PLACES = (ADS_CODE, "mobile/lib/features/library/", "mobile/lib/features/settings/")
 
+_APP_IMPORT = re.compile(
+    r"^\s*(?:from|import)\s+apps\.(?P<app>\w+)(?P<module>(?:\.\w+)*)(?:\s+import\s+(?P<names>.*))?"
+)
 _LITERAL = r"""(?P<quote>['"])(?P<text>(?:\\.|(?!(?P=quote)).)*)(?P=quote)"""
 _WIDGET_TEXT = re.compile(r"\b(?:Text|SelectableText|TextSpan)\(\s*" + _LITERAL)
 _NAMED_TEXT = re.compile(
@@ -301,6 +337,44 @@ def provider_imports(repository: Repository) -> Iterator[Problem]:
     yield from search(repository, app, r"package:google_mobile_ads/", f"the ad network; only {ADS_CODE} imports it")
 
 
+def app_imports(repository: Repository, path: str) -> Iterator[tuple[int, str, str]]:
+    """The line, the app and the module of every import of an app of the backend: `content`, `models`."""
+    for number, line in repository.lines(path):
+        found = _APP_IMPORT.match(line)
+        if not found:
+            continue
+        app, module = found["app"], found["module"].removeprefix(".")
+        if module or found["names"] is None:
+            yield number, app, module
+            continue
+        # `from apps.content import models, services`: the names are the modules. Names on later lines are not
+        # read, and so count as the inside.
+        names = [name.split()[0] for name in found["names"].strip("() ").split(",") if name.split()]
+        for name in names or [""]:
+            yield number, app, name
+
+
+def backend_imports(repository: Repository) -> Iterator[Problem]:
+    """An app of the backend uses the apps below it only, and of those only what they show."""
+    for path in repository.code(BACKEND_APPS, suffix=".py"):
+        own = path.removeprefix(BACKEND_APPS).split("/")[0]
+        leaks = {module for leaking, module in KNOWN_LEAKS if leaking == path}
+        for number, app, module in app_imports(repository, path):
+            if app in (own, "core"):
+                continue
+            inside = f"{app}.{module}"
+            leaks.discard(inside)
+            if own not in APP_MAY_USE:
+                yield Problem(path, number, f"{own} is not in the table of the apps; see APP_MAY_USE in {SCRIPT}")
+            elif app not in APP_MAY_USE[own]:
+                yield Problem(path, number, f"{own} may not depend on {app}; see APP_MAY_USE in {SCRIPT}")
+            elif module.split(".")[0] not in OPEN_MODULES and (path, inside) not in KNOWN_LEAKS:
+                message = f"the inside of {app}; other apps use its {', '.join(OPEN_MODULES)} only"
+                yield Problem(path, number, message)
+        for module in sorted(leaks):
+            yield Problem(path, 1, f"no longer reaches into {module}; take the line from KNOWN_LEAKS in {SCRIPT}")
+
+
 def ad_gate_imports(repository: Repository) -> Iterator[Problem]:
     """Nobody is shown an ad while reading, listening, answering or reviewing."""
     paths = [path for path in repository.code("mobile/lib/features/", suffix=".dart") if not path.startswith(AD_PLACES)]
@@ -380,6 +454,7 @@ CHECKS: tuple[Callable[[Repository], Iterator[Problem]], ...] = (
     fixed_texts,
     fixed_languages,
     provider_imports,
+    backend_imports,
     ad_gate_imports,
     feature_imports,
     remote_config_keys,

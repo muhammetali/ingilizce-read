@@ -4,8 +4,7 @@ import json
 
 from pydantic.json_schema import models_json_schema
 
-from apps.publishing.files import POINTER_PATH
-from apps.publishing.schemas import SCHEMA_VERSION, CatalogPointer, CourseIndex
+from apps.publishing.schemas import POINTER_PATH, SCHEMA_VERSION, CatalogPointer, CourseIndex
 
 from .api import api
 
