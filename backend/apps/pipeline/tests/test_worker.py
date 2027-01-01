@@ -1,5 +1,7 @@
 import os
 import signal
+from datetime import timedelta
+from threading import Event
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -14,8 +16,10 @@ from apps.curriculum.models import Level
 from apps.curriculum.services import seed_curriculum
 from apps.curriculum.tests.factories import make_unit
 from apps.pipeline import queue, worker
+from apps.pipeline.answers import StoryDraft
 from apps.pipeline.errors import ProductionError
 from apps.pipeline.models import Job, StepRun, ValidationReport
+from apps.pipeline.providers import llm_provider, manual
 from apps.pipeline.providers.base import ProviderMisconfigured, ProviderRejected, ProviderUnavailable
 from apps.pipeline.registry import STEPS
 from apps.pipeline.samples import load_samples
@@ -164,6 +168,38 @@ def test_a_job_that_was_cancelled_during_a_step_begins_no_other(line):
     assert (job.status, line.ran) == (Status.CANCELLED, ["write"])
 
 
+def test_the_story_of_a_cancelled_job_is_free_once_the_worker_has_let_go(line):
+    story = make_story()
+    queue.enqueue(KIND, story)
+    seen = []
+
+    def cancelled_meanwhile(context):
+        queue.cancel(context.job)
+        # Somebody presses a button of the story now, while this step may still write.
+        with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+            queue.check_free(story)
+        seen.append("held")
+
+    line.does["write"] = cancelled_meanwhile
+    job = work()
+    assert (job.status, job.locked_by, seen, line.ran) == (Status.CANCELLED, "", ["held"], ["write"])
+    queue.check_free(story)
+
+
+def test_a_failing_step_of_a_cancelled_job_lets_go_as_well(line):
+    story = make_story()
+    queue.enqueue(KIND, story)
+
+    def cancelled_and_broken(context):
+        queue.cancel(context.job)
+        raise ProductionError("broken")
+
+    line.does["write"] = cancelled_and_broken
+    job = work()
+    assert (job.status, job.locked_by) == (Status.CANCELLED, "")
+    queue.check_free(story)
+
+
 def test_produced_from_the_queue_a_story_waits_for_its_review():
     seed_curriculum()
     sample = load_samples()[0]
@@ -198,6 +234,105 @@ def test_a_worker_that_is_told_to_stop_finishes_the_step_and_gives_the_job_back(
     assert job.steps.get().status == StepRun.Status.SUCCEEDED
     work()
     assert line.ran == ["write", "explain", "speak"]
+
+
+def test_a_worker_that_is_told_to_stop_ends_a_long_step_at_its_next_sign_of_life(line):
+    # A new version is put on the server while a step waits for hours, for an answer that is written by hand.
+    queue.enqueue(KIND)
+    this = Worker()
+
+    def long_work(context):
+        context.beat()
+        line.ran.append("going on")
+        this.stop()
+        context.beat()
+        line.ran.append("too far")
+
+    line.does["write"] = long_work
+    Job.objects.update(run_after=timezone.now())
+    assert this.work_once()
+    job = Job.objects.get()
+    # Neither an attempt nor a wait: the next worker takes the job at once.
+    assert (job.status, job.attempts, job.locked_by, line.ran) == (Status.QUEUED, 0, "", ["write", "going on"])
+    assert job.run_after <= timezone.now()
+    run = job.steps.get()
+    assert (run.status, run.log) == (StepRun.Status.FAILED, "Durduruldu.\n")
+    del line.does["write"]
+    assert Worker().work_once()
+    assert line.ran == ["write", "going on", "write", "explain", "speak"]
+    assert Job.objects.get().status == Status.SUCCEEDED
+
+
+def test_a_worker_that_stops_does_not_wait_for_an_answer_that_is_written_by_hand(line, settings, tmp_path, monkeypatch):
+    settings.LLM_PROVIDER = settings.LLM_MODEL = "manual"
+    settings.WORK_STORAGE_DIR = tmp_path
+    monkeypatch.setattr(manual, "LOOK_SECONDS", 0)
+    queue.enqueue(KIND)
+    this, looks = Worker(), []
+
+    def ask(context):
+        def beat():
+            looks.append(1)
+            if len(looks) == 3:
+                this.stop()
+            if len(looks) > 50:
+                pytest.fail("still waiting")
+            context.beat()
+
+        llm_provider().generate(system="You write.", user="A story.", schema=StoryDraft, purpose="story", beat=beat)
+
+    line.does["write"] = ask
+    Job.objects.update(run_after=timezone.now())
+    assert this.work_once()
+    job = Job.objects.get()
+    assert (job.status, job.attempts, len(looks)) == (Status.QUEUED, 0, 3)
+
+
+def test_a_worker_knows_when_it_has_been_silent_for_too_long(line):
+    # The queue takes it for gone then and gives its job to another worker.
+    queue.enqueue(KIND)
+    this, seen = Worker(), []
+    limit = queue.SILENCE_LIMIT
+
+    def silent(context):
+        now = timezone.now()
+        seen.append(this.is_silent(now + limit - timedelta(seconds=5)))
+        seen.append(this.is_silent(now + limit + timedelta(seconds=5)))
+        Job.objects.update(locked_at=now - limit * 2)
+        context.beat()
+        seen.append(this.is_silent(now + limit - timedelta(seconds=5)))
+
+    line.does["write"] = silent
+    assert not this.is_silent(timezone.now() + limit * 2), "no job at hand"
+    Job.objects.update(run_after=timezone.now())
+    assert this.work_once()
+    assert seen == [False, True, False]
+    assert not this.is_silent(timezone.now() + limit * 2), "no job at hand"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_worker_that_is_stuck_ends_its_process(line, monkeypatch):
+    # Nobody else looks at it: the container starts again, and the next worker finds the job that was left.
+    monkeypatch.setattr(queue, "SILENCE_LIMIT", timedelta(milliseconds=30))
+    monkeypatch.setattr(worker, "WATCH_SECONDS", 0.01)
+    ended, noticed = [], Event()
+
+    def give_up(code):
+        ended.append(code)
+        noticed.set()
+
+    this = Worker(give_up=give_up)
+    queue.enqueue(KIND)
+
+    def stuck(context):
+        assert noticed.wait(20), "nobody noticed"
+        this.stop()
+
+    line.does["write"] = stuck
+    this.run()
+    assert ended
+    assert set(ended) == {worker.STUCK}
+    assert not this.is_watching()
 
 
 def test_a_database_that_is_away_does_not_end_the_worker(monkeypatch):

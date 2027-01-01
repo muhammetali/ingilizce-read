@@ -24,6 +24,13 @@ def test_two_channels_are_refused():
         sound.from_wav(bytes(stereo))
 
 
+def test_a_sound_that_takes_too_long_is_given_up(monkeypatch):
+    # The program that encodes is another process; one that hangs would keep the worker for ever.
+    monkeypatch.setattr(sound, "FFMPEG_SECONDS", 0.001, raising=False)
+    with pytest.raises(sound.SoundError, match="did not finish"):
+        sound.to_m4a(hum(1500), 24_000)
+
+
 def test_silence_has_the_asked_length():
     assert sound.length_ms(sound.silence(300, 24_000), 24_000) == 300
     assert not any(sound.silence(300, 24_000))

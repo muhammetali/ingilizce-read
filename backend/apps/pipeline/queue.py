@@ -91,12 +91,17 @@ def requeue_abandoned() -> int:
         logger.warning("job %s: worker %s is gone", job.pk, job.locked_by)
         job.steps.filter(status=StepRun.Status.RUNNING).update(status=StepRun.Status.FAILED, finished_at=now)
         fail(job, "İşçi işi yarıda bıraktı.", try_again=True)
+    # Cancelled under the hands of a worker that is gone since: nobody else lets go of these.
+    Job.objects.filter(status=Status.CANCELLED, locked_at__lt=now - SILENCE_LIMIT).update(updated_at=now, **FREE)
     return len(jobs)
 
 
 @transaction.atomic
 def cancel(job: Job) -> None:
-    """A waiting job never starts; a running one stops at the next sign of life of its worker."""
+    """A waiting job never starts; a running one stops at the next sign of life of its worker.
+
+    Until then the step at hand may write, so the job stays in the hands of that worker and keeps its story: `let_go`.
+    """
     job = Job.objects.select_for_update().get(pk=job.pk)
     if job.status not in Job.ACTIVE:
         raise ValidationError(f"{job}: yalnızca sıradaki ya da çalışan iş iptal edilir.")
@@ -119,6 +124,12 @@ def retry(job: Job) -> None:
     job.save()
 
 
+def let_go(job: Job) -> None:
+    """The worker has stopped working on a job that was cancelled under its hands. Its story is free from now on."""
+    held = Job.objects.filter(pk=job.pk, status=Status.CANCELLED, locked_by=job.locked_by)
+    held.update(updated_at=timezone.now(), **FREE)
+
+
 def _update_own(job: Job, **values: object) -> None:
     """Change the job only if this worker still has it."""
     mine = Job.objects.filter(pk=job.pk, status=Status.RUNNING, locked_by=job.locked_by)
@@ -129,9 +140,9 @@ def _update_own(job: Job, **values: object) -> None:
 
 
 def check_free(subject: Story | Course) -> None:
-    """Raises while a job works on it or waits to."""
-    if active := subject.jobs.filter(status__in=Job.ACTIVE).first():
-        raise ValidationError(f"“{subject}” için bitmemiş bir iş var: {active}.")
+    """Raises while a job works on it, waits to, or was cancelled and is not out of the hands of its worker yet."""
+    if holding := subject.jobs.filter(Job.HOLDING).first():
+        raise ValidationError(f"“{subject}” için bitmemiş bir iş var: {holding}.")
 
 
 def _lock(subject: Story | Course) -> None:

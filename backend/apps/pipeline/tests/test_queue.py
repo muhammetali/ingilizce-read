@@ -179,6 +179,50 @@ def test_a_waiting_job_can_be_cancelled_and_never_starts():
         queue.cancel(job)
 
 
+def test_a_running_job_that_is_cancelled_holds_its_story_until_its_worker_lets_go():
+    story = make_story()
+    job = queue.claim("worker-1", only=queue.enqueue(KIND, story))
+    queue.cancel(job)
+    assert stored(job).status == Status.CANCELLED
+    # The step at hand may still be writing: nobody else gets the story yet.
+    for refused in (lambda: queue.check_free(story), lambda: queue.enqueue(KIND, story), lambda: queue.retry(job)):
+        with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+            refused()
+    with pytest.raises(queue.JobLost):
+        queue.beat(job)
+    queue.let_go(job)
+    assert (stored(job).status, stored(job).locked_by) == (Status.CANCELLED, "")
+    queue.check_free(story)
+    queue.enqueue(KIND, story)
+
+
+def test_a_worker_lets_go_of_its_own_job_only():
+    story = make_story()
+    job = queue.claim("worker-1", only=queue.enqueue(KIND, story))
+    Job.objects.update(locked_at=timezone.now() - queue.SILENCE_LIMIT * 2)
+    queue.requeue_abandoned()
+    Job.objects.update(run_after=timezone.now())
+    assert queue.claim("worker-2") == job
+    queue.let_go(job)
+    assert (stored(job).status, stored(job).locked_by) == (Status.RUNNING, "worker-2")
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+        queue.check_free(story)
+
+
+def test_a_cancelled_job_of_a_worker_that_is_gone_holds_its_story_no_longer():
+    story = make_story()
+    job = queue.claim("worker-1", only=queue.enqueue(KIND, story))
+    queue.cancel(job)
+    Job.objects.update(locked_at=timezone.now() - queue.SILENCE_LIMIT + timedelta(minutes=1))
+    assert queue.requeue_abandoned() == 0
+    with pytest.raises(ValidationError, match="bitmemiş bir iş var"):
+        queue.check_free(story)
+    Job.objects.update(locked_at=timezone.now() - queue.SILENCE_LIMIT - timedelta(minutes=1))
+    assert queue.requeue_abandoned() == 0
+    queue.check_free(story)
+    assert (stored(job).status, stored(job).locked_by, stored(job).locked_at) == (Status.CANCELLED, "", None)
+
+
 def test_a_cancelled_or_failed_job_starts_again_from_zero():
     job = running()
     with pytest.raises(ValidationError, match="yeniden denenir"):

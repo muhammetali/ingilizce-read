@@ -19,7 +19,7 @@ from apps.content.services import OPEN_FOR_CHANGES, change_status
 from apps.core.files import sound_response
 from apps.curriculum.models import Language
 from apps.curriculum.selectors import support_languages
-from apps.pipeline.models import Job, ValidationReport
+from apps.pipeline.models import ValidationReport
 from apps.pipeline.services import (
     accept_error,
     approval_problems,
@@ -77,7 +77,7 @@ def review(request: HttpRequest, story: Story) -> HttpResponse:
     paragraphs = page.paragraphs_of(story, language)
     lines = [line for paragraph in paragraphs for line in paragraph]
     job = story.jobs.first()
-    is_working = job is not None and job.status in Job.ACTIVE
+    is_working = job is not None and job.is_holding
     report = story.validation_reports.first()
     narrations = page.players_of(story, lines)
     context = {

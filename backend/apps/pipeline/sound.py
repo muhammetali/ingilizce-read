@@ -28,6 +28,8 @@ WORD_LOUDNESS = 0.12
 WORD_PEAK = 0.89
 OUTPUT_RATE = 44_100
 BITRATE = "64k"
+FFMPEG_SECONDS = 120
+"""ffmpeg needs a few seconds for the sound of a story. One that takes this long hangs, and would keep the worker."""
 
 
 class SoundError(ProductionError):
@@ -145,7 +147,12 @@ def from_m4a(data: bytes) -> bytes:
 
 def _ffmpeg(*arguments: str, data: bytes = b"", log_level: str = "error") -> subprocess.CompletedProcess[bytes]:
     command = ["ffmpeg", "-hide_banner", "-v", log_level, *arguments]
-    result = subprocess.run(command, input=data, capture_output=True, check=False)  # noqa: S603  (no user input)
+    try:
+        result = subprocess.run(  # noqa: S603  (no user input)
+            command, input=data, capture_output=True, check=False, timeout=FFMPEG_SECONDS
+        )
+    except subprocess.TimeoutExpired as error:
+        raise SoundError(f"ffmpeg did not finish in {FFMPEG_SECONDS} s.") from error
     if result.returncode:
         raise SoundError(f"ffmpeg failed: {result.stderr.decode(errors='replace')[-600:]}")
     return result

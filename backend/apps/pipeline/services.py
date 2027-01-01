@@ -98,7 +98,7 @@ def approval_problems(story: Story) -> list[str]:
     if not story.sentences.exists():
         return ["Hikâyenin metni yok."]
     problems = []
-    if job := story.jobs.filter(status__in=Job.ACTIVE).first():
+    if job := story.jobs.filter(Job.HOLDING).first():
         problems.append(f"Bitmemiş bir iş var: {job}.")
     report = story.validation_reports.first()
     if report is None:

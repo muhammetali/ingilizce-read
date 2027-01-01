@@ -7,10 +7,16 @@ from apps.pipeline import queue
 from apps.pipeline.models import Job, StepRun
 
 
+class WorkerStops(Exception):
+    """The worker was told to end. The step stops where it is; the next worker does it again."""
+
+
 @dataclass
 class Context:
     job: Job
     run: StepRun
+    stopping: Callable[[], bool] = lambda: False
+    """Whether the worker was told to end."""
 
     def log(self, line: str) -> None:
         """For the person who looks at the job in the panel."""
@@ -18,8 +24,10 @@ class Context:
         self.run.save(update_fields=("log", "updated_at"))
 
     def beat(self) -> None:
-        """To be called between the parts of long work. Ends the step when the job was cancelled."""
+        """To be called between the parts of long work. Ends the step when the job was cancelled or the worker ends."""
         queue.beat(self.job)
+        if self.stopping():
+            raise WorkerStops
 
 
 @dataclass(frozen=True)

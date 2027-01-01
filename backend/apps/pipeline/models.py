@@ -28,6 +28,9 @@ class Job(TimeStampedModel):
         CANCELLED = "cancelled", "iptal edildi"
 
     ACTIVE = (Status.QUEUED, Status.RUNNING)
+    HOLDING = Q(status__in=ACTIVE) | ~Q(locked_by="")
+    """The jobs that have their story or course to themselves: one that waits or works, and one that was cancelled
+    while its worker was at it, until that worker has let go. Its step may still be writing."""
 
     kind = models.CharField("tür", max_length=24, choices=Kind)
     # A job outlives its story: its model calls are the record of what the production cost.
@@ -63,6 +66,11 @@ class Job(TimeStampedModel):
 
     def __str__(self):
         return f"{self.get_kind_display()} #{self.pk}"
+
+    @property
+    def is_holding(self) -> bool:
+        """See HOLDING."""
+        return self.status in self.ACTIVE or bool(self.locked_by)
 
     @property
     def subject(self) -> Story | Course | None:

@@ -74,7 +74,7 @@
     <section id="state" data-live{% if is_working %} data-working{% endif %}>
       <h2>Durum: {{ story.get_status_display }}</h2>
       {% if job %}
-        <p>Son iş: <a href="{% url "admin:pipeline_job_change" job.pk %}">{{ job.get_kind_display }}</a>, {{ job.get_status_display }}{% if is_working %}. Sayfa iş bitince yenilenir.{% endif %}</p>
+        <p>Son iş: <a href="{% url "admin:pipeline_job_change" job.pk %}">{{ job.get_kind_display }}</a>, {{ job.get_status_display }}{% if job.status == "cancelled" and is_working %}. İşçi adımı bırakınca sayfa yenilenir.{% elif is_working %}. Sayfa iş bitince yenilenir.{% endif %}</p>
         {% if job.status == "failed" %}<p class="problem">{{ job.error }}</p>{% endif %}
       {% endif %}
       {% for problem in sound_problems %}<p class="mark">{{ problem }}</p>{% endfor %}

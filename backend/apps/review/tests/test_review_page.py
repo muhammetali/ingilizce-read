@@ -12,6 +12,7 @@ from apps.assessment.models import QuestionText
 from apps.audio.models import SentenceAudio
 from apps.content.models import Chunk, SentenceTranslation, Story, Token, TokenGloss
 from apps.curriculum.models import Lexeme, LexemeGloss
+from apps.pipeline import queue
 from apps.pipeline.models import Job, ValidationReport
 from apps.pipeline.providers.fake import FakeParser
 from apps.pipeline.samples import load_samples
@@ -250,6 +251,23 @@ def test_nothing_changes_while_a_job_works_on_the_story(admin_client, story):
         assert answer.status_code == 409
         assert "bitmemiş bir iş var" in answer.content.decode()
     assert not SentenceTranslation.objects.filter(is_edited=True).exists()
+
+
+def test_a_cancelled_job_keeps_the_story_until_its_worker_has_let_go(admin_client, story):
+    job = queue.claim("worker-1", only=queue.enqueue(Job.Kind.CHECK_STORY, story))
+    queue.cancel(job)
+    page = show(admin_client, story)
+    assert "denetim</a>, iptal edildi" in page
+    assert ("data-working" in page, "data-edit" in page) == (True, False)
+    sentence = story.sentences.first()
+    refused = fill(admin_client, address("edit", story, "sentence", sentence.pk), **{"part-0-text": "Yeni"})
+    assert (refused.status_code, "bitmemiş bir iş var" in refused.content.decode()) == (409, True)
+    admin_client.post(address("decide", story), ALL_DONE | {"status": "approved"})
+    story.refresh_from_db()
+    assert story.status == "in_review"
+    queue.let_go(job)
+    page = show(admin_client, story)
+    assert ("data-working" in page, "data-edit" in page) == (False, True)
 
 
 def test_from_the_last_error_to_the_approval(admin_client, story):
