@@ -1,6 +1,7 @@
 """What the shops say about their pictures, as far as it can be seen before the pictures are made."""
 
 import re
+import struct
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,27 @@ def test_the_names_are_different_and_there_are_enough_pictures():
     names = [picture["name"] for picture in PICTURES]
     assert len(set(names)) == len(names)
     assert max(shape.most for shape in make_store.SHAPES.values()) >= len(names) >= make_store.SHAPES["play"].most
+
+
+@pytest.mark.parametrize("picture", PICTURES, ids=lambda picture: picture["name"])
+def test_a_page_of_the_tabs_is_shown_from_edge_to_edge_on_a_tablet(picture, tmp_path):
+    # It has two columns there; what is read and answered stands in the middle, with empty room beside it.
+    width, height = make_store.SHAPES["ipad"][:2]
+    (tmp_path / f"{picture['screen']}.png").write_bytes(bytes(16) + struct.pack(">II", width, height))
+    page = make_store.page_of(picture, 1, make_store.SHAPES["ipad"], make_store.colors(), tmp_path)
+    cut_off = float(re.search(r"<img src=[^>]*left:calc\((-?[\d.]+) ", page)[1])
+    assert (cut_off == 0) == (picture["screen"] in ("library", "progress"))
+    # The picture ends before the screen does, whose last part is the line to swipe at.
+    top, begin, shown = (
+        float(re.search(pattern, page)[1])
+        for pattern in (
+            r'class="screen" style="[^"]*?top:calc\(([\d.]+) ',
+            r"<img src=[^>]*top:calc\(-([\d.]+) ",
+            r"<img src=[^>]*width:calc\(([\d.]+) ",
+        )
+    )
+    units = int(re.search(r"--units:(\d+)", page)[1])
+    assert top + 0.98 * shown * height / width - begin > units * height / width
 
 
 def test_no_picture_is_too_long_for_google_play():

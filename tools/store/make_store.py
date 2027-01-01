@@ -27,7 +27,7 @@ class Shape(NamedTuple):
     height: int
     most: int  # how many pictures the shop takes
     bar: float  # how much of the height of a screen the clock and the battery take
-    part: float = 1  # how much of the width of a screen is shown: a tablet has its words in the middle
+    part: float = 1  # how much of the width of a screen is shown, unless it is a whole one: see pictures.py
 
 
 SHAPES = {
@@ -112,6 +112,7 @@ def at(**places: float) -> str:
 def page_of(picture: dict, number: int, shape: Shape, tones: dict[str, str], screens: Path) -> str:
     """One picture. All lengths are in units of which the width has 1080; a tablet is wider, so it has more of them."""
     is_tablet = shape.part < 1
+    part = 1 if picture.get("whole") else shape.part
     units = 1500 if is_tablet else 1080
     height = units * shape.height / shape.width
     middle = units / 2
@@ -123,8 +124,8 @@ def page_of(picture: dict, number: int, shape: Shape, tones: dict[str, str], scr
     size = 132 if layout == "hero" else 112
     title_top = 0.05 * height
     top = title_top + len(picture["title"]) * size * 1.13
-    screen_width = 0.76 * units if is_tablet else 0.84 * units
-    shown_width = (screen_width - 24) / shape.part
+    screen_width = (0.86 if picture.get("whole") else 0.76) * units if is_tablet else 0.84 * units
+    shown_width = (screen_width - 24) / part
     shown_height = shown_width * tall / wide
     begin = max(shape.bar, picture.get("begin", (0, 0))[is_tablet])
     badge = rest = ""
@@ -158,7 +159,7 @@ def page_of(picture: dict, number: int, shape: Shape, tones: dict[str, str], scr
                 size_of_dark, over = art_size * 1.2, art_size * 0.1
                 behind = at(bottom=-24 - over, width=size_of_dark, height=size_of_dark, **{side: -40 - over - edge})
                 rest = f'<div class="dark" style="{behind}"></div>'
-    shown = at(top=-begin * shown_height, left=-(1 - shape.part) / 2 * shown_width, width=shown_width)
+    shown = at(top=-begin * shown_height, left=-(1 - part) / 2 * shown_width, width=shown_width)
     return (
         f'<body style="{ground_of(picture, tones)}--units:{units};--size:{size}">'
         f'<div class="screen" style="{at(left=middle - screen_width / 2, top=top, width=screen_width, bottom=0)}">'

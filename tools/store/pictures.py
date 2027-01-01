@@ -3,7 +3,8 @@
 `mark` is the part of the title that stands on a stroke of the highlighter. `screen` is a picture that
 `make store-screens` took of the running app, `art` a drawing in tools/store/art, and `layout` says where it lies.
 A large one lies under the words of the screen, which end at `words_end` of its height. `begin` is the part of the
-height that is left out above. Both are given for a phone and for a tablet. Google Play takes the first eight.
+height that is left out above. Both are given for a phone and for a tablet. `whole` is a page that fills a tablet from
+edge to edge; the others have their words in the middle there. Google Play takes the first eight.
 """
 
 PICTURES = [
@@ -49,6 +50,7 @@ PICTURES = [
         "title": ["Seviyene uygun", "kısa hikâyeler"],
         "mark": "Seviyene",
         "screen": "library",
+        "whole": True,
         "art": "shelf",
     },
     {
@@ -85,9 +87,10 @@ PICTURES = [
         "title": ["Günlük hedefini", "adım adım tamamla"],
         "mark": "Günlük hedefini",
         "screen": "progress",
+        "whole": True,
         "art": "calendar",
         "layout": "large",
-        "words_end": (0.57, 0.385),
+        "words_end": (0.57, 0.27),
     },
 ]
 
