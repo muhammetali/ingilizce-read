@@ -32,6 +32,7 @@ class Reading {
     this.mode = ReadingMode.listen,
     this.translation,
     this.finished,
+    this.isEndKept = true,
   });
 
   final OpenStory opened;
@@ -53,7 +54,10 @@ class Reading {
   /// What the reader did, once the last sentence has been heard.
   final StoryRound? finished;
 
-  Reading _having({OpenStory? opened, TranslationMode? translation, StoryRound? finished}) => Reading(
+  /// Whether the end of the story is written down. A phone without room keeps nothing of it, and the reader is told.
+  final bool isEndKept;
+
+  Reading _having({OpenStory? opened, TranslationMode? translation, StoryRound? finished, bool? isEndKept}) => Reading(
     opened: opened ?? this.opened,
     controller: controller,
     isPlaying: isPlaying,
@@ -62,6 +66,7 @@ class Reading {
     mode: mode,
     translation: translation ?? this.translation,
     finished: finished ?? this.finished,
+    isEndKept: isEndKept ?? this.isEndKept,
   );
 
   /// The second round, with the text alone.
@@ -85,6 +90,10 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
   /// Of several wishes for another voice the last one counts.
   Object? _lastWish;
   bool _isFinished = false;
+
+  /// The seconds of reading that the end of the story has taken from the meter and not written down yet.
+  int _secondsOwed = 0;
+  Future<bool>? _keeping;
   ProviderSubscription<void>? _light;
 
   String get _storyId => _which.storyId;
@@ -214,13 +223,48 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     final Reading(:mode, :opened, :time) = state.requireValue;
     // While the reader looks at the end of this story, and perhaps at its questions, the next one can arrive.
     unawaited(attempt(ref.read(storyAheadProvider).bringAfter(opened.row)));
+    // Taken from the meter once: what cannot be written now is neither lost nor counted twice later.
+    _secondsOwed += time.take();
+    final (round, isKept) = await _writeEnd(mode);
+    if (ref.mounted) state = AsyncData(state.requireValue._having(finished: round, isEndKept: isKept));
+  }
+
+  /// Writes down the time that was read and then the end itself. Gives back the round as the reader sees it, and whether
+  /// its end is kept: a phone without room keeps nothing of it, and the story is over all the same.
+  Future<(StoryRound, bool)> _writeEnd(ReadingMode mode) async {
     final log = ref.read(eventLogProvider);
-    final rounds = ref.read(storyRoundsProvider);
-    // A phone without room keeps nothing of it. The story is over all the same.
-    await attempt(time.write(log, screen: ActiveScreen.reader, storyId: _storyId));
-    final round = await rounds.current(_storyId);
-    await attempt(log.append(StoryCompleted(_storyId, mode: mode, seconds: round.time.inSeconds)));
-    if (ref.mounted) state = AsyncData(state.requireValue._having(finished: round));
+    final owed = _secondsOwed;
+    var isKept =
+        owed == 0 ||
+        await attempt(log.append(ActiveTime(seconds: owed, screen: ActiveScreen.reader, storyId: _storyId)));
+    if (isKept) _secondsOwed -= owed;
+    final written = await ref.read(storyRoundsProvider).current(_storyId);
+    // The reader sees the time that was read, also when it is not written down yet.
+    final round = isKept
+        ? written
+        : StoryRound(
+            time: written.time + Duration(seconds: owed),
+            words: written.words,
+          );
+    if (isKept) {
+      isKept = await attempt(log.append(StoryCompleted(_storyId, mode: mode, seconds: round.time.inSeconds)));
+    }
+    return (round, isKept);
+  }
+
+  /// Tries once more to write down the end of the story. Gives back whether it is kept now. Two wishes at once are
+  /// one attempt.
+  Future<bool> keepEnd() => _keeping ??= _keepEnd().whenComplete(() => _keeping = null);
+
+  Future<bool> _keepEnd() async {
+    final before = state.requireValue;
+    if (before.finished == null || before.isEndKept) return true;
+    final (round, isKept) = await _writeEnd(before.mode);
+    if (!isKept || !ref.mounted) return isKept;
+    // Unless another round has begun meanwhile, which has its own end.
+    final now = state.requireValue;
+    if (now.finished != null) state = AsyncData(now._having(finished: round, isEndKept: true));
+    return true;
   }
 
   void _keepLit() => _light = ref.listen(litScreenProvider, (_, _) {});

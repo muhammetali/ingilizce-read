@@ -520,6 +520,18 @@ abstract class AppLocalizations {
   /// **'Çevirisiz tekrar oku'**
   String get story_end_reread;
 
+  /// Under the word that says the story is finished, when the end of the story could not be written down, on a full phone for example
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâyeyi bitirdiğin kaydedilemedi.'**
+  String get story_end_not_kept;
+
+  /// Said by a screen reader while the end of the story is written down once more
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydediliyor'**
+  String get story_end_keeping;
+
   /// Leaves for the list of the stories
   ///
   /// In tr, this message translates to:

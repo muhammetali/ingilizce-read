@@ -33,6 +33,7 @@ import 'support/phone.dart';
 import 'support/screens.dart';
 
 const hint = 'Dinlemek için oynat, anlamı için kelimeye dokun.';
+const endNotKept = 'Hikâyeyi bitirdiğin kaydedilemedi.';
 
 void main() {
   late FakeContent content;
@@ -148,7 +149,9 @@ void main() {
       expect(find.text('Bitti.'), findsOneWidget);
     });
 
-    testWidgets('can be read to its end on a full phone, which keeps nothing of it', (tester) async {
+    testWidgets('can be read to its end on a full phone, which says that the end is not kept until there is room', (
+      tester,
+    ) async {
       final container = await openStory(tester);
       disk.full = true;
       await tester.tapAt(wordAt(tester, 0, 1));
@@ -162,8 +165,35 @@ void main() {
       await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(find.text('Bitti.'), findsOneWidget);
-      disk.full = false;
+      expect(find.text(endNotKept), findsOneWidget);
       expect(await written(container, EventType.storyCompleted), isEmpty);
+      // There is still no room.
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.text(endNotKept), findsOneWidget);
+      expect(await written(container, EventType.storyCompleted), isEmpty);
+      disk.full = false;
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.text(endNotKept), findsNothing);
+      expect(find.text('Yeniden dene'), findsNothing);
+      // The time that was read is kept with the end, and not a second of it twice.
+      final [time] = await written(container, EventType.activeTime);
+      expect(time['seconds'], greaterThan(0));
+      expect(await written(container, EventType.storyCompleted), [
+        {'mode': 'listen', 'seconds': time['seconds']},
+      ]);
+      final database = container.read(databaseProvider);
+      expect((await database.select(database.storyProgress).getSingle()).state, StoryState.completed);
+    });
+
+    testWidgets('that was kept at its end says nothing about keeping', (tester) async {
+      await openStory(tester);
+      await hearAll(tester, device);
+      await tester.pumpAndSettle();
+      expect(find.text('Bitti.'), findsOneWidget);
+      expect(find.text(endNotKept), findsNothing);
+      expect(find.text('Yeniden dene'), findsNothing);
     });
 
     group('at its end', () {
@@ -759,6 +789,17 @@ void main() {
       await hearAll(tester, device);
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'reader_end_again');
+    });
+
+    testOnPhones('at an end that the phone could not keep', (tester) async {
+      final container = await openStory(tester);
+      disk.full = true;
+      await hearAll(tester, device);
+      await tester.pumpAndSettle();
+      // The papers are chosen on a phone that has room again; the end is still not kept.
+      disk.full = false;
+      expect(find.text(endNotKept), findsOneWidget);
+      await expectGoodScreen(tester, container, 'reader_end_not_kept');
     });
 
     testOnPhones('with its sheets', (tester) async {

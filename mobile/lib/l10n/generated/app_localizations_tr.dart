@@ -255,6 +255,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get story_end_reread => 'Çevirisiz tekrar oku';
 
   @override
+  String get story_end_not_kept => 'Hikâyeyi bitirdiğin kaydedilemedi.';
+
+  @override
+  String get story_end_keeping => 'Kaydediliyor';
+
+  @override
   String get back_to_library => 'Kütüphaneye dön';
 
   @override

@@ -48,8 +48,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(readingProvider(_which).select((reading) => reading.value?.finished), (_, round) {
-      if (round != null) unawaited(_end(round));
+    // The round of a finished story is written anew when its end is kept later; the story ends once.
+    ref.listen(readingProvider(_which).select((reading) => reading.value?.finished), (before, round) {
+      if (before == null && round != null) unawaited(_end(round));
     });
     return switch (ref.watch(readingProvider(_which))) {
       AsyncValue(value: final reading?) => _reader(reading),
@@ -106,6 +107,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
+  Future<StoryRound?> _keepEnd() async {
+    final isKept = await _notifier.keepEnd();
+    return isKept && mounted ? ref.read(readingProvider(_which)).requireValue.finished : null;
+  }
+
   Future<void> _end(StoryRound round) async {
     // The story may end behind the settings; they are not taken away from the reader.
     await _settings;
@@ -117,6 +123,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       marker: ref.read(preferencesProvider).marker,
       round: round,
       offersReread: reading.mode == ReadingMode.listen,
+      isKept: reading.isEndKept,
+      onKeep: _keepEnd,
     );
     if (!mounted) return;
     switch (next) {
