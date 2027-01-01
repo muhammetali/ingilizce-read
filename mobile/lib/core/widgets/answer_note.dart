@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,7 +44,7 @@ class _AnswerNoteState extends State<AnswerNote> {
       },
       child: Padding(
         padding: const EdgeInsets.only(top: Space.x3),
-        child: widget.child,
+        child: Appearing(child: widget.child),
       ),
     );
   }

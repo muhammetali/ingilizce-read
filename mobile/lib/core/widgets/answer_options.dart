@@ -27,27 +27,41 @@ class AnswerOptions extends StatelessWidget {
   final bool english;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (option, text) in options.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Space.x3),
-          child: _option(AppLocalizations.of(context), option, text),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final change = Motion.of(context, Motion.quick);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (option, text) in options.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.x3),
+            // The look of an option changes with the answer: the new one fades in over the old one.
+            child: change == Duration.zero
+                ? _option(texts, option, text)
+                : AnimatedSwitcher(
+                    duration: change,
+                    switchInCurve: Motion.curve,
+                    switchOutCurve: Motion.curve,
+                    child: KeyedSubtree(key: ValueKey(_stateOf(option)), child: _option(texts, option, text)),
+                  ),
+          ),
+      ],
+    );
+  }
+
+  ChoiceState _stateOf(int option) => switch (chosen) {
+    null => ChoiceState.open,
+    _ when option == answer => ChoiceState.correct,
+    _ when option == chosen => ChoiceState.wrong,
+    _ => ChoiceState.other,
+  };
 
   Widget _option(AppLocalizations texts, int option, String text) => ChoiceOption(
     text: text,
     english: english,
     onPressed: chosen == null ? () => _choose(option) : null,
-    state: switch (chosen) {
-      null => ChoiceState.open,
-      _ when option == answer => ChoiceState.correct,
-      _ when option == chosen => ChoiceState.wrong,
-      _ => ChoiceState.other,
-    },
+    state: _stateOf(option),
     stateLabel: switch (chosen) {
       null => null,
       _ when option == answer => texts.answer_right,

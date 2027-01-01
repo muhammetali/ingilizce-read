@@ -8,6 +8,7 @@ import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/answer_note.dart';
 import 'package:litline/core/widgets/answer_options.dart';
+import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/core/widgets/meaning.dart';
 import 'package:litline/features/review/application/review_session.dart';
@@ -71,12 +72,28 @@ class _CardPage extends ConsumerWidget {
         progressLabel: texts.review_progress(shown + 1, cards.length),
         position: texts.position(shown + 1, cards.length),
       ),
+      // What an answer brings is seen coming.
       footer: switch (card.options) {
-        null when isShown => _Judgement(onJudged: (known) => notifier.judge(known: known)),
+        null when isShown => Appearing(
+          child: _Judgement(onJudged: (known) => notifier.judge(known: known)),
+        ),
         null => AppButton(label: texts.review_reveal, onPressed: notifier.showMeaning),
-        _ when chosen != null => AppButton(label: texts.go_on, onPressed: notifier.goOn),
+        _ when chosen != null => Appearing(
+          child: AppButton(label: texts.go_on, onPressed: notifier.goOn),
+        ),
         _ => null,
       },
+      children: [_card(context, notifier)],
+    );
+  }
+
+  /// The word in its sentence, what it may mean and, once that is answered, what it means. A card that follows another
+  /// one is seen coming; the first one comes with its page.
+  Widget _card(BuildContext context, ReviewSessionNotifier notifier) {
+    final texts = AppLocalizations.of(context);
+    final ReviewSession(:card, :shown, :chosen, :isShown) = session;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MarkedWord(card.word),
         if (card.sound != null)
@@ -110,6 +127,7 @@ class _CardPage extends ConsumerWidget {
           ),
       ],
     );
+    return shown == 0 ? content : Appearing(child: content);
   }
 
   Future<void> _listen(BuildContext context, ReviewSessionNotifier notifier) async {

@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:design_system/testing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/paths.dart';
@@ -14,6 +15,7 @@ import 'package:litline/core/database/tables.dart' show EventType;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
@@ -172,6 +174,68 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'^Yanlış\nDeniz buys a ticket\.')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Doğru\nA ticket$')), findsOneWidget);
       semantics.dispose();
+    });
+  });
+
+  group('what an answer changes does not cut in:', () {
+    /// How much of [what] is to be seen: it is drawn through the fade next above it.
+    double strength(WidgetTester tester, Finder what) => tester
+        .widget<FadeTransition>(find.ancestor(of: what, matching: find.byType(FadeTransition)).first)
+        .opacity
+        .value;
+
+    final rightOption = find.byWidgetPredicate(
+      (widget) => widget is ChoiceOption && widget.state == ChoiceState.correct,
+    );
+
+    /// Gives the right answer and draws one picture.
+    Future<void> answer(WidgetTester tester) async {
+      await tester.tap(find.byType(ChoiceOption).at(quizOf(tester).item.answer));
+      await tester.pump();
+    }
+
+    testWidgets('the button, the note and the colours of the options fade in', (tester) async {
+      await openQuiz(tester);
+      await answer(tester);
+      final changed = [find.text('Devam'), find.text('Bilet alır.'), rightOption];
+      for (final what in changed) {
+        expect(strength(tester, what), lessThan(1), reason: '$what');
+      }
+      await tester.pump(Motion.quick);
+      for (final what in changed) {
+        expect(strength(tester, what), 1, reason: '$what');
+      }
+      // The look from before the answer is taken away with the next picture.
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.byType(ChoiceOption), findsNWidgets(3));
+    });
+
+    testWidgets('the next question fades in, the first one comes with its page', (tester) async {
+      await openQuiz(tester);
+      expect(find.ancestor(of: find.text('What does Deniz buy?'), matching: find.byType(Appearing)), findsNothing);
+      await choose(tester, right: true);
+      await tester.tap(find.text('Devam'));
+      await tester.pump();
+      final next = find.text('Who looks at the ticket?');
+      expect(strength(tester, next), lessThan(1));
+      await tester.pump(Motion.quick);
+      expect(strength(tester, next), 1);
+    });
+
+    testWidgets('nothing fades for those who do not want movement', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await openQuiz(tester);
+      await answer(tester);
+      for (final what in [find.text('Devam'), find.text('Bilet alır.'), rightOption]) {
+        expect(strength(tester, what), 1, reason: '$what');
+      }
+      expect(find.byType(ChoiceOption), findsNWidgets(3));
+      await tester.tap(find.text('Devam'));
+      await tester.pump();
+      expect(strength(tester, find.text('Who looks at the ticket?')), 1);
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/answer_note.dart';
 import 'package:litline/core/widgets/answer_options.dart';
+import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
@@ -57,7 +58,21 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
         progressLabel: texts.quiz_progress(shown + 1, total),
         position: texts.position(shown + 1, total),
       ),
-      footer: answer == null ? null : AppButton(label: texts.go_on, onPressed: widget.onContinue),
+      footer: answer == null
+          ? null
+          : Appearing(
+              child: AppButton(label: texts.go_on, onPressed: widget.onContinue),
+            ),
+      children: [_question(quiz, preferences)],
+    );
+  }
+
+  /// What is asked, its options and, once it is answered, why. A question that follows another one is seen coming; the
+  /// first one comes with its page.
+  Widget _question(Quiz quiz, Preferences preferences) {
+    final Quiz(:item, :answer, :shown) = quiz;
+    final question = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         switch (item) {
           StoryQuestion(:final prompt, :final promptTranslation) => _Asked(
@@ -85,6 +100,7 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
           ),
       ],
     );
+    return shown == 0 ? question : Appearing(child: question);
   }
 }
 

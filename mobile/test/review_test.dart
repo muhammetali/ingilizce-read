@@ -5,6 +5,7 @@ import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
 import 'package:design_system/design_system.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/paths.dart';
@@ -18,6 +19,8 @@ import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/review_scheduler.dart';
+import 'package:litline/core/widgets/appearing.dart';
+import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/review/application/review_session.dart';
 import 'package:litline/features/review/application/review_words.dart';
@@ -339,6 +342,46 @@ void main() {
         {'bus|NOUN': 2, 'ticket|NOUN': 1, 'way|NOUN': 2},
       );
       expect(container.read(reviewProvider).requireValue.today, isEmpty, reason: 'no word is asked twice on one day');
+    });
+
+    testWidgets('lets what an answer brings be seen coming, and the next card as well', (tester) async {
+      double strength(Finder what) => tester
+          .widget<FadeTransition>(find.ancestor(of: what, matching: find.byType(FadeTransition)).first)
+          .opacity
+          .value;
+      await openReview(tester, before: {1: three});
+      await tapText(tester, 'Tekrara başla');
+      expect(find.ancestor(of: find.text('The bus is late.'), matching: find.byType(Appearing)), findsNothing);
+      await tester.tap(find.text('otobüs'));
+      await tester.pump();
+      final right = find.byWidgetPredicate((widget) => widget is ChoiceOption && widget.state == ChoiceState.correct);
+      final changed = [find.text('Devam'), find.text('otobüs, araç'), right];
+      for (final what in changed) {
+        expect(strength(what), lessThan(1), reason: '$what');
+      }
+      await tester.pump(Motion.quick);
+      for (final what in changed) {
+        expect(strength(what), 1, reason: '$what');
+      }
+      await tester.tap(find.text('Devam'));
+      await tester.pump();
+      expect(strength(find.text('2 / 3')), 1, reason: 'the bar stays');
+      expect(strength(find.byType(MarkedWord)), lessThan(1));
+      await tester.pump(Motion.quick);
+      expect(strength(find.byType(MarkedWord)), 1);
+    });
+
+    testWidgets('lets the two answers of a reader who judges themselves be seen coming', (tester) async {
+      await openReview(tester, before: {1: three.sublist(0, 1)});
+      await tapText(tester, 'Tekrara başla');
+      await tester.tap(find.text('Anlamı göster'));
+      await tester.pump();
+      final known = find.text('Bildim');
+      expect(find.ancestor(of: known, matching: find.byType(Appearing)), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.tap(known);
+      await tester.pumpAndSettle();
+      expect(find.text('1 kelime tekrar ettin.'), findsOneWidget);
     });
 
     for (final (known, said) in [(true, 'Hepsini bildin.'), (false, 'Yarın yeniden sorulacaklar.')]) {
