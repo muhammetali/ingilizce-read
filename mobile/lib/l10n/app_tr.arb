@@ -246,6 +246,8 @@
   "@quiz_result_all": {"description": "The result when nothing was wrong"},
   "quiz_result_right": "doğru",
   "@quiz_result_right": {"description": "Under the number of right answers, such as: 4 / 5"},
+  "quiz_result_unwritten": "Yanıtların kaydedilmedi.",
+  "@quiz_result_unwritten": {"description": "Under the result of a quiz whose answers the phone could not write down; a button below tries again"},
   "quiz_result_missed": "Yanlış yaptığın",
   "@quiz_result_missed": {"description": "Above the questions that were answered wrong"},
   "quiz_result_words": "Tekrar listene eklendi",

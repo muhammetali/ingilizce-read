@@ -30,36 +30,51 @@ class QuizScreen extends ConsumerStatefulWidget {
 class _QuizScreenState extends ConsumerState<QuizScreen> {
   QuizNotifier get _notifier => ref.read(quizProvider(widget.storyId).notifier);
 
-  @override
-  Widget build(BuildContext context) => switch (ref.watch(quizProvider(widget.storyId))) {
-    AsyncValue(value: final quiz?) => PopScope(
-      canPop: !quiz.isUnderWay,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_askToLeave());
-      },
-      child: ActiveTimeScope(
-        screen: ActiveScreen.quiz,
-        storyId: widget.storyId,
-        child: quiz.isOver
-            ? ResultPage(
-                quiz: quiz,
-                onClose: widget.onClose,
-                onGoOn: widget.onGoOn,
-                onAdvice: (advice, {required isTaken}) => unawaited(_answerAdvice(advice, isTaken: isTaken)),
-              )
-            : QuestionPage(
-                key: ValueKey(quiz.shown),
-                quiz: quiz,
-                onLeave: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
-                onListen: _notifier.listen,
-                onAnswer: _notifier.answer,
-                onContinue: _notifier.goOn,
-              ),
-      ),
-    ),
-    AsyncError(isLoading: false, :final error) => _notOpen(error),
-    _ => _notOpen(null),
+  /// Whether the result is on the screen and is not written down.
+  static bool _showsUnwritten(AsyncValue<Quiz>? quiz) => switch (quiz?.value) {
+    final quiz? => quiz.isOver && quiz.isUnwritten,
+    null => false,
   };
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(quizProvider(widget.storyId), (before, now) {
+      // Said where the reader can do something about it: beside the button that tries again.
+      if (_showsUnwritten(now) && !_showsUnwritten(before)) {
+        showAppToast(context, AppLocalizations.of(context).save_failed);
+      }
+    });
+    return switch (ref.watch(quizProvider(widget.storyId))) {
+      AsyncValue(value: final quiz?) => PopScope(
+        canPop: !quiz.isUnderWay,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_askToLeave());
+        },
+        child: ActiveTimeScope(
+          screen: ActiveScreen.quiz,
+          storyId: widget.storyId,
+          child: quiz.isOver
+              ? ResultPage(
+                  quiz: quiz,
+                  onClose: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
+                  onGoOn: widget.onGoOn,
+                  onAdvice: (advice, {required isTaken}) => unawaited(_answerAdvice(advice, isTaken: isTaken)),
+                  onWriteAgain: _notifier.writeAgain,
+                )
+              : QuestionPage(
+                  key: ValueKey(quiz.shown),
+                  quiz: quiz,
+                  onLeave: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
+                  onListen: _notifier.listen,
+                  onAnswer: _notifier.answer,
+                  onContinue: _notifier.goOn,
+                ),
+        ),
+      ),
+      AsyncError(isLoading: false, :final error) => _notOpen(error),
+      _ => _notOpen(null),
+    };
+  }
 
   Widget _notOpen(Object? error) =>
       StoryNotOpen(error: error, onRetry: () => ref.invalidate(quizProvider(widget.storyId)), onClose: widget.onClose);

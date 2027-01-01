@@ -14,6 +14,7 @@ class ResultPage extends StatelessWidget {
     required this.onClose,
     required this.onGoOn,
     required this.onAdvice,
+    required this.onWriteAgain,
   });
 
   final Quiz quiz;
@@ -24,6 +25,9 @@ class ResultPage extends StatelessWidget {
 
   /// Called with the story to read next, or null for the library.
   final void Function(String? storyId) onGoOn;
+
+  /// Called by a reader whose answers could not be written down, to have that tried again.
+  final VoidCallback onWriteAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +41,8 @@ class ResultPage extends StatelessWidget {
         child: LeaveButton(label: texts.close, onPressed: onClose),
       ),
       footer: switch (quiz.outcome) {
+        // Nothing leads on from answers that are not written down.
+        null when quiz.isUnwritten => AppButton(label: texts.try_again, onPressed: onWriteAgain),
         null => null,
         QuizOutcome(:final nextStoryId) => _Ways(nextStoryId: nextStoryId, onGoOn: onGoOn),
       },
@@ -53,6 +59,14 @@ class ResultPage extends StatelessWidget {
               ],
             ),
           ),
+        // It stays, unlike the word about the attempt that failed.
+        if (quiz.isUnwritten) ...[
+          const SizedBox(height: Space.x4),
+          Semantics(
+            liveRegion: true,
+            child: Text(texts.quiz_result_unwritten, style: AppText.body.copyWith(color: colors.ink)),
+          ),
+        ],
         // Above what may be long, so that it is seen.
         if (quiz.outcome?.advice case final advice?) ...[
           const SizedBox(height: Space.x8),

@@ -38,7 +38,14 @@ class QuizOutcome {
 /// A quiz while it is answered, and when it is over.
 @immutable
 class Quiz {
-  const Quiz({required this.opened, required this.items, this.answers = const [], this.shown = 0, this.outcome});
+  const Quiz({
+    required this.opened,
+    required this.items,
+    this.answers = const [],
+    this.shown = 0,
+    this.outcome,
+    this.isUnwritten = false,
+  });
 
   final OpenStory opened;
   final List<QuizItem> items;
@@ -52,6 +59,9 @@ class Quiz {
   /// Null until the last answer has been written down.
   final QuizOutcome? outcome;
 
+  /// Whether the answers could not be written down. They are still here, and can be written again.
+  final bool isUnwritten;
+
   QuizItem get item => items[shown];
 
   /// The answer to [item]; null while it is open.
@@ -59,7 +69,7 @@ class Quiz {
   bool get isAnswered => answers.length == items.length;
 
   /// Whether answers would be lost now.
-  bool get isUnderWay => answers.isNotEmpty && !isAnswered;
+  bool get isUnderWay => answers.isNotEmpty && (!isAnswered || isUnwritten);
   bool get isOver => shown == items.length;
 
   bool isRight(int index) => answers[index] == items[index].answer;
@@ -72,17 +82,18 @@ class Quiz {
       if (!isRight(index)) item,
   ];
 
-  Quiz _having({List<int>? answers, int? shown, QuizOutcome? outcome}) => Quiz(
+  Quiz _having({List<int>? answers, int? shown, QuizOutcome? outcome, bool? isUnwritten}) => Quiz(
     opened: opened,
     items: items,
     answers: answers ?? this.answers,
     shown: shown ?? this.shown,
     outcome: outcome ?? this.outcome,
+    isUnwritten: isUnwritten ?? this.isUnwritten,
   );
 }
 
 /// Asks about a story. The answers are written down together when all are given: whoever leaves before has answered
-/// nothing.
+/// nothing. Where that fails, the quiz says so and keeps them for [QuizNotifier.writeAgain].
 class QuizNotifier extends AsyncNotifier<Quiz> {
   QuizNotifier(this._storyId);
 
@@ -140,25 +151,41 @@ class QuizNotifier extends AsyncNotifier<Quiz> {
     if (quiz.answer != null) state = AsyncData(quiz._having(shown: quiz.shown + 1));
   }
 
+  /// Writes the answers down once more, after that has failed.
+  void writeAgain() {
+    final quiz = state.requireValue;
+    if (!quiz.isUnwritten) return;
+    final again = quiz._having(isUnwritten: false);
+    state = AsyncData(again);
+    unawaited(_conclude(again));
+  }
+
   Future<void> _conclude(Quiz quiz) async {
     final log = ref.read(eventLogProvider);
     final words = ref.read(newWordsProvider);
     final catalog = ref.read(catalogStoreProvider);
     final adviser = ref.read(levelAdviserProvider);
-    var outcome = const QuizOutcome(newWords: [], nextStoryId: null);
     try {
       await log.appendAll([
         for (final (index, item) in quiz.items.indexed)
           QuizAnswered(_storyId, kind: item.kind, index: item.index, correct: quiz.isRight(index), word: item.word),
         QuizCompleted(_storyId, correct: quiz.rightAnswers, total: quiz.items.length),
       ]);
+    } on Object catch (error, stack) {
+      // Nothing of it is written. The reader is told, and nothing is shown that would follow from it.
+      logError(error, stack);
+      if (ref.mounted) state = AsyncData(state.requireValue._having(isUnwritten: true));
+      return;
+    }
+    var outcome = const QuizOutcome(newWords: [], nextStoryId: null);
+    try {
       outcome = QuizOutcome(
         newWords: await words.todayFrom(_storyId),
         nextStoryId: (await catalog.nextStory(quiz.opened.row))?.id,
         advice: await adviser.advice(),
       );
     } on Object catch (error, stack) {
-      // The reader still wants to know how it went.
+      // The answers are written. The reader still wants to know how it went.
       logError(error, stack);
     }
     if (ref.mounted) state = AsyncData(state.requireValue._having(outcome: outcome));

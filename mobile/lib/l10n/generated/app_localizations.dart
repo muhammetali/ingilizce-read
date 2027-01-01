@@ -826,6 +826,12 @@ abstract class AppLocalizations {
   /// **'doğru'**
   String get quiz_result_right;
 
+  /// Under the result of a quiz whose answers the phone could not write down; a button below tries again
+  ///
+  /// In tr, this message translates to:
+  /// **'Yanıtların kaydedilmedi.'**
+  String get quiz_result_unwritten;
+
   /// Above the questions that were answered wrong
   ///
   /// In tr, this message translates to:

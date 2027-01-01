@@ -51,9 +51,10 @@ void main() {
     int number = 1,
     List<ProgressEvent> before = const [],
     bool fetched = true,
+    Disk? disk,
   }) async {
     content.publish(content.stories(2, layers: quizStory()));
-    final container = await openApp(tester, content, device: device);
+    final container = await openApp(tester, content, device: device, disk: disk);
     for (final event in before) {
       await container.read(eventLogProvider).append(event);
     }
@@ -90,6 +91,21 @@ void main() {
       if (quiz.answer == null) await choose(tester, right: !wrong.contains(quiz.shown));
       await goOn(tester);
     }
+  }
+
+  /// Answers everything right, the last question on a phone without room, and goes on to the result.
+  Future<(ProviderContainer, Disk)> answerOnFullPhone(WidgetTester tester) async {
+    final disk = Disk();
+    final container = await openQuiz(tester, disk: disk);
+    for (var i = 0; i < 5; i++) {
+      await choose(tester, right: true);
+      await goOn(tester);
+    }
+    disk.full = true;
+    await choose(tester, right: true);
+    await tester.tap(find.text('Devam'));
+    await pumpAFewTimes(tester);
+    return (container, disk);
   }
 
   Future<List<Json>> written(ProviderContainer container, EventType type) async {
@@ -277,6 +293,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(QuizScreen), findsNothing);
       expect(await written(container, EventType.quizCompleted), hasLength(1));
+    });
+
+    group('that a full phone cannot write down', () {
+      testWidgets('are not passed off as saved: the result says so and offers to try again', (tester) async {
+        final (container, _) = await answerOnFullPhone(tester);
+        expect(find.text('Hepsi doğru.'), findsOneWidget);
+        expect(find.text('Yanıtların kaydedilmedi.'), findsOneWidget);
+        expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Yeniden dene'), findsOneWidget);
+        expect(find.text('Sıradaki hikâye'), findsNothing);
+        expect(find.text('Kütüphaneye dön'), findsNothing);
+        expect(await written(container, EventType.quizAnswered), isEmpty);
+        expect(await written(container, EventType.quizCompleted), isEmpty);
+      });
+
+      testWidgets('are written when the reader tries again and there is room', (tester) async {
+        final (container, disk) = await answerOnFullPhone(tester);
+        // The first word about it has left the screen.
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(find.text('Kaydedilemedi. Yeniden dene.'), findsNothing);
+        expect(find.text('Yanıtların kaydedilmedi.'), findsOneWidget);
+        await tester.tap(find.widgetWithText(AppButton, 'Yeniden dene'));
+        await pumpAFewTimes(tester);
+        expect(await written(container, EventType.quizCompleted), isEmpty);
+        expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Yeniden dene'), findsOneWidget);
+
+        disk.full = false;
+        await tester.tap(find.widgetWithText(AppButton, 'Yeniden dene'));
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(await written(container, EventType.quizAnswered), hasLength(6));
+        expect(await written(container, EventType.quizCompleted), [
+          {'correct': 6, 'total': 6},
+        ]);
+        expect(find.widgetWithText(AppButton, 'Yeniden dene'), findsNothing);
+        expect(find.text('Yanıtların kaydedilmedi.'), findsNothing);
+        expect(find.text('Sıradaki hikâye'), findsOneWidget);
+      });
+
+      testWidgets('can still be lost, so the reader is asked before leaving', (tester) async {
+        final (container, _) = await answerOnFullPhone(tester);
+        await tester.tap(find.byTooltip('Kapat'));
+        await pumpAFewTimes(tester);
+        expect(find.text('Testten çıkılsın mı?'), findsOneWidget);
+        await tester.tap(find.text('Teste dön'));
+        await pumpAFewTimes(tester);
+        expect(find.byType(ResultPage), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await pumpAFewTimes(tester);
+        await tester.tap(find.text('Çık'));
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+        expect(find.byType(QuizScreen), findsNothing);
+        expect(await written(container, EventType.quizCompleted), isEmpty);
+      });
     });
   });
 
@@ -486,6 +557,14 @@ void main() {
       final container = await openQuiz(tester);
       await answerAll(tester);
       await expectGoodScreen(tester, container, 'quiz_result_right');
+    });
+
+    testOnPhones('answers that are not written down', (tester) async {
+      final (container, disk) = await answerOnFullPhone(tester);
+      // The paper is a choice that is written down as well.
+      disk.full = false;
+      await expectGoodScreen(tester, container, 'quiz_result_unwritten');
+      expect(find.widgetWithText(AppButton, 'Yeniden dene'), findsOneWidget);
     });
   });
 }

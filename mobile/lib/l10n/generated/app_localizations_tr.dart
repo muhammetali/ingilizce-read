@@ -437,6 +437,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quiz_result_right => 'doğru';
 
   @override
+  String get quiz_result_unwritten => 'Yanıtların kaydedilmedi.';
+
+  @override
   String get quiz_result_missed => 'Yanlış yaptığın';
 
   @override
