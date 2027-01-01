@@ -116,7 +116,7 @@ class _ModeName extends StatelessWidget {
   Widget build(BuildContext context) {
     // Measured as it is drawn: with what the text around it and the phone add to the letters.
     var style = DefaultTextStyle.of(context).style.merge(AppText.caption.copyWith(color: AppColors.of(context).pencil));
-    if (MediaQuery.boldTextOf(context)) style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    if (MediaQuery.boldTextOf(context)) style = style.copyWith(fontWeight: FontWeight.bold);
     final size = style.fontSize!;
     final wanted = MediaQuery.textScalerOf(context).scale(size) / size;
     return LayoutBuilder(
