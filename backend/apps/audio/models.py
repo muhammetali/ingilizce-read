@@ -19,7 +19,9 @@ class Voice(TimeStampedModel):
         KOKORO = "kokoro", "Kokoro"
         FAKE = "fake", "deneme"
 
-    code = models.SlugField("kod", unique=True, help_text="Yayınlanan dosya adlarında geçer.")
+    code = models.SlugField(
+        "kod", unique=True, help_text="Yayınlanan dosya adlarında geçer; bir yayın kullandıktan sonra değişmez."
+    )
     language = models.ForeignKey(Language, models.PROTECT, related_name="voices", verbose_name="dil")
     display_name = models.CharField("ad", max_length=40)
     accent = models.CharField("aksan", max_length=35, help_text="Bölgesiyle birlikte BCP 47 dil kodu.")

@@ -1,11 +1,8 @@
+"""Levels and dictionary words are in the panel of `pipeline`: their names are fixed by what is published."""
+
 from django.contrib import admin
 
 from . import models
-
-
-class LevelTextInline(admin.TabularInline):
-    model = models.LevelText
-    extra = 0
 
 
 class GrammarTopicTextInline(admin.TabularInline):
@@ -13,31 +10,9 @@ class GrammarTopicTextInline(admin.TabularInline):
     extra = 0
 
 
-class LexemeGlossInline(admin.TabularInline):
-    model = models.LexemeGloss
-    extra = 0
-
-
 @admin.register(models.Language)
 class LanguageAdmin(admin.ModelAdmin):
     list_display = ("code", "name", "direction", "is_active")
-
-
-@admin.register(models.Level)
-class LevelAdmin(admin.ModelAdmin):
-    list_display = (
-        "code",
-        "language",
-        "order",
-        "min_words",
-        "max_words",
-        "max_sentence_words",
-        "max_avg_sentence_words",
-        "max_new_lexemes",
-        "question_count",
-    )
-    list_select_related = ("language",)
-    inlines = (LevelTextInline,)
 
 
 @admin.register(models.GrammarTopic)
@@ -55,17 +30,3 @@ class BannedTermAdmin(admin.ModelAdmin):
     list_filter = ("language", "is_active")
     list_select_related = ("language",)
     search_fields = ("term",)
-
-
-@admin.register(models.Lexeme)
-class LexemeAdmin(admin.ModelAdmin):
-    list_display = ("lemma", "pos", "level", "source")
-    list_filter = ("language", "level", "pos")
-    list_select_related = ("level",)
-    search_fields = ("lemma",)
-    inlines = (LexemeGlossInline,)
-
-    def save_model(self, request, obj, form, change):
-        if "level" in form.changed_data:
-            obj.source = models.Lexeme.MANUAL
-        super().save_model(request, obj, form, change)

@@ -7,13 +7,66 @@ from django.utils.html import format_html, format_html_join
 from apps.audio.models import Voice
 from apps.core.admin import ReadOnlyMixin, change_each
 from apps.core.files import sound_response
+from apps.curriculum.models import Level, LevelText, Lexeme, LexemeGloss
 
 from . import models, queue
+from .published_names import fixed_names
 from .validators import Severity
 
 
+class FixedNamesMixin:
+    """Shows a name that published files carry without asking for it; what is sent for it counts for nothing.
+
+    The records with such names are in the panel here and not with their models, which know nothing about publishing.
+    """
+
+    def get_readonly_fields(self, request, obj=None):
+        return (*super().get_readonly_fields(request, obj), *fixed_names(obj))
+
+
+class LevelTextInline(admin.TabularInline):
+    model = LevelText
+    extra = 0
+
+
+@admin.register(Level)
+class LevelAdmin(FixedNamesMixin, admin.ModelAdmin):
+    list_display = (
+        "code",
+        "language",
+        "order",
+        "min_words",
+        "max_words",
+        "max_sentence_words",
+        "max_avg_sentence_words",
+        "max_new_lexemes",
+        "question_count",
+    )
+    list_select_related = ("language",)
+    inlines = (LevelTextInline,)
+
+
+class LexemeGlossInline(admin.TabularInline):
+    model = LexemeGloss
+    extra = 0
+
+
+@admin.register(Lexeme)
+class LexemeAdmin(FixedNamesMixin, admin.ModelAdmin):
+    list_display = ("lemma", "pos", "level", "source")
+    list_filter = ("language", "level", "pos")
+    list_select_related = ("level",)
+    search_fields = ("lemma",)
+    inlines = (LexemeGlossInline,)
+
+    def save_model(self, request, obj, form, change):
+        if "level" in form.changed_data:
+            obj.source = Lexeme.MANUAL
+        super().save_model(request, obj, form, change)
+
+
 @admin.register(Voice)
-class VoiceAdmin(admin.ModelAdmin):
+class VoiceAdmin(FixedNamesMixin, admin.ModelAdmin):
     """Lives here and not in `audio`, which knows nothing about jobs."""
 
     list_display = ("code", "display_name", "language", "gender", "provider", "is_default", "is_active", "player")

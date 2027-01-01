@@ -67,7 +67,9 @@ class Level(TimeStampedModel):
     """The rules every story of the level follows. The story checks and the writing prompt read them here."""
 
     language = models.ForeignKey(Language, models.PROTECT, related_name="levels", verbose_name="dil")
-    code = models.CharField("kod", max_length=10)
+    code = models.CharField(
+        "kod", max_length=10, help_text="Katalogda ve telefonda geçer; bir yayın kullandıktan sonra değişmez."
+    )
     order = models.PositiveSmallIntegerField("sıra", validators=[MinValueValidator(1)])
     min_words = models.PositiveSmallIntegerField("en az kelime", help_text="Bir hikâyede.")
     max_words = models.PositiveSmallIntegerField("en çok kelime", help_text="Bir hikâyede.")
@@ -196,10 +198,13 @@ class Lexeme(TimeStampedModel):
     """The source of a word that no list has: it came up in a story, and its level is not known."""
     BASIC = "basic"
     """The source of the small list in `seed/`: numbers, days, pronouns and other words of every day."""
+    NAME_HELP = (
+        "Kök ve tür, paketlerde ve telefonda sözcüğün adıdır; yayınlanmış bir hikâye kullandıktan sonra değişmez."
+    )
 
     language = models.ForeignKey(Language, models.PROTECT, related_name="lexemes", verbose_name="dil")
-    lemma = models.CharField("kök", max_length=60)
-    pos = models.CharField("tür", max_length=5, choices=PartOfSpeech)
+    lemma = models.CharField("kök", max_length=60, help_text=NAME_HELP)
+    pos = models.CharField("tür", max_length=5, choices=PartOfSpeech, help_text=NAME_HELP)
     level = models.ForeignKey(
         Level, models.PROTECT, related_name="lexemes", verbose_name="seviye", null=True, blank=True
     )
