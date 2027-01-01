@@ -67,7 +67,7 @@ ThemeData buildAppTheme(AppColors colors) {
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: colors.action,
-      inactiveTrackColor: colors.paperSunken,
+      inactiveTrackColor: colors.track,
       thumbColor: colors.action,
     ),
   );

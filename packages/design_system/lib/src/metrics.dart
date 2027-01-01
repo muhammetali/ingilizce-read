@@ -52,6 +52,10 @@ abstract final class Sizes {
   static const markerBeside = 4.0;
   static const markerAbove = 1.0;
 
+  /// How high the highlighter is where it lies under the letters, as a part of the line: what the line keeps free below
+  /// the letters for those like g.
+  static const markerUnder = 0.18;
+
   /// How far the ends of the highlighter lean, as a part of its height: as the stroke in the sign of the app does.
   static const markerSlant = 0.25;
 

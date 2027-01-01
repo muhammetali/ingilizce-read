@@ -14,23 +14,46 @@ Path markerAround(Rect text) {
   final lean = (bottom - top) * Sizes.markerSlant / 2;
   // However large the letters are, none of them is cut by a slanted end.
   final beside = math.max(Sizes.markerBeside, lean);
-  final left = text.left - beside;
-  final right = text.right + beside;
-  return Path()..addPolygon([
-    Offset(left + lean, top),
-    Offset(right + lean, top),
-    Offset(right - lean, bottom),
-    Offset(left - lean, bottom),
-  ], true);
+  return _leaning(Rect.fromLTRB(text.left - beside, top, text.right + beside, bottom), lean);
 }
 
-/// A text in the language being learned with the highlighter behind it, line by line: a finished story, or a word in its sentence.
+/// The shape of the highlighter under a piece of text, which stands on it as the name of the app does in its sign.
+/// [text] is the line with the room that it keeps for letters like g: the stroke is as high as a part of that room.
+Path markerUnder(Rect text) {
+  final height = text.height * Sizes.markerUnder;
+  return _leaning(
+    Rect.fromLTRB(text.left, text.bottom - height, text.right, text.bottom),
+    height * Sizes.markerSlant / 2,
+  );
+}
+
+Path _leaning(Rect stroke, double lean) => Path()
+  ..addPolygon([
+    Offset(stroke.left + lean, stroke.top),
+    Offset(stroke.right + lean, stroke.top),
+    Offset(stroke.right - lean, stroke.bottom),
+    Offset(stroke.left - lean, stroke.bottom),
+  ], true);
+
+/// Where the highlighter goes: over what is read or asked right now, under what is finished.
+enum MarkerForm {
+  over(markerAround),
+  under(markerUnder);
+
+  const MarkerForm(this.around);
+
+  /// The stroke for one line of text.
+  final Path Function(Rect text) around;
+}
+
+/// A text in the language being learned with the highlighter, line by line: a finished story, or a word in its sentence.
 class MarkerStroke extends StatefulWidget {
   const MarkerStroke({
     super.key,
     required this.text,
     required this.style,
     required this.marker,
+    this.form = MarkerForm.over,
     this.range,
     this.progress = 1,
     this.drawIn = false,
@@ -39,6 +62,7 @@ class MarkerStroke extends StatefulWidget {
   final String text;
   final TextStyle style;
   final MarkerColor marker;
+  final MarkerForm form;
 
   /// The part that is marked; null for the whole text.
   final TextRange? range;
@@ -78,14 +102,19 @@ class _MarkerStrokeState extends State<MarkerStroke> {
 
   @override
   Widget build(BuildContext context) {
-    final color = AppColors.of(context).markerFill(widget.marker);
+    final colors = AppColors.of(context);
+    final color = switch (widget.form) {
+      MarkerForm.over => colors.markerFill(widget.marker),
+      // No letter stands on it.
+      MarkerForm.under => colors.markerLine(widget.marker),
+    };
     final locale = LearnedLanguage.of(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: widget.drawIn ? 0 : widget.progress, end: _isHeldBack ? 0 : widget.progress),
       duration: Motion.of(context, Motion.stroke),
       curve: Motion.curve,
       builder: (context, value, child) =>
-          _Marked(color: color, range: widget.range, progress: value, child: child! as RichText),
+          _Marked(color: color, form: widget.form, range: widget.range, progress: value, child: child! as RichText),
       child: RichText(
         text: TextSpan(text: widget.text, style: widget.style, locale: locale),
         locale: locale,
@@ -96,30 +125,39 @@ class _MarkerStrokeState extends State<MarkerStroke> {
 }
 
 class _Marked extends SingleChildRenderObjectWidget {
-  const _Marked({required this.color, required this.range, required this.progress, required RichText super.child});
+  const _Marked({
+    required this.color,
+    required this.form,
+    required this.range,
+    required this.progress,
+    required RichText super.child,
+  });
 
   final Color color;
+  final MarkerForm form;
   final TextRange? range;
   final double progress;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderMarked(color, range, progress);
+  RenderObject createRenderObject(BuildContext context) => _RenderMarked(color, form, range, progress);
 
   @override
   void updateRenderObject(BuildContext context, _RenderMarked renderObject) =>
-      renderObject.update(color, range, progress);
+      renderObject.update(color, form, range, progress);
 }
 
 class _RenderMarked extends RenderProxyBox {
-  _RenderMarked(this._color, this._range, this._progress);
+  _RenderMarked(this._color, this._form, this._range, this._progress);
 
   Color _color;
+  MarkerForm _form;
   TextRange? _range;
   double _progress;
 
-  void update(Color color, TextRange? range, double progress) {
-    if (color == _color && range == _range && progress == _progress) return;
+  void update(Color color, MarkerForm form, TextRange? range, double progress) {
+    if (color == _color && form == _form && range == _range && progress == _progress) return;
     _color = color;
+    _form = form;
     _range = range;
     _progress = progress;
     markNeedsPaint();
@@ -138,7 +176,7 @@ class _RenderMarked extends RenderProxyBox {
       final width = math.min(left, box.right - box.left);
       left -= width;
       final start = box.direction == TextDirection.ltr ? box.left : box.right - width;
-      path.addPath(markerAround(Rect.fromLTWH(start, box.top, width, box.bottom - box.top)), Offset.zero);
+      path.addPath(_form.around(Rect.fromLTWH(start, box.top, width, box.bottom - box.top)), Offset.zero);
     }
     context.canvas.drawPath(path.shift(offset), Paint()..color = _color);
     super.paint(context, offset);

@@ -41,7 +41,7 @@ class StoryStarted extends StoryStatus {
   final String position;
 }
 
-/// The highlighter over the title of a story that has been read. [label] says it to a screen reader.
+/// The highlighter under the title of a story that has been read. [label] says it to a screen reader.
 class ReadMark {
   const ReadMark({required this.label, required this.marker});
 
@@ -117,7 +117,12 @@ class StoryRow extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (read case final read?)
-                                MarkerStroke(text: title, style: titleStyle, marker: read.marker)
+                                MarkerStroke(
+                                  text: title,
+                                  style: titleStyle,
+                                  marker: read.marker,
+                                  form: MarkerForm.under,
+                                )
                               else
                                 LearnedText(title, style: titleStyle),
                               const SizedBox(height: Space.x1),
@@ -158,7 +163,7 @@ class StoryRow extends StatelessWidget {
             value: progress,
             strokeWidth: Strokes.thick,
             color: colors.action,
-            backgroundColor: colors.paperSunken,
+            backgroundColor: colors.track,
           ),
         ),
       ),

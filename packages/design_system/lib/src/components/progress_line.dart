@@ -18,7 +18,7 @@ class ProgressLine extends StatelessWidget {
       label: semanticLabel,
       child: Container(
         height: Sizes.progressLine,
-        decoration: BoxDecoration(color: colors.paperSunken, borderRadius: BorderRadius.circular(Radii.pill)),
+        decoration: BoxDecoration(color: colors.track, borderRadius: BorderRadius.circular(Radii.pill)),
         alignment: AlignmentDirectional.centerStart,
         child: AnimatedFractionallySizedBox(
           duration: Motion.of(context, Motion.slow),

@@ -50,6 +50,10 @@ void main() {
       }
     });
 
+    test('the bed of a line that is being filled is seen on ${theme.name} paper', () {
+      expect(contrast(colors.track, colors.paper), greaterThanOrEqualTo(1.08));
+    });
+
     test('a filled control and the edge of a chosen one are seen on ${theme.name} paper', () {
       for (final ground in [colors.paper, colors.paperRaised]) {
         expect(contrast(colors.action, ground), greaterThanOrEqualTo(3));

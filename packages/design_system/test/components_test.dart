@@ -429,13 +429,16 @@ void main() {
       bool reduceMotion = false,
       double width = 400,
       TextRange? range,
+      MarkerForm form = MarkerForm.over,
+      double textScale = 1,
     }) => page(
       SizedBox(
         width: width,
         child: MarkerStroke(
           text: text,
-          style: AppText.storyTitle,
+          style: AppText.storyTitle.apply(fontSizeFactor: textScale),
           marker: MarkerColor.yellow,
+          form: form,
           range: range,
           progress: progress,
           drawIn: drawIn,
@@ -536,6 +539,54 @@ void main() {
       final paragraph = tester.getRect(find.text(text, findRichText: true));
       expect(path.getBounds().height, greaterThan(paragraph.height - 8));
       expect(paragraph.height, greaterThan(40), reason: 'the text has more than one line');
+    });
+
+    testWidgets('lies under the letters of what is finished, and grows with them', (tester) async {
+      for (final textScale in [1.0, 1.6]) {
+        await tester.pumpWidget(stroke(1, form: MarkerForm.under, textScale: textScale));
+        final path = pathOf(tester);
+        final bounds = path.getBounds();
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text, findRichText: true));
+        final letters = TextPainter(text: paragraph.text, textDirection: TextDirection.ltr)..layout();
+        final baseline = letters.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+        letters.dispose();
+        final line = tester.getRect(find.text(text, findRichText: true));
+        // The letters stand on the stroke: nothing of it is behind them, and it does not leave the line.
+        expect(bounds.top, greaterThanOrEqualTo(baseline - 0.5), reason: 'text $textScale times as large');
+        expect(bounds.bottom, lessThanOrEqualTo(line.height));
+        expect(bounds.height, inInclusiveRange(3 * textScale, 8 * textScale));
+        // It is as long as the text, but for the slant of its ends.
+        expect(bounds.left, closeTo(0, 1.5));
+        const inside = Offset(0.2, 0.2);
+        expect(path.contains(bounds.topLeft + inside), isFalse);
+        expect(path.contains(bounds.bottomLeft + Offset(inside.dx, -inside.dy)), isTrue);
+      }
+    });
+
+    testWidgets('has its full colour under the letters, also at night', (tester) async {
+      for (final paper in PaperTheme.values) {
+        await tester.pumpWidget(
+          page(
+            MarkerStroke(text: text, style: AppText.storyTitle, marker: MarkerColor.yellow, form: MarkerForm.under),
+            paper: paper,
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.renderObject(painted), paints..path(color: MarkerColor.yellow.color), reason: paper.name);
+      }
+    });
+
+    testWidgets('lies under every line of a long text', (tester) async {
+      await tester.pumpWidget(stroke(1, width: 120, form: MarkerForm.under));
+      final path = pathOf(tester);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text, findRichText: true));
+      final lines = paragraph.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: text.length));
+      expect(lines.length, greaterThan(1));
+      for (final line in lines) {
+        final middle = (line.left + line.right) / 2;
+        expect(path.contains(Offset(middle, line.bottom - 1)), isTrue);
+        expect(path.contains(Offset(middle, (line.top + line.bottom) / 2)), isFalse);
+      }
     });
 
     testWidgets('is drawn once at the end of a story', (tester) async {
@@ -804,7 +855,9 @@ void main() {
             ),
           ),
         );
-        expect(tester.widget<MarkerStroke>(find.byType(MarkerStroke)).marker, MarkerColor.pink);
+        final stroke = tester.widget<MarkerStroke>(find.byType(MarkerStroke));
+        // What is filled is what is read right now.
+        expect((stroke.marker, stroke.form), (MarkerColor.pink, MarkerForm.under));
         final said = tester.getSemantics(find.byType(StoryRow)).label;
         expect(said, allOf(contains('Bitti'), contains(status.label ?? '')));
       }

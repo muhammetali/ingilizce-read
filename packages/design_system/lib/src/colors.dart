@@ -182,6 +182,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The highlighter as a line with nothing written on it.
   Color markerLine(MarkerColor marker) => marker.color;
 
+  /// The bed of a line that is being filled. At night what is let into the page cannot be told from the page.
+  Color get track => brightness == Brightness.dark ? rule : paperSunken;
+
   /// Over a surface that is not filled, while it is pressed, has the focus, or is under a pointer.
   Color get pressedInk => ink.withValues(alpha: StateLayer.pressed);
   Color get focusedInk => ink.withValues(alpha: StateLayer.focused);
