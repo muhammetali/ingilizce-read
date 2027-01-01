@@ -2,8 +2,9 @@
 
 from collections.abc import Iterator
 
-from apps.audio.models import Narration, SentenceAudio, Voice
-from apps.core.storage import work_storage
+from django.apps import apps
+from django.core.files.storage import Storage
+from django.db.models import FileField
 
 from .files import sha256
 from .models import AudioPack, Release, StoryPack, SupportPack
@@ -18,8 +19,7 @@ PUBLISHED = (
 
 def broken_files() -> Iterator[str]:
     """What is wrong, a line for each file. Published files are read, for they have a hash; sounds are looked up."""
-    storage = work_storage()
-    for name in _sounds():
+    for storage, name in _sounds():
         if not storage.exists(name):
             yield f"{name} is missing."
     published = publish_storage()
@@ -30,11 +30,13 @@ def broken_files() -> Iterator[str]:
             yield f"{path} is not what was published."
 
 
-def _sounds() -> Iterator[str]:
-    yield from SentenceAudio.objects.values_list("file", flat=True)
-    yield from Voice.objects.exclude(sample="").values_list("sample", flat=True)
-    for names in Narration.objects.values_list("file", "words_file"):
-        yield from names
+def _sounds() -> Iterator[tuple[Storage, str]]:
+    """Every file that a record names, and where it is kept. A record that gets a file later is found by itself."""
+    for model in apps.get_models():
+        for field in model._meta.fields:
+            if isinstance(field, FileField):
+                for name in model.objects.exclude(**{field.name: ""}).values_list(field.name, flat=True):
+                    yield field.storage, name
 
 
 def _published() -> Iterator[tuple[str, str]]:
