@@ -497,7 +497,7 @@ void main() {
         final container = await openReview(tester, before: {1: three});
         await tapText(tester, 'Tekrara başla');
         await tapText(tester, 'otobüs');
-        await hitTwice(tester, 'Devam');
+        await hitTwice(tester, 'Devam et');
         expect(find.text('2 / 3'), findsOneWidget);
         expect(container.read(reviewSessionProvider).requireValue.shown, 1);
       });

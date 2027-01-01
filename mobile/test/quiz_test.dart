@@ -105,7 +105,7 @@ void main() {
     }
     disk.full = true;
     await choose(tester, right: true);
-    await tester.tap(find.text('Devam'));
+    await tester.tap(find.text('Devam et'));
     await pumpAFewTimes(tester);
     return (container, disk);
   }
