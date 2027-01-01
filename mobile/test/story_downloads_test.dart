@@ -149,6 +149,21 @@ void main() {
     expect((await stored.of(story.id)).has(story.files, voice), isTrue);
   });
 
+  test('a download that fails for want of room gives back the room it took', () async {
+    // The files fit; the list of them does not.
+    final disk = Disk();
+    final container = appContainer(content, files: files, disk: disk);
+    final downloads = container.read(storyDownloadsProvider.notifier);
+    final stored = container.read(storedStoriesProvider);
+    final story = stories.first;
+    await downloads.fetch(story.id, story.files, otherVoice);
+    final held = {...files.contents.keys};
+    disk.full = true;
+    await expectLater(downloads.fetch(story.id, story.files, voice), throwsA(isA<StorageFailure>()));
+    expect(files.contents.keys.toSet(), held, reason: 'what was noted down stays, the rest is gone');
+    expect((await stored.of(story.id)).voices, [otherVoice]);
+  });
+
   test('can be called off, while it runs and while it waits', () async {
     content.hold = Completer<void>().future;
     final results = [for (final story in stories) expectLater(fetch(story), throwsA(isA<CancelledFailure>()))];

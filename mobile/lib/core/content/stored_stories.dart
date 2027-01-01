@@ -90,6 +90,9 @@ class StoredStories {
 
   Future<void> removeAll() => _change(() => _database.delete(_database.downloads).go());
 
+  /// Deletes those of [names] that lie in the folder without a note: files of a download that did not come to its end.
+  Future<void> release(Iterable<String> names) async => _files.delete(names.toSet().difference(await _names()));
+
   /// Brings the list and the folder together: a backup restores the one without the other, and an app that was stopped
   /// leaves files behind. Only before anything is downloaded.
   Future<void> reconcile() async {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:api_client/api_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/content_files.dart';
+import 'package:litline/core/content/seed.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_files.dart';
 import 'package:litline/core/network/content_client.dart';
@@ -29,7 +30,7 @@ class StoryDownloads extends Notifier<Map<String, double>> {
 
   /// Ends when everything that the story needs to be read with [voice] is on the phone. Throws a [Failure] when that
   /// is not possible; then the story is read as before, and the files that did arrive wait in the folder for the next
-  /// try. What is on the phone already is not fetched again, unless [anew].
+  /// try, unless the phone is full. What is on the phone already is not fetched again, unless [anew].
   Future<void> fetch(String storyId, StoryFiles files, String voice, {bool anew = false}) async {
     for (var running = _running[storyId]; running != null; running = _running[storyId]) {
       if (running.voice == voice && !anew) return running.done;
@@ -77,25 +78,32 @@ class StoryDownloads extends Notifier<Map<String, double>> {
     final total = missing.fold(0, (sum, needed) => sum + needed.file.bytes);
     final received = List.filled(missing.length, 0);
     try {
-      await Future.wait(eagerError: true, [
-        for (final (index, needed) in missing.indexed)
-          client
-              .download(
-                needed.file,
-                cancelled: cancelled.future,
-                onReceived: (bytes) {
-                  received[index] = bytes;
-                  _show(storyId, received.fold(0, (sum, bytes) => sum + bytes) / total);
-                },
-              )
-              .then((bytes) => folder.put(needed.file, bytes)),
-      ]);
-    } on Object {
-      // The rest is of no use alone.
-      _cancel(cancelled);
+      try {
+        await Future.wait(eagerError: true, [
+          for (final (index, needed) in missing.indexed)
+            client
+                .download(
+                  needed.file,
+                  cancelled: cancelled.future,
+                  onReceived: (bytes) {
+                    received[index] = bytes;
+                    _show(storyId, received.fold(0, (sum, bytes) => sum + bytes) / total);
+                  },
+                )
+                .then((bytes) => folder.put(needed.file, bytes)),
+        ]);
+      } on Object {
+        // The rest is of no use alone.
+        _cancel(cancelled);
+        rethrow;
+      }
+      await stored.add(storyId, files, wanted);
+    } on StorageFailure {
+      // The phone is full, and cannot write down what the reader does either. Here the files do not wait for the next
+      // try: they give back the room they took.
+      await stored.release([for (final needed in wanted) fileName(needed.file)]);
       rethrow;
     }
-    await stored.add(storyId, files, wanted);
   }
 
   /// Null when it is over.
