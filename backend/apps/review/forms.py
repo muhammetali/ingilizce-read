@@ -16,8 +16,10 @@ from apps.content.models import (
     TokenGloss,
 )
 from apps.curriculum.models import Language, LexemeGloss
+from apps.curriculum.services import write_general_meaning
 from apps.pipeline.language.words import WordForm
-from apps.pipeline.lexemes import forget_unused, is_dictionary_word, lexeme_of
+from apps.pipeline.lexemes import is_dictionary_word
+from apps.pipeline.services import rename_word
 
 CHECKLIST = (
     "Hikâyeyi baştan sona dinledim; ses doğal, yanlış okunan kelime yok.",
@@ -135,27 +137,21 @@ class TokenForm(CorrectionForm):
     def clean(self) -> dict:
         values = super().clean()
         if "lemma" in values and "pos" in values:
-            self.form = WordForm(values["lemma"], values["pos"], self.instance.is_contraction)
-            if is_dictionary_word(self.form) and not values.get("lexeme_gloss"):
+            form = WordForm(values["lemma"], values["pos"], self.instance.is_contraction)
+            if is_dictionary_word(form) and not values.get("lexeme_gloss"):
                 self.add_error("lexeme_gloss", "Sözlükteki her kelimenin genel anlamı olmalı.")
         return values
 
     def store(self) -> None:
-        token, language = self.save(commit=False), self.instance.sentence.story.language
+        token = self.save(commit=False)
         if {"lemma", "pos"} & set(self.changed_data):
-            token.lexeme = lexeme_of(self.form, language)
-        token.save()
-        # The word it was taken for before may be one that only this story had.
-        forget_unused(language)
-        if token.lexeme is None:
-            return
-        gloss, is_new = LexemeGloss.objects.get_or_create(
-            lexeme=token.lexeme, language=self.language, defaults={"gloss": self.cleaned_data["lexeme_gloss"]}
-        )
-        # Another word may have come in place of the old one: it keeps the meaning it has in the dictionary.
-        if not is_new and "lexeme_gloss" in self.changed_data:
-            gloss.gloss = self.cleaned_data["lexeme_gloss"]
-            gloss.save()
+            rename_word(token)
+        else:
+            token.save()
+        if token.lexeme:
+            # Another word may have come in place of the old one: it keeps the meaning it has in the dictionary.
+            is_corrected = "lexeme_gloss" in self.changed_data
+            write_general_meaning(token.lexeme, self.language, self.cleaned_data["lexeme_gloss"], replace=is_corrected)
 
 
 class ChunkForm(CorrectionForm):

@@ -7,6 +7,7 @@ from apps.content.models import Chunk, Story, Token
 from apps.content.services import (
     SentenceDraft,
     change_status,
+    place_at_the_end,
     remove_chunk,
     replace_chunks,
     replace_sentence,
@@ -165,3 +166,16 @@ def test_the_chunks_after_a_removed_one_move_up():
     replace_chunks(sentence, [chunk(0, 1), chunk(2, 3), chunk(4, 5)])
     remove_chunk(sentence.chunks.get(index=1))
     assert list(sentence.chunks.values_list("index", "start_token")) == [(0, 0), (1, 4)]
+
+
+def test_a_story_without_a_place_comes_after_the_last_one_of_its_unit():
+    first = make_story(order=4)
+    story = Story(unit=first.unit, order=None, title="-")
+    place_at_the_end(story)
+    assert story.order == 5
+    alone = Story(unit=make_story().unit.level.units.create(order=99, title="Another"), order=None, title="-")
+    place_at_the_end(alone)
+    assert alone.order == 1
+    # Its own place does not count: the only story of a unit stays the first.
+    place_at_the_end(first)
+    assert first.order == 1

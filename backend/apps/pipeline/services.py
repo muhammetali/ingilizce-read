@@ -6,13 +6,14 @@ from django.db import transaction
 from django.db.models import QuerySet
 
 from apps.audio.selectors import required_voices
-from apps.content.models import Sentence, Story
+from apps.content.models import Sentence, Story, Token
 from apps.content.services import change_status, check_open
 from apps.curriculum.models import Course
 from apps.curriculum.selectors import support_languages
 from apps.publishing.packages import PackageError, build_story
 
 from . import queue
+from .cutting import link_words
 from .language.sentences import split_sentences
 from .language.text import normalize_text
 from .language.tokenize import tokenize
@@ -83,6 +84,18 @@ def accept_error(report: ValidationReport, number: int, reason: ValidationReport
     report.issues[number]["accepted"] = reason
     report.passed = not open_errors(report.issues)
     report.save(update_fields=("issues", "passed", "updated_at"))
+
+
+@transaction.atomic
+def rename_word(token: Token) -> None:
+    """Store a word whose base form or kind a reviewer has changed, with the dictionary word that goes with them.
+
+    The word it was taken for before leaves the dictionary if this story was the only one that had it.
+    """
+    language = token.sentence.story.language
+    link_words([token], language)
+    token.save()
+    forget_unused(language)
 
 
 def _check_one_course(story: Story) -> None:

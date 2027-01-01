@@ -6,6 +6,7 @@ from apps.curriculum.models import Lexeme, LexemeGloss
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
 from apps.pipeline.language.words import WordForm
 from apps.pipeline.lexemes import find_lexeme, forget_unused, lexeme_of
+from apps.pipeline.services import rename_word
 
 pytestmark = pytest.mark.django_db
 
@@ -59,3 +60,20 @@ def test_only_the_words_of_stories_that_nothing_has_any_more_are_forgotten(langu
     assert set(Lexeme.objects.all()) == {in_a_story, taught, by_hand, listed, elsewhere}
     assert not LexemeGloss.objects.exists()
     assert forget_unused(language) == 0
+
+
+def test_a_word_with_another_base_form_gets_the_dictionary_word_that_goes_with_it(language):
+    story = make_story("The childs.", unit=make_unit(level=make_level(language=language)))
+    word = Token.objects.get(sentence__story=story, text="childs")
+    word.lexeme = lexeme_of(form("childs", "NOUN"), language)
+    word.save()
+    word.lemma = "child"
+    rename_word(word)
+    word.refresh_from_db()
+    assert (word.lemma, word.lexeme.key, word.lexeme.source) == ("child", "child|NOUN", Lexeme.FROM_STORY)
+    # The story was the only one with the word that the parser had made up.
+    assert list(Lexeme.objects.values_list("lemma", flat=True)) == ["child"]
+    word.pos = "PROPN"
+    rename_word(word)
+    word.refresh_from_db()
+    assert (word.lexeme, Lexeme.objects.count()) == (None, 0)

@@ -8,6 +8,7 @@ from apps.audio.models import Voice
 from apps.core.admin import ReadOnlyMixin, change_each
 from apps.core.files import sound_response
 from apps.curriculum.models import Level, LevelText, Lexeme, LexemeGloss
+from apps.curriculum.services import keep_level_by_hand
 
 from . import models, queue
 from .published_names import fixed_names
@@ -61,7 +62,7 @@ class LexemeAdmin(FixedNamesMixin, admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         if "level" in form.changed_data:
-            obj.source = Lexeme.MANUAL
+            keep_level_by_hand(obj)
         super().save_model(request, obj, form, change)
 
 

@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Max
 
 from .models import Chunk, Sentence, Story, Token
 
@@ -39,6 +40,12 @@ def change_status(story: Story, target: Story.Status) -> None:
         )
     story.status = target
     story.save(update_fields=("status", "updated_at"))
+
+
+def place_at_the_end(story: Story) -> None:
+    """Give a story, saved or not, the place after the last other story of its unit."""
+    last = story.unit.stories.exclude(pk=story.pk).aggregate(last=Max("order"))["last"]
+    story.order = 1 + (last or 0)
 
 
 @transaction.atomic

@@ -10,7 +10,7 @@ from django.contrib import admin, messages
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -18,7 +18,7 @@ from django.utils.html import format_html
 
 from apps.audio.services import delete_unused_files
 from apps.content.models import Story, StoryText
-from apps.content.services import change_status
+from apps.content.services import change_status, place_at_the_end
 from apps.core.admin import ReadOnlyMixin, change_each
 from apps.curriculum.models import Course
 from apps.pipeline.models import Job, ValidationReport
@@ -93,7 +93,7 @@ class StoryAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         if obj.order is None:
-            obj.order = 1 + (obj.unit.stories.exclude(pk=obj.pk).aggregate(last=Max("order"))["last"] or 0)
+            place_at_the_end(obj)
         super().save_model(request, obj, form, change)
 
     def delete_model(self, request, obj):

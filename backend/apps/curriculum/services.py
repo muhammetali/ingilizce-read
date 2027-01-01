@@ -9,7 +9,17 @@ from typing import Any
 from django.db import models, transaction
 from django.utils import timezone
 
-from .models import BannedTerm, Course, GrammarTopic, GrammarTopicText, Language, Level, LevelText, Lexeme
+from .models import (
+    BannedTerm,
+    Course,
+    GrammarTopic,
+    GrammarTopicText,
+    Language,
+    Level,
+    LevelText,
+    Lexeme,
+    LexemeGloss,
+)
 
 SEED_DIR = Path(__file__).parent / "seed"
 
@@ -99,6 +109,19 @@ def grade_words(language: Language, source: str, levels: Mapping[tuple[str, str]
     Lexeme.objects.bulk_update(changed, ("level", "source", "updated_at"), batch_size=1000)
     Lexeme.objects.bulk_create(new, batch_size=1000)
     return Counter(added=len(new), changed=len(changed))
+
+
+def keep_level_by_hand(lexeme: Lexeme) -> None:
+    """Mark a word, not saved yet, whose level a person has set. No word list changes that level any more."""
+    lexeme.source = Lexeme.MANUAL
+
+
+def write_general_meaning(lexeme: Lexeme, language: Language, gloss: str, *, replace: bool) -> None:
+    """Give a dictionary word its general meaning in a language. One that it has already stays unless replaced."""
+    record, is_new = LexemeGloss.objects.get_or_create(lexeme=lexeme, language=language, defaults={"gloss": gloss})
+    if replace and not is_new:
+        record.gloss = gloss
+        record.save()
 
 
 def _read(path: Path) -> list[dict[str, Any]]:
