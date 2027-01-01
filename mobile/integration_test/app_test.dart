@@ -66,7 +66,9 @@ void main() {
     await tester.tap(find.byTooltip('Kapat'));
     await tester.pumpAndSettle();
     for (final name in ['Tekrar', 'İlerleme', 'Kütüphane']) {
-      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(name)));
+      // Below the page, or beside it on a tablet.
+      final tabs = find.byWidgetPredicate((widget) => widget is NavigationBar || widget is NavigationRail);
+      await tester.tap(find.descendant(of: tabs, matching: find.text(name)));
       await tester.pumpAndSettle();
       expect(find.text(name), findsNWidgets(2));
     }
@@ -166,7 +168,14 @@ Future<void> _answer(WidgetTester tester, JustAudioClipPlayer Function() player)
     final Quiz(:item, :opened) = tester.widget<QuestionPage>(find.byType(QuestionPage)).quiz;
     if (item is ListeningQuestion) {
       heard = true;
-      // Once by itself, which may already be under way, and once more on demand.
+      // It starts by itself and can be stopped. Asked for again, it is heard to its end.
+      final stop = find.byWidgetPredicate((widget) => widget is PlayButton && widget.playing);
+      await waitFor(tester, stop);
+      await tester.tap(stop);
+      for (var i = 0; i < 20 && stop.evaluate().isNotEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(stop, findsNothing, reason: 'the button does not stop the sentence');
       final playing = Stopwatch()..start();
       Duration? endedAfter;
       final ending = player().ended.listen((_) => endedAfter ??= playing.elapsed);
