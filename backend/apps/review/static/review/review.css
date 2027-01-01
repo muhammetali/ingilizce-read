@@ -1,7 +1,8 @@
-/* The colours are those of the panel, so that its dark theme works here, too. */
+/* The colours are those of the panel, so that its dark theme works here, too. The highlighter is the one of the app on
+   white paper, with the colour of the letters on it: tools/tests/test_panel.py compares both with the palette. */
 :root {
-  --review-marker: #ffe27a;
-  --review-marker-text: #1d1d1f;
+  --review-marker: #ffe94a;
+  --review-marker-text: #17191d;
 }
 
 .review {
