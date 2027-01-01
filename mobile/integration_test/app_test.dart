@@ -27,8 +27,9 @@ import '../test/support/device.dart';
 import 'support.dart';
 
 /// Runs on a phone or simulator that does not have the app yet, against the local server (`make up`, `make
-/// demo-content`): the app starts with its values, the welcome leads to the stories, the tabs work, its database opens,
-/// the published stories are listed, one is read aloud by the real player, without a sound, and its quiz is answered.
+/// demo-content`): the app starts with its values, the welcome leads to the first story and the stories below it, the
+/// tabs work, its database opens, the published stories are listed, one is read aloud by the real player, without a
+/// sound, and its quiz is answered.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
@@ -60,6 +61,9 @@ void main() {
     await tester.tap(find.text('Devam et'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Okumaya başla'));
+    // The first story opens, and the library lies below it.
+    await waitFor(tester, find.byType(ReaderView));
+    await tester.tap(find.byTooltip('Kapat'));
     await tester.pumpAndSettle();
     for (final name in ['Tekrar', 'İlerleme', 'Kütüphane']) {
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(name)));
@@ -68,7 +72,10 @@ void main() {
     }
     expect(container.read(envProvider).course, 'en-tr');
     final database = container.read(databaseProvider);
-    expect((await database.select(database.events).getSingle()).type, EventType.onboardingCompleted);
+    // The welcome comes first; the story that opened after it has left its own events.
+    final events = await database.select(database.events).get();
+    expect(events.first.type, EventType.onboardingCompleted);
+    expect(events.where((event) => event.type == EventType.onboardingCompleted), hasLength(1));
     final stories = await database.select(database.stories).get();
     expect(stories, isNotEmpty);
     expect(find.byType(StoryRow), findsNWidgets(stories.length));

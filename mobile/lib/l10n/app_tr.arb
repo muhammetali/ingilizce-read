@@ -22,6 +22,8 @@
   "@minutes": {"description": "A daily goal", "placeholders": {"minutes": {"type": "int"}}},
   "onboarding_goal_action": "Okumaya başla",
   "@onboarding_goal_action": {"description": "Button of the third step"},
+  "onboarding_goal_busy": "Hazırlanıyor",
+  "@onboarding_goal_busy": {"description": "Said to a screen reader while the first story is got ready, after the last button of the welcome was pressed"},
   "save_failed": "Kaydedilemedi. Yeniden dene.",
   "@save_failed": {"description": "Shown when the phone could not write down what the reader chose"},
   "library_title": "Kütüphane",

@@ -154,6 +154,12 @@ abstract class AppLocalizations {
   /// **'Okumaya başla'**
   String get onboarding_goal_action;
 
+  /// Said to a screen reader while the first story is got ready, after the last button of the welcome was pressed
+  ///
+  /// In tr, this message translates to:
+  /// **'Hazırlanıyor'**
+  String get onboarding_goal_busy;
+
   /// Shown when the phone could not write down what the reader chose
   ///
   /// In tr, this message translates to:

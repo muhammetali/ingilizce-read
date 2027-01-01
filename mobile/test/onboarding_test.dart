@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/core/database/database.dart' show databaseProvider;
+import 'package:litline/core/database/tables.dart' show EventType;
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/onboarding/presentation/goal_screen.dart';
 import 'package:litline/features/onboarding/presentation/level_screen.dart';
 import 'package:litline/features/onboarding/presentation/live_sentence.dart';
 import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
+import 'package:litline/features/reader/presentation/reader_screen.dart';
+import 'package:material_ui/material_ui.dart' show SnackBar;
 import 'package:reader/reader.dart';
 
 import 'support/app.dart';
@@ -35,7 +41,22 @@ void main() {
     return openApp(tester, content, seed: seed, newcomer: true);
   }
 
-  testWidgets('three taps lead from a new phone to the stories', (tester) async {
+  /// The story that is open, if one is.
+  String? storyOpen(WidgetTester tester) => find.byType(ReaderScreen).evaluate().isEmpty
+      ? null
+      : tester.widget<ReaderScreen>(find.byType(ReaderScreen)).storyId;
+
+  /// The first two steps, up to the question for the goal.
+  Future<void> answerUpToGoal(WidgetTester tester) async {
+    await tester.tap(find.text('Başla'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Başlangıç'));
+    await tester.pump();
+    await tester.tap(find.text('Devam et'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('three taps lead from a new phone to the first story, and the stories lie below it', (tester) async {
     final container = await open(tester);
     expect(find.byType(WelcomeScreen), findsOneWidget);
     await tester.tap(find.text('Başla'));
@@ -48,12 +69,78 @@ void main() {
     expect(find.byType(GoalScreen), findsOneWidget);
     await tester.tap(find.text('Okumaya başla'));
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryScreen), findsOneWidget);
-    expect(find.byType(StoryRow), findsWidgets);
+    expect(storyOpen(tester), 'story-1');
     expect(container.read(readerProfileProvider), const ReaderProfile(level: 'A1', dailyGoalMinutes: 10));
     final database = container.read(databaseProvider);
-    final event = await database.select(database.events).getSingle();
-    expect(event.payload, const OnboardingCompleted(level: 'A1', dailyGoalMinutes: 10).payload);
+    final events = await database.select(database.events).get();
+    expect(events.first.payload, const OnboardingCompleted(level: 'A1', dailyGoalMinutes: 10).payload);
+    expect(events.where((event) => event.type == EventType.onboardingCompleted), hasLength(1));
+    await tester.tap(find.byTooltip('Kapat'));
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), isNull);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(StoryRow), findsWidgets);
+    expect(find.byType(WelcomeScreen, skipOffstage: false), findsNothing, reason: 'the welcome is not below it');
+  });
+
+  testWidgets('the way back from the first story leads to the stories, not out of the app', (tester) async {
+    await open(tester);
+    await answerUpToGoal(tester);
+    await tester.tap(find.text('Okumaya başla'));
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), 'story-1');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), isNull);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
+
+  testWidgets('a first story that is not on the phone is fetched, and the button shows that it works', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final catalog = content.stories(2);
+    final seed = seedFrom(content, catalog);
+    final container = await openApp(tester, content, seed: seed, newcomer: true);
+    // The phone has lost what travelled inside the app.
+    await container.read(storedStoriesProvider).removeAll();
+    await answerUpToGoal(tester);
+    final answer = Completer<void>();
+    content.hold = answer.future;
+    await tester.tap(find.text('Okumaya başla'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final button = tester.widget<AppButton>(find.byType(AppButton));
+    expect(button.busyLabel, 'Hazırlanıyor');
+    expect(find.bySemanticsLabel('Hazırlanıyor'), findsOneWidget);
+    expect(find.byType(GoalScreen), findsOneWidget, reason: 'nothing is written down before the story is there');
+    expect(container.read(readerProfileProvider).isWelcomed, isFalse);
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), 'story-1');
+    semantics.dispose();
+  });
+
+  testWidgets('without its first story the stories open, and nothing is said', (tester) async {
+    final catalog = content.stories(2);
+    final seed = seedFrom(content, catalog);
+    final container = await openApp(tester, content, seed: seed, newcomer: true);
+    await container.read(storedStoriesProvider).removeAll();
+    content.broken = DioExceptionType.connectionError;
+    await answerUpToGoal(tester);
+    await tester.tap(find.text('Okumaya başla'));
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), isNull);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(container.read(readerProfileProvider).isWelcomed, isTrue);
+  });
+
+  testWidgets('a reader who is made welcome elsewhere begins in the library', (tester) async {
+    final container = await open(tester);
+    await answerUpToGoal(tester);
+    await welcome(container);
+    await tester.pumpAndSettle();
+    expect(storyOpen(tester), isNull);
+    expect(find.byType(LibraryScreen), findsOneWidget);
   });
 
   testWidgets('writes down the goal that was chosen, and once', (tester) async {
@@ -72,7 +159,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(readerProfileProvider).dailyGoalMinutes, 20);
     final database = container.read(databaseProvider);
-    expect(await database.select(database.events).get(), hasLength(1));
+    final events = await database.select(database.events).get();
+    expect(events.where((event) => event.type == EventType.onboardingCompleted), hasLength(1));
+    // The first story has opened, once.
+    expect(events.where((event) => event.type == EventType.storyOpened), hasLength(1));
   });
 
   testWidgets('an answer that cannot be written down is said, and can be given again', (tester) async {
@@ -89,10 +179,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kaydedilemedi. Yeniden dene.'), findsOneWidget);
     expect(find.byType(GoalScreen), findsOneWidget);
+    expect(tester.widget<AppButton>(find.byType(AppButton)).busyLabel, isNull, reason: 'the button is itself again');
     await database.customStatement('ALTER TABLE away RENAME TO events');
     await tester.tap(find.text('Okumaya başla'));
     await tester.pumpAndSettle();
-    expect(find.byType(LibraryScreen), findsOneWidget);
+    expect(storyOpen(tester), 'story-1');
+    expect(find.byType(GoalScreen, skipOffstage: false), findsNothing, reason: 'the welcome is over');
   });
 
   testWidgets('who has been through it does not see it again', (tester) async {

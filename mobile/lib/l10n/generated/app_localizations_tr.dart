@@ -47,6 +47,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboarding_goal_action => 'Okumaya başla';
 
   @override
+  String get onboarding_goal_busy => 'Hazırlanıyor';
+
+  @override
   String get save_failed => 'Kaydedilemedi. Yeniden dene.';
 
   @override

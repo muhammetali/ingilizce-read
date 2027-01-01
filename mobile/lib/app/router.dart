@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:litline/core/ads/ad_gate.dart';
 import 'package:litline/core/config/update_required.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
+import 'package:litline/features/onboarding/application/first_story.dart';
 import 'package:litline/features/onboarding/presentation/goal_screen.dart';
 import 'package:litline/features/onboarding/presentation/level_screen.dart';
 import 'package:litline/features/onboarding/presentation/welcome_screen.dart';
@@ -25,9 +28,6 @@ import 'package:litline/features/settings/presentation/settings_screen.dart';
 final routerProvider = Provider<GoRouter>((ref) {
   final changes = _Changes();
   final isPreview = ref.watch(leavePreviewProvider) != null;
-  ref
-    ..listen(savedReaderProfileProvider, (_, _) => changes.happened())
-    ..listen(updateRequiredProvider, (_, _) => changes.happened());
   final router = GoRouter(
     initialLocation: Paths.library,
     refreshListenable: changes,
@@ -140,6 +140,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref
+    ..listen(savedReaderProfileProvider, (before, now) {
+      final isOver = before?.value?.isWelcomed == false && (now.value?.isWelcomed ?? false);
+      final first = isOver ? ref.read(firstStoryProvider.notifier).take() : null;
+      if (first == null) return changes.happened();
+      // The welcome is over and has a story ready: it opens, and the library lies below it.
+      router.go(Paths.library);
+      unawaited(router.push(Paths.toReader(first)));
+    })
+    ..listen(updateRequiredProvider, (_, _) => changes.happened())
     ..onDispose(router.dispose)
     ..onDispose(changes.dispose);
   return router;
