@@ -36,6 +36,8 @@ from .forms import ChecklistForm, SentenceTextForm
 from .services import correction_forms, remove_phrase, save_corrections
 
 Status = Story.Status
+DECISIONS = {Status.APPROVED, Status.DRAFT, Status.IN_REVIEW}
+"""What the page can make of a story. A publication publishes one, since that writes its files; the list archives."""
 JOBS = {"speak": start_speaking, "check": start_checking}
 SOUNDS = {"story": "file", "words": "words_file"}
 
@@ -150,7 +152,7 @@ def start(request: HttpRequest, story: Story, name: str) -> HttpResponse:
 def decide(request: HttpRequest, story: Story) -> HttpResponse:
     """The only form that leaves the page: what comes next is another status of the story."""
     target = request.POST.get("status")
-    if target not in Status.values:
+    if target not in DECISIONS:
         raise Http404
     checklist = ChecklistForm(request.POST)
     try:

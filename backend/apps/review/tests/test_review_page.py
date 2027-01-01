@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from apps.assessment.models import QuestionText
 from apps.audio.models import SentenceAudio
-from apps.content.models import Chunk, SentenceTranslation, Token, TokenGloss
+from apps.content.models import Chunk, SentenceTranslation, Story, Token, TokenGloss
 from apps.curriculum.models import Lexeme, LexemeGloss
 from apps.pipeline.models import Job, ValidationReport
 from apps.pipeline.providers.fake import FakeParser
@@ -272,6 +272,16 @@ def test_from_the_last_error_to_the_approval(admin_client, story):
     admin_client.post(decide, {"status": "in_review"})
     story.refresh_from_db()
     assert story.status == "in_review"
+
+
+@pytest.mark.parametrize("status", ["approved", "in_review", "draft"])
+@pytest.mark.parametrize("target", ["published", "archived"])
+def test_the_page_cannot_publish_or_archive_a_story(admin_client, story, status, target):
+    # A story is published by a publication, which writes its files, and archived from the list.
+    Story.objects.filter(pk=story.pk).update(status=status)
+    assert admin_client.post(address("decide", story), ALL_DONE | {"status": target}).status_code == 404
+    story.refresh_from_db()
+    assert story.status == status
 
 
 def test_an_accepted_error_can_be_opened_again(admin_client, story):
