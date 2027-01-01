@@ -126,6 +126,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get library_story_remove => 'İndirileni sil';
 
   @override
+  String get library_story_removed => 'İndirilen silindi.';
+
+  @override
+  String get library_story_remove_failed => 'Hikâye silinemedi. Yeniden dene.';
+
+  @override
   String get library_words_title => 'Yeni kelimeler';
 
   @override

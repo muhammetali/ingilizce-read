@@ -520,6 +520,33 @@ void main() {
       expect(find.text('İndirileni sil'), findsNothing);
     });
 
+    testWidgets('say that it was removed', (tester) async {
+      await openApp(tester, content, seed: seedFrom(content, content.stories(1)));
+      await openOptions(tester);
+      await tester.tap(find.text('İndirileni sil'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SnackBar, 'İndirilen silindi.'), findsOneWidget);
+    });
+
+    testWidgets('say so when it cannot be removed, and the story stays on the phone', (tester) async {
+      final files = MemoryFiles();
+      final disk = Disk();
+      await openApp(tester, content, files: files, disk: disk, seed: seedFrom(content, content.stories(1)));
+      await openOptions(tester);
+      disk.full = true;
+      await tester.tap(find.text('İndirileni sil'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(SnackBar, 'Hikâye silinemedi. Yeniden dene.'), findsOneWidget);
+      expect(files.contents, isNotEmpty);
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryReady>());
+      // It can be tried again.
+      disk.full = false;
+      await openOptions(tester);
+      await tester.tap(find.text('İndirileni sil'));
+      await tester.pumpAndSettle();
+      expect(files.contents, isEmpty);
+    });
+
     testWidgets('show its new words, also when they have to be fetched', (tester) async {
       await openApp(tester, content..publish(content.stories(1)));
       await openOptions(tester);

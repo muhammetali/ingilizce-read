@@ -1,37 +1,41 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/content/stored_stories.dart';
+import 'package:litline/core/error_log.dart';
 import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/library/application/library.dart';
 import 'package:litline/features/library/application/story_words.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// What can be done with a story besides reading on.
-Future<void> showStorySheet(BuildContext context, LibraryStory story, {required VoidCallback onRestart}) =>
-    showAppSheet<void>(context, builder: (_) => _StorySheet(story, onRestart: onRestart));
+/// What can be done with a story besides reading on. A story that the reader removes from the phone is gone when this
+/// ends, or the page has said that it could not be removed.
+Future<void> showStorySheet(BuildContext context, LibraryStory story, {required VoidCallback onRestart}) async {
+  final wantsRemoval = await showAppSheet<bool>(context, builder: (_) => _StorySheet(story, onRestart: onRestart));
+  if (wantsRemoval != true || !context.mounted) return;
+  final texts = AppLocalizations.of(context);
+  final stories = ProviderScope.containerOf(context).read(storedStoriesProvider);
+  final isRemoved = await attempt(stories.remove(story.story.id));
+  if (!context.mounted) return;
+  showAppToast(context, isRemoved ? texts.library_story_removed : texts.library_story_remove_failed);
+}
 
-class _StorySheet extends ConsumerStatefulWidget {
+class _StorySheet extends StatefulWidget {
   const _StorySheet(this.story, {required this.onRestart});
 
   final LibraryStory story;
   final VoidCallback onRestart;
 
   @override
-  ConsumerState<_StorySheet> createState() => _StorySheetState();
+  State<_StorySheet> createState() => _StorySheetState();
 }
 
-class _StorySheetState extends ConsumerState<_StorySheet> {
+class _StorySheetState extends State<_StorySheet> {
   bool _showsWords = false;
 
   void _restart() {
     Navigator.pop(context);
     widget.onRestart();
-  }
-
-  void _remove() {
-    Navigator.pop(context);
-    ref.read(storedStoriesProvider).remove(widget.story.story.id);
   }
 
   @override
@@ -59,7 +63,12 @@ class _StorySheetState extends ConsumerState<_StorySheet> {
             onPressed: () => setState(() => _showsWords = true),
           ),
           if (story.isOnPhone)
-            SheetAction(icon: Icons.delete_outline_rounded, label: texts.library_story_remove, onPressed: _remove),
+            SheetAction(
+              icon: Icons.delete_outline_rounded,
+              label: texts.library_story_remove,
+              // The page below does it: it is still there to say how it went.
+              onPressed: () => Navigator.pop(context, true),
+            ),
         ],
       ],
     );

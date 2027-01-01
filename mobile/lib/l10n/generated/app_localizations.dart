@@ -292,6 +292,18 @@ abstract class AppLocalizations {
   /// **'İndirileni sil'**
   String get library_story_remove;
 
+  /// Shortly shown when a story was removed from the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilen silindi.'**
+  String get library_story_removed;
+
+  /// Shortly shown when a story could not be removed from the phone
+  ///
+  /// In tr, this message translates to:
+  /// **'Hikâye silinemedi. Yeniden dene.'**
+  String get library_story_remove_failed;
+
   /// Above the new words of a story
   ///
   /// In tr, this message translates to:
