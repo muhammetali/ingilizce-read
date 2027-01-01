@@ -36,7 +36,14 @@ class ReviewSessionScreen extends ConsumerWidget {
       ),
       AsyncError() => TaskPage(
         bar: leave,
-        children: [StateMessage(title: texts.review_failed_title, body: texts.catalog_unreadable_body)],
+        children: [
+          StateMessage(
+            title: texts.review_failed_title,
+            body: texts.catalog_unreadable_body,
+            actionLabel: texts.back,
+            onAction: onClose,
+          ),
+        ],
       ),
       // The phone answers before the eye would see a sign of waiting.
       _ => TaskPage(bar: leave, children: const []),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:api_client/api_client.dart';
@@ -6,6 +7,8 @@ import 'package:design_system/design_system.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/app/paths.dart';
+import 'package:litline/app/router.dart';
 import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_opener.dart';
@@ -19,6 +22,7 @@ import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/review/application/review_session.dart';
 import 'package:litline/features/review/application/review_words.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
+import 'package:litline/features/review/presentation/review_session_screen.dart';
 
 import 'support/app.dart';
 import 'support/device.dart';
@@ -413,6 +417,22 @@ void main() {
         prepare: (container) => container.read(databaseProvider).customStatement('DROP TABLE lexeme_state'),
       );
       await expectLater(container.read(reviewSessionProvider.future), throwsA(anything));
+    });
+
+    testWidgets('that cannot be read says so, and its message leads back', (tester) async {
+      final container = await openReview(
+        tester,
+        prepare: (container) => container.read(databaseProvider).customStatement('DROP TABLE lexeme_state'),
+      );
+      // The tab cannot lead there by now; a session that was open when the words got lost shows the same.
+      unawaited(container.read(routerProvider).push(Paths.reviewSession));
+      await tester.pumpAndSettle();
+      final session = find.byType(ReviewSessionScreen);
+      expect(find.descendant(of: session, matching: find.text('Kelimelerin açılamadı')), findsOneWidget);
+      await tester.tap(find.descendant(of: session, matching: find.widgetWithText(AppButton, 'Geri')));
+      await tester.pumpAndSettle();
+      expect(session, findsNothing);
+      expect(find.byType(ReviewScreen), findsOneWidget);
     });
 
     group('a button that is hit twice before the page has changed', () {
