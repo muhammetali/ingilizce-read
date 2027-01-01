@@ -4,6 +4,7 @@ Files first, then the catalog, and `current.json` last: until it changes, reader
 The records are written before it in the same transaction, so a failure leaves both sides as they were.
 """
 
+import io
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -27,8 +28,10 @@ from .files import (
     PublishedFile,
     canonical_json,
     catalog_file,
+    measure,
     pointer_path,
     sha256,
+    text_file,
 )
 from .models import AudioPack, Release, StoryPack, SupportPack
 from .packages import PackageError, StoryPackage, build_story
@@ -345,7 +348,7 @@ def _switch_to(release: Release, storage: PublishStorage) -> None:
     data = canonical_json(release.manifest)
     if sha256(data) != release.manifest_hash:
         raise PublishError(f"The stored catalog of {release} is not the one that was published.")
-    catalog = PublishedFile(release.manifest_path, data)
+    catalog = text_file(release.manifest_path, data)
     _write(storage, catalog)
 
     release.course.releases.filter(is_current=True).exclude(pk=release.pk).update(is_current=False)
@@ -354,9 +357,9 @@ def _switch_to(release: Release, storage: PublishStorage) -> None:
 
     index = canonical_json(_course_index())
     if not storage.exists(COURSE_INDEX_PATH) or storage.read(COURSE_INDEX_PATH) != index:
-        storage.write(COURSE_INDEX_PATH, index, content_type=JSON)
+        storage.write(COURSE_INDEX_PATH, io.BytesIO(index), content_type=JSON)
     pointer = schemas.CatalogPointer(course=release.course.code, version=release.version, manifest=catalog.ref)
-    storage.write(pointer_path(release.course.code), canonical_json(pointer), content_type=JSON)
+    storage.write(pointer_path(release.course.code), io.BytesIO(canonical_json(pointer)), content_type=JSON)
 
 
 def _course_index() -> schemas.CourseIndex:
@@ -379,8 +382,17 @@ def _course_index() -> schemas.CourseIndex:
 
 def _write(storage: PublishStorage, file: PublishedFile) -> None:
     """Put a file that never changes in place, unless it is there already, and read it back."""
-    if storage.exists(file.path) and storage.read(file.path) == file.data:
+    if _is_stored(storage, file):
         return
-    storage.write(file.path, file.data, content_type=file.content_type)
-    if storage.read(file.path) != file.data:
+    with file.open() as source:
+        storage.write(file.path, source, content_type=file.content_type)
+    if not _is_stored(storage, file):
         raise PublishError(f"{file.path} was not stored as it was written.")
+
+
+def _is_stored(storage: PublishStorage, file: PublishedFile) -> bool:
+    """Whether the storage holds the file whole and unharmed. Both sides are read part by part, neither is held."""
+    if not storage.exists(file.path):
+        return False
+    with storage.open(file.path) as stored:
+        return measure(stored) == (file.ref.sha256, file.ref.bytes)

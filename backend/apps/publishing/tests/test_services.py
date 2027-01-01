@@ -1,3 +1,4 @@
+import io
 import json
 
 import pytest
@@ -26,10 +27,10 @@ class Recorder(FilesystemStorage):
         super().__init__(root)
         self.writes, self.types, self.break_at = [], {}, None
 
-    def write(self, path, data, *, content_type):
+    def write(self, path, source, *, content_type):
         if self.break_at == len(self.writes):
             raise OSError("the connection is gone")
-        super().write(path, data, content_type=content_type)
+        super().write(path, source, content_type=content_type)
         self.writes.append(path)
         self.types[path] = content_type
 
@@ -138,7 +139,7 @@ def test_a_failure_at_any_moment_leaves_the_readers_and_the_records_as_they_were
 
 
 def test_a_file_that_was_stored_wrongly_stops_the_publication(storage, course, story, monkeypatch):
-    monkeypatch.setattr(storage, "read", lambda path: b"something else")
+    monkeypatch.setattr(storage, "open", lambda path: io.BytesIO(b"something else"))
     with pytest.raises(PublishError, match="was not stored"):
         publish_course(course, storage=storage)
     assert not storage.exists(pointer_path(course.code))

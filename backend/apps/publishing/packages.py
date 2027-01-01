@@ -23,7 +23,7 @@ from apps.content.models import (
 from apps.curriculum.models import Language, Lexeme, LexemeGloss
 
 from . import schemas
-from .files import AUDIO, PublishedFile, canonical_json, sha256, short, story_file
+from .files import PublishedFile, canonical_json, short, sound_file, story_file
 
 
 class PackageError(Exception):
@@ -66,7 +66,7 @@ def build_story(story: Story, language: Language, voices: Sequence[Voice]) -> St
     try:
         base = _base(story)
         base_file = story_file(story.public_id, "base", canonical_json(base))
-        base_hash = short(sha256(base_file.data))
+        base_hash = short(base_file.ref.sha256)
         support = _support(story, language, base_hash)
         narrations = [_narration(story, voice, base_hash) for voice in voices]
         for narration in narrations:
@@ -249,11 +249,12 @@ def _narration(story: Story, voice: Voice, base_hash: str) -> NarrationPackage:
 
     def sound(name: str, file) -> tuple[PublishedFile, str]:
         try:
-            with file.open("rb") as source:
-                data = source.read()
+            found = sound_file(story.public_id, f"{name}-{voice.code}", lambda: file.storage.open(file.name, "rb"))
         except FileNotFoundError as error:
             raise PackageError(f"{voice} sesinin dosyası bulunamadı: {file.name}") from error
-        return story_file(story.public_id, f"{name}-{voice.code}", data, AUDIO), short(sha256(data))
+        except ValueError as error:
+            raise PackageError(f"{voice} sesinin dosyası boş: {file.name}") from error
+        return found, short(found.ref.sha256)
 
     audio_file, audio_hash = sound("audio", narration.file)
     words_audio_file, words_audio_hash = sound("words", narration.words_file)

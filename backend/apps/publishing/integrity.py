@@ -6,7 +6,7 @@ from django.apps import apps
 from django.core.files.storage import Storage
 from django.db.models import FileField
 
-from .files import sha256
+from .files import measure
 from .models import AudioPack, Release, StoryPack, SupportPack
 from .storage import publish_storage
 
@@ -26,8 +26,10 @@ def broken_files() -> Iterator[str]:
     for path, digest in sorted(set(_published())):
         if not published.exists(path):
             yield f"{path} is missing."
-        elif sha256(published.read(path)) != digest:
-            yield f"{path} is not what was published."
+        else:
+            with published.open(path) as stored:
+                if measure(stored)[0] != digest:
+                    yield f"{path} is not what was published."
 
 
 def _sounds() -> Iterator[tuple[Storage, str]]:

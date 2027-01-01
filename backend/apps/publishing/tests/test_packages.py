@@ -178,6 +178,28 @@ def test_a_lost_sound_file_is_named(story, course):
         build(story, course)
 
 
+def test_a_sound_file_with_nothing_in_it_is_named(story, course):
+    file = story.narrations.get().words_file
+    with file.storage.open(file.name, "wb"):
+        pass
+    with pytest.raises(PackageError, match=f"dosyası boş: {file.name}"):
+        build(story, course)
+
+
+def test_a_sound_is_read_where_it_lies_and_not_carried_along(story, course):
+    """It is opened for its hash when the package is built, and again by whoever publishes it."""
+    narration = story.narrations.get()
+    package = build(story, course)
+    sound = package.narrations[0].audio_file
+    with narration.file.storage.open(narration.file.name, "rb") as source:
+        expected = source.read()
+    assert (sound.ref.sha256, sound.ref.bytes) == (sha256(expected), len(expected))
+    with sound.open() as first, sound.open() as second:
+        assert first is not second
+        assert first.read(2) + first.read() == second.read() == expected
+    assert not any(isinstance(value, bytes) for value in vars(sound).values())
+
+
 def test_a_sound_of_an_older_text_is_refused(story, course):
     narration = story.narrations.get()
     del narration.timings[1]["tokens"][2]
