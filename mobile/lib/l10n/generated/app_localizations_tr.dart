@@ -536,14 +536,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String review_end_known(int known) {
-    String _temp0 = intl.Intl.pluralLogic(
-      known,
-      locale: localeName,
-      other: '$known tanesini bildin.',
-      zero: 'Yarın yeniden sorulacaklar.',
-    );
-    return '$_temp0';
+    return '$known tanesini bildin.';
   }
+
+  @override
+  String get review_end_missed => 'Yarın yeniden sorulacaklar';
 
   @override
   String get review_finish => 'Bitir';
@@ -640,6 +637,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get about_licenses => 'Açık kaynak lisansları';
+
+  @override
+  String get licenses_loading => 'Lisanslar açılıyor';
+
+  @override
+  String get licenses_failed_title => 'Lisanslar açılamadı';
 
   @override
   String get about_credits => 'İçerik ve atıflar';

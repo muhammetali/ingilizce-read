@@ -65,10 +65,21 @@ ThemeData buildAppTheme(AppColors colors) {
       selectedLabelTextStyle: AppText.tabSelected.copyWith(color: colors.ink),
       unselectedLabelTextStyle: AppText.caption.copyWith(color: colors.pencil),
     ),
+    // A line like all the others that are filled, without a dot for every step.
     sliderTheme: SliderThemeData(
+      trackHeight: Sizes.progressLine,
       activeTrackColor: colors.action,
       inactiveTrackColor: colors.track,
+      activeTickMarkColor: Colors.transparent,
+      inactiveTickMarkColor: Colors.transparent,
       thumbColor: colors.action,
+      overlayColor: colors.pressedInk,
+    ),
+    // What a button is called, for whoever holds it.
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: colors.ink, borderRadius: BorderRadius.circular(Radii.chip)),
+      textStyle: AppText.caption.copyWith(color: colors.paper),
+      padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x2),
     ),
   );
 }

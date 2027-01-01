@@ -65,6 +65,12 @@ class ReviewSession {
   /// Whether the card on the screen is one that the reader judges by themselves.
   bool get isJudged => !isOver && card.options == null;
   int get known => answers.where((known) => known).length;
+
+  /// The words that were not known. They are asked again tomorrow.
+  List<MetWord> get missed => [
+    for (final (index, known) in answers.indexed)
+      if (!known) cards[index].word,
+  ];
 }
 
 /// Asks the words of today one after the other. Every answer counts at once: whoever leaves keeps what they have done.

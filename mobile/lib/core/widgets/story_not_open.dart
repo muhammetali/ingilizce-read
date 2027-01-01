@@ -24,7 +24,7 @@ class StoryNotOpen extends StatelessWidget {
               LeaveButton(label: texts.close, onPressed: onClose),
               Expanded(
                 child: switch (error) {
-                  null => Center(child: CircularProgressIndicator(semanticsLabel: texts.story_opening)),
+                  null => Center(child: Spinner(semanticLabel: texts.story_opening)),
                   final Failure failure => StateMessage(
                     title: texts.story_not_opened_title,
                     body: storyFailureText(texts, failure),

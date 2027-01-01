@@ -21,6 +21,7 @@ export 'src/components/segmented_choice.dart';
 export 'src/components/select_box.dart';
 export 'src/components/setting_tile.dart';
 export 'src/components/state_message.dart';
+export 'src/components/spinner.dart';
 export 'src/components/step_line.dart';
 export 'src/components/story_row.dart';
 export 'src/components/tab_frame.dart';

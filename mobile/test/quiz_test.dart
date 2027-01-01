@@ -431,12 +431,15 @@ void main() {
       expect(find.text('Şoför bakar.'), findsOneWidget);
       expect(find.text('Tekrar listene eklendi'), findsOneWidget);
       expect(find.text('driver'), findsNWidgets(2), reason: 'the missed question and the list');
+      final line = tester.widget<ProgressLine>(find.byType(ProgressLine)).value;
+      expect(line, allOf(greaterThan(0), lessThan(1)), reason: 'as much of it as was right');
     });
 
     testWidgets('says only that when everything was right', (tester) async {
       await openQuiz(tester);
       await answerAll(tester);
       expect(find.text('Hepsi doğru.'), findsOneWidget);
+      expect(tester.widget<ProgressLine>(find.byType(ProgressLine)).value, 1);
       expect(find.text('6 / 6'), findsNothing);
       expect(find.text('Yanlış yaptığın'), findsNothing);
       expect(find.text('Tekrar listene eklendi'), findsNothing);

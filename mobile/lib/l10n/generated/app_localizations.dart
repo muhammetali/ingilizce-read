@@ -997,8 +997,14 @@ abstract class AppLocalizations {
   /// At the end of the review, how many answers were right
   ///
   /// In tr, this message translates to:
-  /// **'{known, plural, =0{Yarın yeniden sorulacaklar.} other{{known} tanesini bildin.}}'**
+  /// **'{known} tanesini bildin.'**
   String review_end_known(int known);
+
+  /// Above the words that were not known in the review
+  ///
+  /// In tr, this message translates to:
+  /// **'Yarın yeniden sorulacaklar'**
+  String get review_end_missed;
 
   /// Button that leaves the review
   ///
@@ -1161,6 +1167,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Açık kaynak lisansları'**
   String get about_licenses;
+
+  /// Read by a screen reader while the licences are read
+  ///
+  /// In tr, this message translates to:
+  /// **'Lisanslar açılıyor'**
+  String get licenses_loading;
+
+  /// The licences in the app could not be read
+  ///
+  /// In tr, this message translates to:
+  /// **'Lisanslar açılamadı'**
+  String get licenses_failed_title;
 
   /// Above the works of others that the content uses
   ///

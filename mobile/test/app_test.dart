@@ -117,12 +117,12 @@ void main() {
     });
   });
 
-  testWidgets('follows the text size of the phone up to 1.6 and fits on a small one', (tester) async {
+  testWidgets('follows the text size of the phone up to a limit and fits on a small one', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);
     tester.platformDispatcher.textScaleFactorTestValue = 3;
     await open(tester);
-    expect(tester.renderObject<RenderParagraph>(title('Kütüphane')).textScaler.scale(10), 16);
+    expect(tester.renderObject<RenderParagraph>(title('Kütüphane')).textScaler.scale(10), 10 * AppText.largestScale);
     for (final name in ['Tekrar', 'İlerleme', 'Kütüphane']) {
       expect(tester.renderObject<RenderParagraph>(tab(name)).didExceedMaxLines, isFalse);
     }

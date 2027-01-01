@@ -52,9 +52,6 @@ class _PreviewAppState extends State<_PreviewApp> {
 class LitlineApp extends ConsumerWidget {
   const LitlineApp({super.key});
 
-  /// The interface follows the text size of the phone up to here; every screen is tested with it.
-  static const largestTextScale = 1.6;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = ref.watch(preferencesProvider.select((preferences) => preferences.theme));
@@ -73,7 +70,7 @@ class LitlineApp extends ConsumerWidget {
         value: systemBarsOn(AppColors.of(context)),
         child: LearnedLanguage(
           locale: learned,
-          child: MediaQuery.withClampedTextScaling(maxScaleFactor: largestTextScale, child: child!),
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: AppText.largestScale, child: child!),
         ),
       ),
     );

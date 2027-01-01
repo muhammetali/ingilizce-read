@@ -9,6 +9,8 @@ abstract final class Paths {
   static const progress = '/progress';
   static const settings = '/settings';
   static const about = '$settings/about';
+  static const licenses = '$about/licenses';
+  static const license = '$licenses/:$package';
   static const updateRequired = '/update-required';
 
   static const _reader = '/reader';
@@ -19,6 +21,7 @@ abstract final class Paths {
 
   static const storyId = 'storyId';
   static const level = 'level';
+  static const package = 'package';
 
   /// Whether a story begins anew, wherever it was left.
   static const fromStart = 'from-start';
@@ -26,6 +29,8 @@ abstract final class Paths {
   static String toGoal({required String level}) => _with(onboardingGoal, {Paths.level: level});
   static String toReader(String storyId, {bool fromStart = false}) =>
       _with('$_reader/${Uri.encodeComponent(storyId)}', {if (fromStart) Paths.fromStart: ''});
+
+  static String toLicense(String package) => '$licenses/${Uri.encodeComponent(package)}';
 
   static String toQuiz(String storyId) => '$_quiz/${Uri.encodeComponent(storyId)}';
 

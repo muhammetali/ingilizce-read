@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:litline/core/widgets/share_line.dart';
 import 'package:litline/features/quiz/application/level_advice.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
 import 'package:litline/features/quiz/application/quiz_items.dart';
@@ -11,6 +12,7 @@ class ResultPage extends StatelessWidget {
   const ResultPage({
     super.key,
     required this.quiz,
+    required this.marker,
     required this.onClose,
     required this.onGoOn,
     required this.onAdvice,
@@ -18,6 +20,7 @@ class ResultPage extends StatelessWidget {
   });
 
   final Quiz quiz;
+  final MarkerColor marker;
   final VoidCallback onClose;
 
   /// Called with whether the reader wants the other level.
@@ -59,6 +62,8 @@ class ResultPage extends StatelessWidget {
               ],
             ),
           ),
+        const SizedBox(height: Space.x4),
+        ShareLine(part: quiz.rightAnswers, of: quiz.items.length, marker: marker),
         // It stays, unlike the word about the attempt that failed.
         if (quiz.isUnwritten) ...[
           const SizedBox(height: Space.x4),

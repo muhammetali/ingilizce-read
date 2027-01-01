@@ -7,9 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// Which app this is, how its stories are made, and whose work is in it.
 class AboutScreen extends ConsumerWidget {
-  const AboutScreen({super.key, required this.onBack, required this.onPreview});
+  const AboutScreen({super.key, required this.onBack, required this.onLicenses, required this.onPreview});
 
   final VoidCallback onBack;
+  final VoidCallback onLicenses;
 
   /// Null in the preview itself.
   final VoidCallback? onPreview;
@@ -44,11 +45,7 @@ class AboutScreen extends ConsumerWidget {
               ],
             ),
           ),
-          SettingTile(
-            title: texts.about_licenses,
-            onPressed: () =>
-                showLicensePage(context: context, applicationName: Wordmark.name, applicationVersion: version),
-          ),
+          SettingTile(title: texts.about_licenses, onPressed: onLicenses),
           Divider(indent: context.gutter, endIndent: context.gutter),
           if (onPreview case final onPreview? when offersPreview) ...[
             SettingTile(title: texts.preview_title, onPressed: onPreview),

@@ -19,6 +19,7 @@ import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/review_scheduler.dart';
+import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
@@ -333,6 +334,10 @@ void main() {
 
       expect(find.text('3 kelime tekrar ettin.'), findsOneWidget);
       expect(find.text('2 tanesini bildin.'), findsOneWidget);
+      expect(tester.widget<ProgressLine>(find.byType(ProgressLine)).value, closeTo(2 / 3, 0.001));
+      // Only the one that was not known, with what it means.
+      expect(find.text('Yarın yeniden sorulacaklar'), findsOneWidget);
+      expect(tester.widget<WordList>(find.byType(WordList)).words, [(word: 'ticket', gloss: 'bilet')]);
       await tapText(tester, 'Bitir');
       expect(find.byType(ReviewScreen), findsOneWidget);
       // The wrong one comes back tomorrow, the others the day after.
@@ -384,7 +389,7 @@ void main() {
       expect(find.text('1 kelime tekrar ettin.'), findsOneWidget);
     });
 
-    for (final (known, said) in [(true, 'Hepsini bildin.'), (false, 'Yarın yeniden sorulacaklar.')]) {
+    for (final (known, said) in [(true, 'Hepsini bildin.'), (false, 'Yarın yeniden sorulacaklar')]) {
       testWidgets('ends with "$said" when ${known ? 'all' : 'none'} were known', (tester) async {
         await openReview(tester, before: {1: three.sublist(0, 1)});
         await tapText(tester, 'Tekrara başla');

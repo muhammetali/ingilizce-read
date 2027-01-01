@@ -19,6 +19,9 @@ class ReadingStep {
 }
 
 abstract final class AppText {
+  /// The interface follows the text size of the phone up to here. Every screen has to hold with it.
+  static const largestScale = 1.6;
+
   static const readingSteps = [
     ReadingStep(17, 1.55, 13, 1.4),
     ReadingStep(19, 1.55, 14, 1.4),

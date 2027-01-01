@@ -102,7 +102,7 @@ class _Words extends ConsumerWidget {
       ),
       AsyncLoading() => Padding(
         padding: const EdgeInsets.all(Space.x6),
-        child: Center(child: CircularProgressIndicator(semanticsLabel: texts.library_words_loading)),
+        child: Center(child: Spinner(semanticLabel: texts.library_words_loading)),
       ),
     };
   }

@@ -11,6 +11,8 @@ import 'package:litline/core/widgets/answer_options.dart';
 import 'package:litline/core/widgets/appearing.dart';
 import 'package:litline/core/widgets/marked_word.dart';
 import 'package:litline/core/widgets/meaning.dart';
+import 'package:litline/core/widgets/share_line.dart';
+import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/review/application/review_session.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -168,7 +170,7 @@ class _Judgement extends StatelessWidget {
   }
 }
 
-class _End extends StatelessWidget {
+class _End extends ConsumerWidget {
   const _End(this.session, {required this.bar, required this.onClose});
 
   final ReviewSession session;
@@ -176,7 +178,7 @@ class _End extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
     final ReviewSession(:known, cards: List(length: count)) = session;
@@ -192,10 +194,25 @@ class _End extends StatelessWidget {
           ),
         ),
         if (count > 0) ...[
-          const SizedBox(height: Space.x2),
-          Text(
-            known == count ? texts.review_end_all : texts.review_end_known(known),
-            style: AppText.body.copyWith(color: colors.pencil),
+          if (known > 0) ...[
+            const SizedBox(height: Space.x2),
+            Text(
+              known == count ? texts.review_end_all : texts.review_end_known(known),
+              style: AppText.body.copyWith(color: colors.pencil),
+            ),
+          ],
+          const SizedBox(height: Space.x4),
+          ShareLine(
+            part: known,
+            of: count,
+            marker: ref.watch(preferencesProvider.select((preferences) => preferences.marker)),
+          ),
+        ],
+        if (session.missed case final missed when missed.isNotEmpty) ...[
+          const SizedBox(height: Space.x8),
+          WordList(
+            title: texts.review_end_missed,
+            words: [for (final word in missed) (word: lexemeParts(word.lexeme).lemma, gloss: word.lexemeGloss)],
           ),
         ],
       ],

@@ -23,6 +23,7 @@ import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/review/presentation/review_screen.dart';
 import 'package:litline/features/review/presentation/review_session_screen.dart';
 import 'package:litline/features/settings/presentation/about_screen.dart';
+import 'package:litline/features/settings/presentation/licenses_screen.dart';
 import 'package:litline/features/settings/presentation/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -83,8 +84,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Paths.about,
+        builder: (context, state) => AboutScreen(
+          onBack: () => _leave(context),
+          onLicenses: () => context.push(Paths.licenses),
+          onPreview: isPreview ? null : () => showPreviewSheet(context),
+        ),
+      ),
+      GoRoute(
+        path: Paths.licenses,
+        builder: (context, state) => LicensesScreen(
+          onBack: () => _leave(context),
+          onPackage: (package) => context.push(Paths.toLicense(package)),
+        ),
+      ),
+      GoRoute(
+        path: Paths.license,
         builder: (context, state) =>
-            AboutScreen(onBack: () => _leave(context), onPreview: isPreview ? null : () => showPreviewSheet(context)),
+            LicenseScreen(package: state.pathParameters[Paths.package]!, onBack: () => _leave(context)),
       ),
       GoRoute(path: Paths.updateRequired, builder: (context, state) => const UpdateScreen()),
       // Every tab keeps its own place while another one is open.

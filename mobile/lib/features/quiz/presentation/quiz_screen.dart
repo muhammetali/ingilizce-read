@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/progress/active_time.dart';
 import 'package:litline/core/progress/progress_event.dart';
+import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/story_not_open.dart';
 import 'package:litline/core/widgets/write_down.dart';
 import 'package:litline/features/quiz/application/level_advice.dart';
@@ -56,6 +57,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           child: quiz.isOver
               ? ResultPage(
                   quiz: quiz,
+                  marker: ref.watch(preferencesProvider.select((preferences) => preferences.marker)),
                   onClose: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
                   onGoOn: widget.onGoOn,
                   onAdvice: (advice, {required isTaken}) => unawaited(_answerAdvice(advice, isTaken: isTaken)),

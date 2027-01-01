@@ -1,4 +1,5 @@
 import 'package:design_system/src/colors.dart';
+import 'package:design_system/src/components/spinner.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,10 +64,7 @@ class AppButton extends StatelessWidget {
         alignment: Alignment.center,
         children: [
           ExcludeSemantics(child: Opacity(opacity: 0, child: text)),
-          SizedBox.square(
-            dimension: Sizes.spinner,
-            child: CircularProgressIndicator(strokeWidth: Strokes.thick, color: foreground, semanticsLabel: busyLabel),
-          ),
+          Spinner(color: foreground, semanticLabel: busyLabel),
         ],
       ),
     );

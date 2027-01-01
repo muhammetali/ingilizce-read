@@ -43,7 +43,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                     onChanged: (paper) => setState(() => _paper = paper),
                   ),
                   SegmentedChoice(
-                    options: const [(1.0, '1'), (1.3, '1,3'), (1.6, '1,6')],
+                    options: const [(1.0, '1'), (1.3, '1,3'), (AppText.largestScale, 'En büyük')],
                     value: _textScale,
                     onChanged: (scale) => setState(() => _textScale = scale),
                   ),
@@ -77,7 +77,22 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         ],
       ),
     ]),
+    const _Part('Spinner', [
+      Row(
+        children: [
+          Spinner(semanticLabel: 'Açılıyor'),
+          SizedBox(width: Space.x4),
+          Spinner(value: 0.4, semanticLabel: 'İndiriliyor'),
+        ],
+      ),
+    ]),
     _Part('MarkerStroke', [
+      MarkerStroke(
+        text: 'A story that is finished',
+        style: _ink(context, AppText.storyTitle),
+        marker: MarkerColor.yellow,
+        form: MarkerForm.under,
+      ),
       for (final marker in MarkerColor.values)
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -120,6 +135,13 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
         title: 'Where does Deniz want to go?',
         english: true,
         child: Text('Deniz, sürücüye merkeze gitmek istediğini söyler.'),
+      ),
+    ]),
+    const _Part('Facing (geniş pencerede yan yana)', [
+      Facing(
+        first: Figure('4', unit: 'gün'),
+        second: Figure.small('6 / 10', unit: 'dakika'),
+        gap: Space.x4,
       ),
     ]),
     const _Part('Figure', [Figure('4', unit: 'gün'), Figure.small('6 / 10', unit: 'dakika')]),

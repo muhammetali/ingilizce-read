@@ -249,7 +249,7 @@ void main() {
 
     testWidgets('the tabs at the side make room for large letters and break no word', (tester) async {
       useWindow(tester, onItsSide);
-      final room = await roomIn(tester, textScale: 1.6);
+      final room = await roomIn(tester, textScale: AppText.largestScale);
       final width = tester.getSize(rail).width;
       expect(width, greaterThanOrEqualTo(Sizes.rail));
       expect(room, onItsSide.width - width);
@@ -304,7 +304,7 @@ void main() {
     await tester.pumpWidget(
       page(
         const MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          data: MediaQueryData(textScaler: TextScaler.linear(AppText.largestScale)),
           child: LevelChip(code: 'A1'),
         ),
       ),
@@ -542,7 +542,7 @@ void main() {
     });
 
     testWidgets('lies under the letters of what is finished, and grows with them', (tester) async {
-      for (final textScale in [1.0, 1.6]) {
+      for (final textScale in [1.0, AppText.largestScale]) {
         await tester.pumpWidget(stroke(1, form: MarkerForm.under, textScale: textScale));
         final path = pathOf(tester);
         final bounds = path.getBounds();
@@ -752,7 +752,7 @@ void main() {
       Offset value() => tester.getTopLeft(find.text('10 dakika'));
       expect(value().dy, title().dy);
       expect(value().dx, greaterThan(title().dx));
-      await tester.pumpWidget(tile(scale: 1.6));
+      await tester.pumpWidget(tile(scale: AppText.largestScale));
       expect(value().dy, greaterThan(title().dy));
       expect(value().dx, title().dx);
     });
@@ -1135,5 +1135,36 @@ void main() {
     await tester.pumpAndSettle();
     expect((tester.getTopLeft(find.text('üst')), tester.getTopLeft(find.text('alt'))), (bar, footer));
     expect(tester.getBottomLeft(find.text('satır 59')).dy, lessThan(footer.dy));
+  });
+
+  group('the only thing that turns', () {
+    testWidgets('looks the same wherever it stands', (tester) async {
+      for (final paper in PaperTheme.values) {
+        final colors = AppColors.forPaper(paper);
+        await tester.pumpWidget(page(const Spinner(semanticLabel: 'Açılıyor'), paper: paper));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.getSize(find.byType(CircularProgressIndicator)), const Size.square(Sizes.spinner));
+        final ring = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator));
+        expect((ring.strokeWidth, ring.color, ring.backgroundColor), (Strokes.thick, colors.action, null));
+        expect(find.bySemanticsLabel('Açılıyor'), findsOneWidget);
+      }
+    });
+
+    testWidgets('has a bed once it is known how much there is', (tester) async {
+      await tester.pumpWidget(page(const Spinner(value: 0.4, semanticLabel: null)));
+      final ring = tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator));
+      expect((ring.value, ring.backgroundColor), (0.4, AppColors.white.track));
+    });
+  });
+
+  test('the slider and the name of a button are made of the same things as the rest', () {
+    for (final paper in PaperTheme.values) {
+      final colors = AppColors.forPaper(paper);
+      final theme = buildAppTheme(colors);
+      expect(theme.sliderTheme.trackHeight, Sizes.progressLine);
+      expect(theme.sliderTheme.inactiveTrackColor, colors.track);
+      expect((theme.tooltipTheme.decoration! as BoxDecoration).color, colors.ink);
+      expect(theme.tooltipTheme.textStyle!.color, colors.paper);
+    }
   });
 }

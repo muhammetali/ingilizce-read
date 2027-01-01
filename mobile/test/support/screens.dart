@@ -14,11 +14,11 @@ import 'package:material_ui/material_ui.dart';
 void testOnPhones(String description, Future<void> Function(WidgetTester tester) body, {bool isWide = false}) {
   for (final (phone, size, textScale) in [
     ('a phone', const Size(390, 844), 1.0),
-    (_smallest, const Size(320, 568), 1.6),
+    (_smallest, const Size(320, 568), AppText.largestScale),
     (_upright, const Size(820, 1180), 1.0),
     (_tablet, const Size(1180, 820), 1.0),
     // With text that large the tabs at the side take more than their usual width.
-    if (isWide) (_narrowest, const Size(960, 1180), 1.6),
+    if (isWide) (_narrowest, const Size(960, 1180), AppText.largestScale),
   ]) {
     testWidgets('$description, on $phone', (tester) async {
       tester.view.devicePixelRatio = 2;
@@ -78,8 +78,6 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   }
   final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-  // That page is Flutter's own.
-  final hasColumn = find.byType(LicensePage).evaluate().isEmpty;
   // An icon is a text as well.
   for (final element in find.byType(RichText).evaluate()) {
     final paragraph = element.renderObject! as RenderParagraph;
@@ -90,7 +88,7 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
     final margins = hasTwo ? layout.spreadMargins : layout.margins;
     final column = Rect.fromLTRB(room.left + margins.start, room.top, room.right - margins.end, room.bottom);
     expect(
-      !hasColumn || _isTab(element) || (place.left >= column.left && place.right <= column.right),
+      _isTab(element) || (place.left >= column.left && place.right <= column.right),
       isTrue,
       reason: '"${paragraph.text.toPlainText()}" at $place is not in the column $column',
     );

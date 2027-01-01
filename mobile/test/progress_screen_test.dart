@@ -83,7 +83,7 @@ void main() {
   testWidgets('the lines of the week stand side by side on the smallest phone with the largest text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);
-    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    tester.platformDispatcher.textScaleFactorTestValue = AppText.largestScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await openProgress(tester, minutes: {1: 10});

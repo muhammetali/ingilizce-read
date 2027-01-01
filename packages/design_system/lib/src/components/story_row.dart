@@ -1,6 +1,7 @@
 import 'package:design_system/src/colors.dart';
 import 'package:design_system/src/components/learned_text.dart';
 import 'package:design_system/src/components/marker_stroke.dart';
+import 'package:design_system/src/components/spinner.dart';
 import 'package:design_system/src/layout.dart';
 import 'package:design_system/src/metrics.dart';
 import 'package:design_system/src/typography.dart';
@@ -156,17 +157,8 @@ class StoryRow extends StatelessWidget {
     // As large as the icon whose place it takes.
     StoryDownloading(:final progress) => SizedBox.square(
       dimension: Sizes.icon,
-      child: Center(
-        child: SizedBox.square(
-          dimension: Sizes.spinner,
-          child: CircularProgressIndicator(
-            value: progress,
-            strokeWidth: Strokes.thick,
-            color: colors.action,
-            backgroundColor: colors.track,
-          ),
-        ),
-      ),
+      // The row says what it is doing.
+      child: Center(child: Spinner(value: progress, semanticLabel: null)),
     ),
     StoryStarted(:final position) => Text(position, style: AppText.caption.copyWith(color: colors.pencil)),
   };

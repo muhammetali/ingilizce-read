@@ -21,7 +21,7 @@ class CatalogMissing extends ConsumerWidget {
     final sync = ref.watch(catalogSyncProvider);
     // There is only something to say when the search has ended.
     if (!unreadable && sync.isLoading) {
-      return Center(child: CircularProgressIndicator(semanticsLabel: texts.catalog_loading));
+      return Center(child: Spinner(semanticLabel: texts.catalog_loading));
     }
     final title = texts.catalog_failed_title;
     final canAsk = !unreadable && sync.value is! UnsupportedSchemaFailure;

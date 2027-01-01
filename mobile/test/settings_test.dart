@@ -73,6 +73,17 @@ void main() {
   SettingTile row(WidgetTester tester, String title) =>
       tester.widget<SettingTile>(find.ancestor(of: find.text(title), matching: find.byType(SettingTile)));
 
+  /// The licences lie in files of the app, which a test reads in real time.
+  Future<void> readLicenses(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 100 && find.byType(Spinner).evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
   group('the settings', () {
     testWidgets('the privacy policy opens in the browser of the phone', (tester) async {
       final device = FakeDevice();
@@ -318,7 +329,17 @@ void main() {
     });
   });
 
+  testWidgets('licences that cannot be read: the page says so', (tester) async {
+    addTearDown(LicenseRegistry.reset);
+    LicenseRegistry.addLicense(() => Stream.error(StateError('no')));
+    final container = await openSettings(tester);
+    unawaited(container.read(routerProvider).push(Paths.licenses));
+    await readLicenses(tester);
+    expect(find.text('Lisanslar açılamadı'), findsOneWidget);
+  });
+
   testWidgets('about the app: its version, how the stories are made, and every licence', (tester) async {
+    addTearDown(LicenseRegistry.reset);
     registerFontLicenses();
     await openSettings(tester);
     await tester.tap(find.text('Hakkında'));
@@ -330,9 +351,15 @@ void main() {
     ];
     expect(packages, containsAll([AppFonts.english, AppFonts.ui]));
     await tester.tap(find.text('Açık kaynak lisansları'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(LicensePage), findsOneWidget);
+    await readLicenses(tester);
+    // Not the page that comes with Flutter, which has another look and another voice.
+    expect(find.byType(LicensePage), findsNothing);
+    await tester.scrollUntilVisible(find.text(AppFonts.english), 400, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text(AppFonts.english));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SIL OPEN FONT LICENSE', skipOffstage: false), findsWidgets);
+    await tester.tap(find.byTooltip('Geri').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Geri').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Geri'));
@@ -462,6 +489,8 @@ void main() {
     });
 
     testOnPhones('about the app', (tester) async {
+      addTearDown(LicenseRegistry.reset);
+      registerFontLicenses();
       final container = await openSettings(tester);
       await tester.scrollUntilVisible(find.text('Hakkında'), 100, scrollable: find.byType(Scrollable).last);
       // It can be there and still be below the edge.
@@ -476,9 +505,11 @@ void main() {
         scrollable: find.byType(Scrollable).last,
       );
       await tester.tap(find.text('Açık kaynak lisansları'));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.runAsync(() => LicenseRegistry.licenses.drain<void>());
+      await readLicenses(tester);
       await expectGoodScreen(tester, container, 'licenses');
+      unawaited(container.read(routerProvider).push(Paths.toLicense(AppFonts.english)));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'license');
     });
 
     testOnPhones('the update', (tester) async {
