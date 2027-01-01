@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +32,9 @@ class WordLayerState extends State<WordLayer> {
   final selection = ValueNotifier<Set<TokenRef>>(const {});
   TokenRef? _open;
   Rect? _anchor;
+
+  /// Whether the word of the open bubble was asked for and could not be heard.
+  bool _isSilent = false;
   ReaderStory? _story;
 
   /// The text under the bubble; kept, so opening a bubble does not rebuild it.
@@ -71,6 +76,7 @@ class WordLayerState extends State<WordLayer> {
       _story = story;
       _open = ref;
       _anchor = box.globalToLocal(globalRect.topLeft) & globalRect.size;
+      _isSilent = false;
     });
     widget.onWordTapped?.call(ref);
   }
@@ -81,7 +87,14 @@ class WordLayerState extends State<WordLayer> {
     setState(() {
       _open = null;
       _anchor = null;
+      _isSilent = false;
     });
+  }
+
+  /// Lets the word of the open bubble be heard, and says in the bubble when it is not.
+  Future<void> _speak(TokenRef ref) async {
+    final isHeard = await widget.controller.playToken(ref);
+    if (mounted && _open == ref && _isSilent == isHeard) setState(() => _isSilent = !isHeard);
   }
 
   @override
@@ -118,7 +131,8 @@ class WordLayerState extends State<WordLayer> {
       lemma: token.lemma,
       dictionaryLine: (lemma) => widget.strings.dictionaryLine(lemma, token.pos),
       speakLabel: widget.strings.speakWord,
-      onSpeak: () => widget.controller.playToken(ref),
+      silentNote: _isSilent ? widget.strings.wordSilent : null,
+      onSpeak: () => unawaited(_speak(ref)),
     );
   }
 }

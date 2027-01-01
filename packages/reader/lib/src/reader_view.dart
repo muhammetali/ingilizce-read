@@ -43,7 +43,9 @@ class ReaderView extends StatefulWidget {
   final ValueChanged<TranslationMode> onTranslationModeChanged;
   final VoidCallback onClose;
   final VoidCallback onSettings;
-  final VoidCallback onRetryAudio;
+
+  /// Fetches the story once more, because its sound cannot be opened. Ends when that is done, however it went.
+  final Future<void> Function() onRetryAudio;
   final ValueChanged<TokenRef>? onWordTapped;
 
   /// The first time that the reader opens the translation of a sentence.
@@ -72,6 +74,9 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   ReaderStory? _story;
   final _followsReading = ValueNotifier(true);
   final _hintDismissed = ValueNotifier(false);
+
+  /// Whether the story is being fetched once more.
+  final _isRetrying = ValueNotifier(false);
 
   ReaderController get _controller => widget.controller;
 
@@ -103,6 +108,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     _scroll.dispose();
     _followsReading.dispose();
     _hintDismissed.dispose();
+    _isRetrying.dispose();
     super.dispose();
   }
 
@@ -234,6 +240,17 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     );
   }
 
+  /// Fetching takes its time; a second press while it goes on would begin it again.
+  Future<void> _retryAudio() async {
+    if (_isRetrying.value) return;
+    _isRetrying.value = true;
+    try {
+      await widget.onRetryAudio();
+    } finally {
+      if (mounted) _isRetrying.value = false;
+    }
+  }
+
   void _nextTranslationMode() {
     const modes = TranslationMode.values;
     widget.onTranslationModeChanged(modes[(widget.translationMode.index + 1) % modes.length]);
@@ -272,8 +289,16 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           ),
           Selected(
             listenable: _controller,
-            select: () => _controller.phase == ReaderPhase.error,
-            builder: (context, failed) => failed ? _audioError(colors) : const SizedBox.shrink(),
+            select: () => (_controller.phase == ReaderPhase.error, _controller.soundRefused),
+            builder: (context, sound) => switch (sound) {
+              (true, _) => _audioError(colors),
+              (_, true) => _soundNotice(
+                colors,
+                title: widget.strings.soundRefusedTitle,
+                body: widget.strings.soundRefusedBody,
+              ),
+              _ => const SizedBox.shrink(),
+            },
           ),
           Selected(
             listenable: _controller,
@@ -408,11 +433,28 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     );
   }
 
-  /// Right above the controls, which can do nothing now, wherever the page is scrolled to.
-  Widget _audioError(AppColors colors) => Semantics(
+  /// The sound cannot be opened: the controls can do nothing now.
+  Widget _audioError(AppColors colors) => _soundNotice(
+    colors,
+    title: widget.strings.audioErrorTitle,
+    body: widget.strings.audioErrorBody,
+    action: ValueListenableBuilder(
+      valueListenable: _isRetrying,
+      builder: (context, isRetrying, _) => AppButton(
+        label: widget.strings.audioRetry,
+        kind: AppButtonKind.secondary,
+        busyLabel: isRetrying ? widget.strings.audioRetrying : null,
+        onPressed: () => unawaited(_retryAudio()),
+      ),
+    ),
+  );
+
+  /// What is wrong with the sound, right above the controls, wherever the page is scrolled to. A screen reader says it
+  /// by itself: without a button the two lines are one thing to say.
+  Widget _soundNotice(AppColors colors, {required String title, required String body, Widget? action}) => Semantics(
     container: true,
     liveRegion: true,
-    explicitChildNodes: true,
+    explicitChildNodes: action != null,
     child: DecoratedBox(
       decoration: BoxDecoration(
         border: Border(
@@ -425,14 +467,9 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.strings.audioErrorTitle, style: AppText.sectionTitle.copyWith(color: colors.ink)),
-              Text(widget.strings.audioErrorBody, style: AppText.body.copyWith(color: colors.pencil)),
-              const SizedBox(height: Space.x3),
-              AppButton(
-                label: widget.strings.audioRetry,
-                kind: AppButtonKind.secondary,
-                onPressed: widget.onRetryAudio,
-              ),
+              Text(title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
+              Text(body, style: AppText.body.copyWith(color: colors.pencil)),
+              if (action != null) ...[const SizedBox(height: Space.x3), action],
             ],
           ),
         ),

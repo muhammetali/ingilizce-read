@@ -86,7 +86,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           level: level,
           voiceNote: _VoiceNote(which: _which),
         ),
-        onRetryAudio: () => unawaited(_fetchAnew()),
+        onRetryAudio: _fetchAnew,
         onWordTapped: _notifier.lookUp,
         onTranslationRevealed: _notifier.revealTranslation,
         hint: reading.isFirst ? texts.reader_hint : null,

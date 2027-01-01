@@ -391,6 +391,41 @@ void main() {
       });
     });
 
+    test('says whether it was heard', () {
+      run((async) {
+        final heard = <bool>[];
+        void speakAndNote() {
+          unawaited(controller.playToken(const TokenRef(1, 0)).then(heard.add));
+          async.flushMicrotasks();
+        }
+
+        speakAndNote();
+        // During a call the device does not let the app be heard.
+        words.refuses = true;
+        speakAndNote();
+        words.refuses = false;
+        // The recording itself is broken.
+        words.failToPlay = true;
+        speakAndNote();
+        expect(heard, [true, false, false]);
+      });
+    });
+
+    test('is not heard while its recordings are not there, and says so', () {
+      fakeAsync((async) {
+        build();
+        words.failToLoad = true;
+        controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
+        async.flushMicrotasks();
+        bool? heard;
+        unawaited(controller.playToken(const TokenRef(1, 0)).then((value) => heard = value));
+        async.flushMicrotasks();
+        expect(heard, isFalse);
+        expect(words.sounding, isNull);
+        controller.dispose();
+      });
+    });
+
     test('a story whose word recordings are broken can still be read', () {
       fakeAsync((async) {
         build();
@@ -404,6 +439,102 @@ void main() {
         expect(engine.playing, isTrue);
         controller.dispose();
         expect(words.disposed, isTrue);
+      });
+    });
+  });
+
+  group('a device that does not let the story be heard', () {
+    test('leaves the reader paused, which is said until the story is heard', () {
+      run((async) {
+        var told = 0;
+        controller.addListener(() => told++);
+        engine.refuses = true;
+        start(async);
+        expect(engine.playing, isFalse);
+        expect((controller.phase, controller.isRunning), (ReaderPhase.paused, false));
+        expect(controller.soundRefused, isTrue);
+        expect(told, greaterThan(0));
+        engine.refuses = false;
+        start(async);
+        expect((controller.phase, engine.playing), (ReaderPhase.playing, true));
+        expect(controller.soundRefused, isFalse);
+      });
+    });
+
+    test('does so after a jump as well, and the next press plays the sentence that was chosen', () {
+      run((async) {
+        engine.refuses = true;
+        controller.playFromSentence(1);
+        async.flushMicrotasks();
+        expect((controller.phase, controller.soundRefused), (ReaderPhase.paused, true));
+        expect(controller.currentSentence, 1);
+        engine.refuses = false;
+        start(async);
+        expect(engine.playing, isTrue);
+        tickAt(async, 1350);
+        expect(controller.activeToken.value, const TokenRef(1, 0));
+      });
+    });
+
+    test('ends a sentence that was to be heard alone, and its speed with it', () {
+      run((async) {
+        engine.refuses = true;
+        controller.playSentenceOnce(1, speed: 0.75);
+        async.flushMicrotasks();
+        expect((controller.phase, controller.soundRefused), (ReaderPhase.paused, true));
+        expect(engine.speed, 1);
+        // The story goes on as a story: it does not stop after this sentence.
+        engine.refuses = false;
+        start(async);
+        tickAt(async, 2160);
+        expect(controller.phase, ReaderPhase.waitingBetweenSentences);
+      });
+    });
+
+    test('says nothing to a reader who has paused before the device answered', () {
+      run((async) {
+        engine
+          ..refuses = true
+          ..playGate = Completer<void>();
+        start(async);
+        expect(controller.phase, ReaderPhase.playing);
+        controller.pause();
+        async.flushMicrotasks();
+        engine.playGate!.complete();
+        async.flushMicrotasks();
+        expect((controller.phase, controller.soundRefused), (ReaderPhase.paused, false));
+      });
+    });
+  });
+
+  group('sound that breaks', () {
+    test('while it is played gives the error phase', () {
+      run((async) {
+        start(async);
+        engine.fail();
+        async.flushMicrotasks();
+        expect((controller.phase, controller.isRunning), (ReaderPhase.error, false));
+        expect(engine.playing, isFalse);
+        // Nothing can be played until the file is opened anew.
+        start(async);
+        expect(engine.playing, isFalse);
+      });
+    });
+
+    test('at the moment it is to be played gives the error phase as well', () {
+      run((async) {
+        engine.failToPlay = true;
+        start(async);
+        expect((controller.phase, controller.isRunning), (ReaderPhase.error, false));
+        expect(engine.playing, isFalse);
+      });
+    });
+
+    test('while nothing is played is left to whoever opens the file', () {
+      run((async) {
+        engine.fail();
+        async.flushMicrotasks();
+        expect(controller.phase, ReaderPhase.paused);
       });
     });
   });

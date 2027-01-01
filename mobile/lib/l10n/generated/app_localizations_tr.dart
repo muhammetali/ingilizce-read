@@ -285,6 +285,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_audio_failed_action => 'Yeniden indir';
 
   @override
+  String get reader_audio_fetching => 'Yeniden indiriliyor';
+
+  @override
+  String get reader_sound_refused_title => 'Ses şu an çalınamıyor';
+
+  @override
+  String get reader_sound_refused_body => 'Telefondaki arama ya da başka bir ses bitince yeniden dene.';
+
+  @override
+  String get reader_word_silent => 'Kelimenin sesi çalınamadı.';
+
+  @override
   String word_dictionary_line(String lemma, String pos) {
     return '$lemma, $pos';
   }

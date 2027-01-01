@@ -35,7 +35,8 @@ class ReaderController extends ChangeNotifier {
   }) {
     _subscriptions
       ..add(_engine.completed.listen((_) => _onAudioEnd()))
-      ..add(_engine.interrupted.listen((_) => unawaited(pause())));
+      ..add(_engine.interrupted.listen((_) => unawaited(pause())))
+      ..add(_engine.failed.listen((_) => _onAudioFailed()));
   }
 
   /// "Previous" within this much of a sentence's start goes one further back.
@@ -69,6 +70,7 @@ class ReaderController extends ChangeNotifier {
   bool _restartCurrent = false;
   bool _seeking = false;
   bool _playWhenLoaded = false;
+  bool _soundRefused = false;
   int _generation = 0;
   Timer? _wait;
   bool _disposed = false;
@@ -88,6 +90,10 @@ class ReaderController extends ChangeNotifier {
       _phase == ReaderPhase.playing ||
       _phase == ReaderPhase.waitingBetweenSentences ||
       (_phase == ReaderPhase.loading && _playWhenLoaded);
+
+  /// True after the device did not let the story be heard, as during a call, until the story is heard again. The reader
+  /// is paused then, and has to be told why.
+  bool get soundRefused => _soundRefused;
 
   bool get _ready =>
       _story != null && _phase != ReaderPhase.idle && _phase != ReaderPhase.loading && _phase != ReaderPhase.error;
@@ -153,7 +159,7 @@ class ReaderController extends ChangeNotifier {
     if (next != null) return playFromSentence(next);
     if (_restartCurrent) return playFromSentence(_current);
     _setPhase(ReaderPhase.playing);
-    await _engine.play();
+    await _sound();
   }
 
   Future<void> pause() async {
@@ -217,11 +223,18 @@ class ReaderController extends ChangeNotifier {
     await _playOnce(_startOf(index), speed: speed);
   }
 
-  /// Stops the story and plays the recording of one word.
-  Future<void> playToken(TokenRef ref) async {
-    if (!_ready) return;
+  /// Stops the story and plays the recording of one word. False when the word is not heard: its recordings could not
+  /// be opened or are not there yet, or the device does not let the app be heard now.
+  Future<bool> playToken(TokenRef ref) async {
+    if (!_ready) return false;
     await pause();
-    if (_wordsLoaded) await _words.play(_story!.sentences[ref.sentence].tokens[ref.token].clip);
+    if (!_wordsLoaded) return false;
+    try {
+      return await _words.play(_story!.sentences[ref.sentence].tokens[ref.token].clip);
+    } on Object catch (error, stack) {
+      debugPrint('reader: a word could not be played: $error\n$stack');
+      return false;
+    }
   }
 
   Future<void> setSpeed(double speed) async {
@@ -325,6 +338,16 @@ class ReaderController extends ChangeNotifier {
     onCompleted?.call();
   }
 
+  /// The file cannot be played any further. Whoever opens a file hears about that from the opening itself.
+  void _onAudioFailed() {
+    if (_phase != ReaderPhase.playing) return;
+    _generation++;
+    _seeking = false;
+    if (_stopAtMs != null) _leaveOnce();
+    _setPhase(ReaderPhase.error);
+    unawaited(_engine.pause());
+  }
+
   /// The file ended before the position check caught the last sentence.
   void _onAudioEnd() {
     if (_phase != ReaderPhase.playing || _seeking) return;
@@ -381,7 +404,33 @@ class ReaderController extends ChangeNotifier {
     await _engine.seek(position);
     if (generation != _generation) return;
     _seeking = false;
-    await _engine.play();
+    await _sound();
+  }
+
+  /// Asks the engine for sound. A reader whom the device does not let be heard is paused again and told so: a story
+  /// that seems to play without sound would leave its reader waiting.
+  Future<void> _sound() async {
+    final generation = _generation;
+    final bool isHeard;
+    try {
+      isHeard = await _engine.play();
+    } on Object catch (error, stack) {
+      debugPrint('reader: audio failed to play: $error\n$stack');
+      if (!_disposed && generation == _generation) _onAudioFailed();
+      return;
+    }
+    if (_disposed) return;
+    if (isHeard) {
+      if (_soundRefused) {
+        _soundRefused = false;
+        notifyListeners();
+      }
+      return;
+    }
+    // What the reader has done meanwhile stands.
+    if (generation != _generation || _phase != ReaderPhase.playing) return;
+    _soundRefused = true;
+    await pause();
   }
 
   void _reset() {
@@ -393,6 +442,7 @@ class ReaderController extends ChangeNotifier {
     _otherSpeed = false;
     _restartCurrent = false;
     _seeking = false;
+    _soundRefused = false;
     _finished = 0;
   }
 

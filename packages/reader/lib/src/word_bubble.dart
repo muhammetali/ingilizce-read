@@ -12,6 +12,7 @@ class WordBubble extends StatelessWidget {
     required this.onSpeak,
     this.chunk,
     this.note,
+    this.silentNote,
   });
 
   /// Null for a word that needs none, such as a name.
@@ -26,6 +27,10 @@ class WordBubble extends StatelessWidget {
   final String Function(String lemma) dictionaryLine;
   final String speakLabel;
   final VoidCallback onSpeak;
+
+  /// Says that the word could not be heard, while that is so. A message at the bottom of the page would lie under the
+  /// sheet of a sentence, so the bubble says it itself.
+  final String? silentNote;
 
   static const maxWidth = Sizes.bubbleMax;
 
@@ -53,6 +58,11 @@ class WordBubble extends StatelessWidget {
                   style: AppText.bodySmall.copyWith(color: colors.pen),
                 ),
               if (note case final note?) Text(note, style: AppText.bodySmall.copyWith(color: colors.pencil)),
+              if (silentNote case final silentNote?)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(silentNote, style: AppText.caption.copyWith(color: colors.wrong)),
+                ),
             ])
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: Space.x2),

@@ -48,7 +48,7 @@ void main() {
           onTranslationModeChanged: (_) {},
           onClose: () {},
           onSettings: () {},
-          onRetryAudio: () {},
+          onRetryAudio: () async {},
         ),
       ),
     );

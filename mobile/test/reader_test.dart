@@ -729,6 +729,22 @@ void main() {
       expect(readerOf(tester).phase, ReaderPhase.paused);
     });
 
+    testWidgets('shows that it is being fetched for as long as that takes', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await openSilentStory(tester);
+      device.engine.failToLoad = false;
+      final answer = Completer<void>();
+      content.hold = answer.future;
+      await tester.tap(find.text('Yeniden indir'));
+      await pumpAFewTimes(tester);
+      expect(find.bySemanticsLabel('Yeniden indiriliyor'), findsOneWidget);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Ses açılamadı'), findsNothing);
+      expect(find.bySemanticsLabel('Yeniden indiriliyor'), findsNothing);
+      semantics.dispose();
+    });
+
     testWidgets('says why when that is not possible, and keeps the text', (tester) async {
       await openSilentStory(tester);
       content.broken = DioExceptionType.connectionError;
@@ -739,6 +755,47 @@ void main() {
       expect(find.text('Deniz otobüse biner.'), findsOneWidget);
       await tester.pumpAndSettle();
     });
+  });
+
+  group('a phone that does not let the app be heard', () {
+    testWidgets('leaves the story waiting and says why, until the story is heard', (tester) async {
+      await openStory(tester);
+      device.engine.refuses = true;
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Oynat'), findsOneWidget);
+      expect(find.text('Ses şu an çalınamıyor'), findsOneWidget);
+      expect(find.text('Telefondaki arama ya da başka bir ses bitince yeniden dene.'), findsOneWidget);
+      expect(device.stayOn.lastOrNull, isNot(true), reason: 'nothing is read aloud');
+      device.engine.refuses = false;
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(device.engine.playing, isTrue);
+      expect(find.text('Ses şu an çalınamıyor'), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('says in the bubble of a word that the word was not heard', (tester) async {
+      await openStory(tester);
+      device.words.refuses = true;
+      await tester.tapAt(wordAt(tester, 0, 1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Kelimeyi dinle'));
+      await tester.pumpAndSettle();
+      expect(device.words.sounding, isNull);
+      expect(find.text('Kelimenin sesi çalınamadı.'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a word whose recordings cannot be opened says that it was not heard', (tester) async {
+    device.failToLoadClips = true;
+    await openStory(tester);
+    await tester.tapAt(wordAt(tester, 0, 1));
+    await tester.pumpAndSettle();
+    expect(find.text('biner'), findsOneWidget, reason: 'its meaning is there all the same');
+    await tester.tap(find.byTooltip('Kelimeyi dinle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsOneWidget);
   });
 
   group('a story that cannot be opened', () {

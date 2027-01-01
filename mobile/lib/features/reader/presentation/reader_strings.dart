@@ -21,6 +21,10 @@ ReaderStrings readerStrings(AppLocalizations texts) => ReaderStrings(
   audioErrorTitle: texts.reader_audio_failed_title,
   audioErrorBody: texts.reader_audio_failed_body,
   audioRetry: texts.reader_audio_failed_action,
+  audioRetrying: texts.reader_audio_fetching,
+  soundRefusedTitle: texts.reader_sound_refused_title,
+  soundRefusedBody: texts.reader_sound_refused_body,
+  wordSilent: texts.reader_word_silent,
   progress: texts.story_position_label,
   dictionaryLine: (lemma, pos) {
     final kind = texts.word_pos(pos);

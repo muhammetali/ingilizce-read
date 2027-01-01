@@ -29,6 +29,10 @@ const strings = ReaderStrings(
   audioErrorTitle: 'Ses açılamadı',
   audioErrorBody: 'Hikâyeyi yeniden indirmeyi dene.',
   audioRetry: 'Yeniden indir',
+  audioRetrying: 'Yeniden indiriliyor',
+  soundRefusedTitle: 'Ses şu an çalınamıyor',
+  soundRefusedBody: 'Arama bitince yeniden dene.',
+  wordSilent: 'Kelimenin sesi çalınamadı.',
   progress: _progress,
   dictionaryLine: _dictionaryLine,
 );
@@ -44,6 +48,10 @@ void main() {
   late List<int> revealed;
   var mode = TranslationMode.shown;
 
+  /// What fetching the story anew waits for, and how often it was asked for.
+  Completer<void>? fetched;
+  var fetches = 0;
+
   Future<void> pumpReader(
     WidgetTester tester, {
     TranslationMode translation = TranslationMode.shown,
@@ -57,6 +65,8 @@ void main() {
     controller = ReaderController(engine: engine, words: words, pauseMode: pauseMode);
     tapped = [];
     revealed = [];
+    fetched = null;
+    fetches = 0;
     await controller.load(sampleStory(), const AssetAudio('story.m4a'), words: const AssetAudio('words.m4a'));
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -73,7 +83,10 @@ void main() {
             onTranslationModeChanged: (value) => setState(() => mode = value),
             onClose: () {},
             onSettings: () {},
-            onRetryAudio: () {},
+            onRetryAudio: () async {
+              fetches++;
+              await fetched?.future;
+            },
             onWordTapped: tapped.add,
             onTranslationRevealed: revealed.add,
             hint: hint,
@@ -350,6 +363,111 @@ void main() {
     await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
     await tester.pumpAndSettle();
     expect(find.text('anlam Dogs'), findsOneWidget);
+  });
+
+  testWidgets('fetching the story anew shows that it is at work, and is not begun twice', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester, failToLoad: true);
+    fetched = Completer<void>();
+    await tester.tap(find.text('Yeniden indir'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Yeniden indiriliyor'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.byType(CircularProgressIndicator));
+    await tester.pump();
+    expect(fetches, 1);
+    // It did not help: the reader can try once more.
+    fetched!.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Yeniden indir'), findsOneWidget);
+    await tester.tap(find.text('Yeniden indir'));
+    await tester.pump();
+    expect(fetches, 2);
+    semantics.dispose();
+  });
+
+  testWidgets('a device that does not let the story be heard leaves the play button as it is, and says why', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester);
+    engine.refuses = true;
+    await tester.tap(find.byTooltip('Oynat'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Oynat'), findsOneWidget);
+    expect(find.byTooltip('Duraklat'), findsNothing);
+    expect(find.text('Ses şu an çalınamıyor').hitTestable(), findsOneWidget);
+    expect(find.text('Arama bitince yeniden dene.').hitTestable(), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(RegExp('Ses şu an çalınamıyor'))),
+      isSemantics(isLiveRegion: true),
+      reason: 'a screen reader says it by itself',
+    );
+    // The call is over.
+    engine.refuses = false;
+    await tester.tap(find.byTooltip('Oynat'));
+    await tester.pump();
+    expect(find.byTooltip('Duraklat'), findsOneWidget);
+    expect(find.text('Ses şu an çalınamıyor'), findsNothing);
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    semantics.dispose();
+  });
+
+  testWidgets('the sheet of a sentence says it too, since it lies over the page', (tester) async {
+    await pumpReader(tester);
+    await tester.longPressAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pumpAndSettle();
+    final inSheet = find.descendant(of: find.byType(SentenceSheet), matching: find.text('Ses şu an çalınamıyor'));
+    expect(inSheet, findsNothing);
+    engine.refuses = true;
+    await tester.tap(find.text('Cümleyi dinle'));
+    await tester.pumpAndSettle();
+    expect(engine.playing, isFalse);
+    expect(inSheet.hitTestable(), findsOneWidget);
+    engine.refuses = false;
+    await tester.tap(find.text('Cümleyi dinle'));
+    await tester.pump();
+    expect(engine.playing, isTrue);
+    expect(inSheet, findsNothing);
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a word that cannot be heard says so in its bubble, on the page and in the sheet', (tester) async {
+    await pumpReader(tester);
+    words.refuses = true;
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsNothing);
+    await tester.tap(find.byTooltip('Kelimeyi dinle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsOneWidget);
+    // Another word has not been tried yet.
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsNothing);
+    await tester.tapAt(charCentre(tester, 'Birds sing.', 8) + const Offset(40, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordBubble), findsNothing);
+
+    await tester.longPressAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(SentenceSheet);
+    final word = tester.getRect(find.descendant(of: sheet, matching: find.byType(SentenceText)));
+    await tester.tapAt(word.topLeft + const Offset(12, 14));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kelimeyi dinle'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: sheet, matching: find.text('Kelimenin sesi çalınamadı.')), findsOneWidget);
+    // The call is over: the word is heard, and the bubble has nothing to say about it any more.
+    words.refuses = false;
+    await tester.tap(find.byTooltip('Kelimeyi dinle'));
+    await tester.pumpAndSettle();
+    expect(words.sounding, isNotNull);
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsNothing);
   });
 
   testWidgets('a voice that cannot be opened is said wherever the reader is in the story', (tester) async {

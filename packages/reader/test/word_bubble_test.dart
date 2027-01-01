@@ -31,6 +31,33 @@ void main() {
     }
   });
 
+  testWidgets('says that its word could not be heard, in a way that a screen reader says by itself', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<void> pumpBubble({String? silentNote}) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(AppColors.white),
+        home: Material(
+          child: Center(
+            child: WordBubble(
+              gloss: 'binmek',
+              lemma: 'get',
+              dictionaryLine: (lemma) => '$lemma, fiil',
+              speakLabel: 'Kelimeyi dinle',
+              onSpeak: () {},
+              silentNote: silentNote,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await pumpBubble();
+    expect(find.text('Kelimenin sesi çalınamadı.'), findsNothing);
+    await pumpBubble(silentNote: 'Kelimenin sesi çalınamadı.');
+    expect(tester.getSemantics(find.text('Kelimenin sesi çalınamadı.')), isSemantics(isLiveRegion: true));
+    semantics.dispose();
+  });
+
   group('a screen reader reads in the language of the story', () {
     Future<List<(String, String)>> said(WidgetTester tester, WordBubble bubble) async {
       final semantics = tester.ensureSemantics();

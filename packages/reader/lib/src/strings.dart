@@ -21,6 +21,10 @@ class ReaderStrings {
     required this.audioErrorTitle,
     required this.audioErrorBody,
     required this.audioRetry,
+    required this.audioRetrying,
+    required this.soundRefusedTitle,
+    required this.soundRefusedBody,
+    required this.wordSilent,
     required this.progress,
     required this.dictionaryLine,
   });
@@ -40,6 +44,16 @@ class ReaderStrings {
   final String audioErrorTitle;
   final String audioErrorBody;
   final String audioRetry;
+
+  /// Said by a screen reader while the story is fetched once more.
+  final String audioRetrying;
+
+  /// The device does not let the story be heard now, as during a call.
+  final String soundRefusedTitle;
+  final String soundRefusedBody;
+
+  /// In the bubble of a word whose recording could not be played.
+  final String wordSilent;
   final String Function(int done, int total) progress;
 
   /// Dictionary form and word type, such as "get, fiil".

@@ -580,6 +580,30 @@ abstract class AppLocalizations {
   /// **'Yeniden indir'**
   String get reader_audio_failed_action;
 
+  /// Said by a screen reader while the story is fetched once more
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden indiriliyor'**
+  String get reader_audio_fetching;
+
+  /// The phone does not let the story be heard now, as during a call
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses şu an çalınamıyor'**
+  String get reader_sound_refused_title;
+
+  /// The phone does not let the story be heard now, as during a call
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefondaki arama ya da başka bir ses bitince yeniden dene.'**
+  String get reader_sound_refused_body;
+
+  /// In the bubble of a word, when the recording of the word could not be played
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimenin sesi çalınamadı.'**
+  String get reader_word_silent;
+
   /// The dictionary form of a word and its kind, such as: get, fiil
   ///
   /// In tr, this message translates to:

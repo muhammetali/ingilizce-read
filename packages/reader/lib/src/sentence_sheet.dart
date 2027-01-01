@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:reader/src/controller.dart';
 import 'package:reader/src/models.dart';
+import 'package:reader/src/selected.dart';
 import 'package:reader/src/sentence_text.dart';
 import 'package:reader/src/strings.dart';
 import 'package:reader/src/word_layer.dart';
@@ -75,6 +76,12 @@ class SentenceSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: Space.x6),
+            // The page says it right above its controls, and this sheet lies over them.
+            Selected(
+              listenable: controller,
+              select: () => controller.soundRefused,
+              builder: (context, isRefused) => isRefused ? _soundRefused(colors) : const SizedBox.shrink(),
+            ),
             AppButton(
               label: strings.listenSentence,
               onPressed: () {
@@ -96,4 +103,19 @@ class SentenceSheet extends StatelessWidget {
       ),
     );
   }
+
+  Widget _soundRefused(AppColors colors) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.x3),
+    child: Semantics(
+      container: true,
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.soundRefusedTitle, style: AppText.bodySmall.copyWith(color: colors.wrong)),
+          Text(strings.soundRefusedBody, style: AppText.bodySmall.copyWith(color: colors.pencil)),
+        ],
+      ),
+    ),
+  );
 }
