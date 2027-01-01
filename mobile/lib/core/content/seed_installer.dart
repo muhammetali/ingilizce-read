@@ -33,7 +33,8 @@ class SeedInstaller {
     final known = await _catalog.stateOf(course);
     if (known != null && pointer.version <= known.version) return;
     final file = pointer.manifest;
-    final catalog = readPublished(file.path, await _load(fileName(file)), CatalogManifest.fromJson);
+    final manifest = await _load(fileName(file));
+    final catalog = readPublished(file.path, manifest, CatalogManifest.fromJson);
     // The server has been heard since, and offers less: the publisher has gone back to an earlier version.
     if (known != null && !catalog.generatedAt.isAfter(known.fetchedAt)) return;
     for (final MapEntry(key: story, value: files) in seedOf(catalog).entries) {
@@ -43,8 +44,10 @@ class SeedInstaller {
       await _stored.add(story.id, story.files, files);
     }
     // Last, so that an app that is stopped in between begins anew.
-    await _catalog.replace(catalog, manifestSha256: file.sha256, fetchedAt: clock.now());
-    await _stored.removeUnpublished();
+    await _catalog.replace(catalog, manifestSha256: file.sha256, fetchedAt: clock.now(), file: manifest);
+    // Only what a newer catalog has let go of. A phone that knew no catalog may have forgotten a newer one than this,
+    // with stories that the reader downloaded: what is not published any more is for the server to say.
+    if (known != null) await _stored.removeUnpublished();
   }
 
   Future<Uint8List> _load(String name) async => Uint8List.sublistView(await _bundle.load('$seedFolder/$name'));

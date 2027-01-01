@@ -784,6 +784,179 @@ class CatalogStateCompanion extends UpdateCompanion<CatalogStateRow> {
   }
 }
 
+class $CatalogFilesTable extends CatalogFiles with TableInfo<$CatalogFilesTable, CatalogFileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CatalogFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _courseMeta = const VerificationMeta('course');
+  @override
+  late final GeneratedColumn<String> course = GeneratedColumn<String>(
+    'course',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<Uint8List> body = GeneratedColumn<Uint8List>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [course, body];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'catalog_files';
+  @override
+  VerificationContext validateIntegrity(Insertable<CatalogFileRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('course')) {
+      context.handle(_courseMeta, course.isAcceptableOrUnknown(data['course']!, _courseMeta));
+    } else if (isInserting) {
+      context.missing(_courseMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(_bodyMeta, body.isAcceptableOrUnknown(data['body']!, _bodyMeta));
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {course};
+  @override
+  CatalogFileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CatalogFileRow(
+      course: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}course'])!,
+      body: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}body'])!,
+    );
+  }
+
+  @override
+  $CatalogFilesTable createAlias(String alias) {
+    return $CatalogFilesTable(attachedDatabase, alias);
+  }
+}
+
+class CatalogFileRow extends DataClass implements Insertable<CatalogFileRow> {
+  final String course;
+  final Uint8List body;
+  const CatalogFileRow({required this.course, required this.body});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['course'] = Variable<String>(course);
+    map['body'] = Variable<Uint8List>(body);
+    return map;
+  }
+
+  CatalogFilesCompanion toCompanion(bool nullToAbsent) {
+    return CatalogFilesCompanion(course: Value(course), body: Value(body));
+  }
+
+  factory CatalogFileRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CatalogFileRow(
+      course: serializer.fromJson<String>(json['course']),
+      body: serializer.fromJson<Uint8List>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{'course': serializer.toJson<String>(course), 'body': serializer.toJson<Uint8List>(body)};
+  }
+
+  CatalogFileRow copyWith({String? course, Uint8List? body}) =>
+      CatalogFileRow(course: course ?? this.course, body: body ?? this.body);
+  CatalogFileRow copyWithCompanion(CatalogFilesCompanion data) {
+    return CatalogFileRow(
+      course: data.course.present ? data.course.value : this.course,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogFileRow(')
+          ..write('course: $course, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(course, $driftBlobEquality.hash(body));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CatalogFileRow && other.course == this.course && $driftBlobEquality.equals(other.body, this.body));
+}
+
+class CatalogFilesCompanion extends UpdateCompanion<CatalogFileRow> {
+  final Value<String> course;
+  final Value<Uint8List> body;
+  final Value<int> rowid;
+  const CatalogFilesCompanion({
+    this.course = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CatalogFilesCompanion.insert({required String course, required Uint8List body, this.rowid = const Value.absent()})
+    : course = Value(course),
+      body = Value(body);
+  static Insertable<CatalogFileRow> custom({
+    Expression<String>? course,
+    Expression<Uint8List>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (course != null) 'course': course,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CatalogFilesCompanion copyWith({Value<String>? course, Value<Uint8List>? body, Value<int>? rowid}) {
+    return CatalogFilesCompanion(course: course ?? this.course, body: body ?? this.body, rowid: rowid ?? this.rowid);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (course.present) {
+      map['course'] = Variable<String>(course.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<Uint8List>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogFilesCompanion(')
+          ..write('course: $course, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LevelsTable extends Levels with TableInfo<$LevelsTable, LevelRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4921,6 +5094,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'events_are_not_deleted',
   );
   late final $CatalogStateTable catalogState = $CatalogStateTable(this);
+  late final $CatalogFilesTable catalogFiles = $CatalogFilesTable(this);
   late final $LevelsTable levels = $LevelsTable(this);
   late final $VoicesTable voices = $VoicesTable(this);
   late final $UnitsTable units = $UnitsTable(this);
@@ -4941,6 +5115,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventsAreNotChanged,
     eventsAreNotDeleted,
     catalogState,
+    catalogFiles,
     levels,
     voices,
     units,
@@ -5355,6 +5530,120 @@ typedef $$CatalogStateTableProcessedTableManager =
       $$CatalogStateTableUpdateCompanionBuilder,
       (CatalogStateRow, BaseReferences<_$AppDatabase, $CatalogStateTable, CatalogStateRow>),
       CatalogStateRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CatalogFilesTableCreateCompanionBuilder = CatalogFilesCompanion Function({
+  required String course,
+  required Uint8List body,
+  Value<int> rowid,
+});
+typedef $$CatalogFilesTableUpdateCompanionBuilder = CatalogFilesCompanion Function({
+  Value<String> course,
+  Value<Uint8List> body,
+  Value<int> rowid,
+});
+
+class $$CatalogFilesTableFilterComposer extends Composer<_$AppDatabase, $CatalogFilesTable> {
+  $$CatalogFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get course =>
+      $composableBuilder(column: $table.course, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<Uint8List> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => ColumnFilters(column));
+}
+
+class $$CatalogFilesTableOrderingComposer extends Composer<_$AppDatabase, $CatalogFilesTable> {
+  $$CatalogFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get course =>
+      $composableBuilder(column: $table.course, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<Uint8List> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CatalogFilesTableAnnotationComposer extends Composer<_$AppDatabase, $CatalogFilesTable> {
+  $$CatalogFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get course => $composableBuilder(column: $table.course, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get body => $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$CatalogFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CatalogFilesTable,
+          CatalogFileRow,
+          $$CatalogFilesTableFilterComposer,
+          $$CatalogFilesTableOrderingComposer,
+          $$CatalogFilesTableAnnotationComposer,
+          $$CatalogFilesTableCreateCompanionBuilder,
+          $$CatalogFilesTableUpdateCompanionBuilder,
+          (CatalogFileRow, BaseReferences<_$AppDatabase, $CatalogFilesTable, CatalogFileRow>),
+          CatalogFileRow,
+          PrefetchHooks Function()
+        > {
+  $$CatalogFilesTableTableManager(_$AppDatabase db, $CatalogFilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$CatalogFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$CatalogFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$CatalogFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> course = const Value.absent(),
+            Value<Uint8List> body = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => CatalogFilesCompanion(course: course, body: body, rowid: rowid),
+          createCompanionCallback: ({
+            required String course,
+            required Uint8List body,
+            Value<int> rowid = const Value.absent(),
+          }) => CatalogFilesCompanion.insert(course: course, body: body, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CatalogFilesTable, CatalogFileRow>(table),
+                  BaseReferences<_$AppDatabase, $CatalogFilesTable, CatalogFileRow>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CatalogFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CatalogFilesTable,
+      CatalogFileRow,
+      $$CatalogFilesTableFilterComposer,
+      $$CatalogFilesTableOrderingComposer,
+      $$CatalogFilesTableAnnotationComposer,
+      $$CatalogFilesTableCreateCompanionBuilder,
+      $$CatalogFilesTableUpdateCompanionBuilder,
+      (CatalogFileRow, BaseReferences<_$AppDatabase, $CatalogFilesTable, CatalogFileRow>),
+      CatalogFileRow,
       PrefetchHooks Function()
     >;
 typedef $$LevelsTableCreateCompanionBuilder = LevelsCompanion Function({
@@ -7564,6 +7853,7 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$EventsTableTableManager get events => $$EventsTableTableManager(_db, _db.events);
   $$CatalogStateTableTableManager get catalogState => $$CatalogStateTableTableManager(_db, _db.catalogState);
+  $$CatalogFilesTableTableManager get catalogFiles => $$CatalogFilesTableTableManager(_db, _db.catalogFiles);
   $$LevelsTableTableManager get levels => $$LevelsTableTableManager(_db, _db.levels);
   $$VoicesTableTableManager get voices => $$VoicesTableTableManager(_db, _db.voices);
   $$UnitsTableTableManager get units => $$UnitsTableTableManager(_db, _db.units);

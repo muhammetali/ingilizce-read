@@ -128,6 +128,35 @@ void main() {
       expect(await listed(await start(5, seed: inside, database: database)), hasLength(3));
     });
 
+    test('leaves what the reader downloaded alone, though the catalog inside the app does not know it', () async {
+      final container = await start(
+        1,
+        seed: seedFrom(content, published(1, version: 1, at: monday)),
+        database: database,
+      );
+      final inside = seedFrom(content, published(2, version: 2, at: later(2)));
+      content.publish(published(3, version: 3, at: later(3)));
+      await sync(container, 4);
+      await container.read(storyOpenerProvider).open('story-3');
+      final held = {...files.contents.keys};
+
+      // The new version could not read the catalog of the old one again, and the one inside it knows two stories.
+      await database.forgetCatalogs();
+      content.broken = DioExceptionType.connectionError;
+      final updated = await start(5, seed: inside, database: database);
+      expect(await listed(updated), hasLength(2));
+      expect(files.contents.keys, containsAll(held));
+      expect((await updated.read(storedStoriesProvider).of('story-3')).voices, isNotEmpty);
+
+      // The server says what is published. The story is there again, and nothing of it is fetched anew.
+      content
+        ..broken = null
+        ..asked.clear();
+      await sync(updated, 6);
+      expect((await updated.read(storyOpenerProvider).open('story-3')).pack.base.storyId, 'story-3');
+      expect(content.asked, [catalogPointerPath(course), contains('/catalog/')]);
+    });
+
     test('does not bring back what the publisher has taken back', () async {
       final old = published(1, version: 1, at: monday);
       final inside = seedFrom(content, published(2, version: 2, at: later(2)));

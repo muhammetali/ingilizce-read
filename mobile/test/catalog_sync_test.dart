@@ -1,11 +1,15 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/content/catalog_store.dart';
 import 'package:litline/core/content/catalog_sync.dart';
+import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/network/failures.dart';
@@ -57,6 +61,93 @@ void main() {
     expect(story.files.toJson(), published.files.toJson());
     final voice = expected.voices.firstWhere((voice) => voice.isDefault).code;
     expect(story.durationMs, published.files.narrations[voice]!.durationMs);
+  });
+
+  group('the file of the catalog is kept as it came, and', () {
+    Future<Uint8List?> kept() async => (await database.select(database.catalogFiles).getSingleOrNull())?.body;
+
+    test('the next version of the app reads it again', () async {
+      final hash = content.publish(content.stories(2));
+      final moment = DateTime.utc(2027, 2, 1, 12);
+      await withClock(Clock.fixed(moment), look);
+      final published = content.files.entries.singleWhere((file) => file.key.contains(hash)).value;
+      expect(await kept(), published);
+      // Everything of the stories, in a form that can be compared.
+      Future<List<String>> stories() async => [
+        for (final story in await database.select(database.stories).get())
+          jsonEncode([
+            story.id,
+            story.unitId,
+            story.levelCode,
+            story.sortOrder,
+            story.title,
+            story.titleSupport,
+            story.wordCount,
+            story.sentenceCount,
+            story.durationMs,
+            story.newLexemes,
+            story.files.toJson(),
+          ]),
+      ];
+      final before = await stories();
+      expect(before, hasLength(2));
+
+      // An older version left out what this one reads.
+      await database.delete(database.voices).go();
+      await (database.update(
+        database.stories,
+      )..where((story) => story.id.equals('story-2'))).write(const StoriesCompanion(title: Value('?')));
+      content.broken = DioExceptionType.connectionError;
+      await database.workOutAgain();
+      expect(await stories(), before);
+      expect(await database.select(database.voices).get(), isNotEmpty);
+      final state = await database.select(database.catalogState).getSingle();
+      expect((state.manifestSha256, state.fetchedAt), (hash, moment));
+      expect(await kept(), published, reason: 'for the version after it');
+      expect(content.asked, hasLength(2), reason: 'nothing was asked of the server for it');
+    });
+
+    test('a catalog that the next version cannot read is forgotten, with nothing else', () async {
+      content.publish(content.stories(2));
+      await look();
+      await container.read(storyOpenerProvider).open('story-2');
+      final downloads = await database.select(database.downloads).get();
+      await (database.update(database.catalogFiles))
+          .write(CatalogFilesCompanion(body: Value(utf8.encode('{"schema": 1, "course": "en-tr"}'))));
+      await database.workOutAgain();
+      expect(await titles(), isEmpty);
+      expect(await database.select(database.catalogState).get(), isEmpty);
+      expect(await kept(), isNull);
+      expect(await database.select(database.downloads).get(), downloads);
+      // The server brings it back, and the story is read from the files that stayed.
+      content.asked.clear();
+      expect(await look(), isNull);
+      expect((await container.read(storyOpenerProvider).open('story-2')).pack.base.storyId, 'story-2');
+      expect(content.manifestsRead, 1);
+      expect(content.asked, hasLength(2));
+    });
+
+    test('a catalog that is no published file is not kept', () async {
+      content.publish(content.stories(2));
+      await look();
+      final catalog = CatalogManifest.fromJson(content.stories(1));
+      await container
+          .read(catalogStoreProvider)
+          .replace(catalog, manifestSha256: 'of the staff', fetchedAt: clock.now(), file: null);
+      expect(await kept(), isNull);
+      await database.workOutAgain();
+      expect(await titles(), isEmpty);
+    });
+  });
+
+  test('a catalog that does not hold together changes nothing', () async {
+    content.publish(content.stories(1));
+    await look();
+    final broken = content.stories(2);
+    ((broken['stories']! as List<Object?>).last! as Json)['unit'] = 'no such unit';
+    final hash = content.publish(broken);
+    expect(await look(), isA<IntegrityFailure>().having((failure) => failure.path, 'path', hash));
+    expect(await titles(), hasLength(1));
   });
 
   test('the same catalog is not fetched again', () async {

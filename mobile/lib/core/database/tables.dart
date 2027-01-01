@@ -18,6 +18,18 @@ class CatalogState extends Table {
   Set<Column<Object>> get primaryKey => {course};
 }
 
+/// The file that the catalog of a course was read from, as it came. A later version of the app reads it again and
+/// finds in it what this one left out. Not a column of [CatalogState]: that is read with every list, and the file is
+/// large.
+@DataClassName('CatalogFileRow')
+class CatalogFiles extends Table {
+  TextColumn get course => text()();
+  BlobColumn get body => blob()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {course};
+}
+
 @DataClassName('LevelRow')
 class Levels extends Table {
   TextColumn get course => text()();

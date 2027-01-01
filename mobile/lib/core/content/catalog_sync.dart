@@ -18,10 +18,17 @@ class CatalogSync extends AsyncNotifier<Failure?> with AskedAgain {
     final stored = ref.watch(storedStoriesProvider);
     final course = ref.watch(envProvider).course;
     try {
-      final found = await source.newest(course, known: (await store.stateOf(course))?.manifestSha256);
+      final known = (await store.stateOf(course))?.manifestSha256;
+      final (found, file) = switch (source) {
+        CatalogFileSource() => switch (await source.newestFile(course, known: known)) {
+          (:final catalog, :final sha256, :final file) => ((catalog: catalog, sha256: sha256), file),
+          null => (null, null),
+        },
+        _ => (await source.newest(course, known: known), null),
+      };
       if (found case (:final catalog, :final sha256)) {
         if (catalog.course != course) throw IntegrityFailure(sha256);
-        await store.replace(catalog, manifestSha256: sha256, fetchedAt: clock.now());
+        await store.replace(catalog, manifestSha256: sha256, fetchedAt: clock.now(), file: file);
       }
       await stored.removeUnpublished();
       return null;
