@@ -50,6 +50,16 @@ void main() {
     expect(scheduler.lookUp(inBox(6, due: null), today), inBox(3, due: '2027-01-14'));
   });
 
+  test('what the reader is told about a word follows from the list of the boxes', () {
+    const last = 5;
+    expect(BoxScheduler.days, hasLength(last));
+    expect(BoxScheduler.learned, last + 1);
+    expect(
+      [for (var box = 1; box <= BoxScheduler.learned; box++) WordGroup.ofBox(box)],
+      [WordGroup.fresh, WordGroup.learning, WordGroup.learning, WordGroup.learning, WordGroup.firm, WordGroup.learned],
+    );
+  });
+
   test('a word is due from its day on, and never when it is learned', () {
     expect(inBox(1).isDue(today), isTrue);
     expect(inBox(1, due: '2026-12-01').isDue(today), isTrue);

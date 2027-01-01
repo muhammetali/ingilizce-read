@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/local_day.dart';
+import 'package:litline/core/progress/review_scheduler.dart';
 
 void main() {
   late AppDatabase database;
@@ -143,7 +144,7 @@ void main() {
     expect((await database.select(database.downloads).getSingle()).sha256, 'y');
   });
 
-  test('a word is in one of six boxes', () async {
+  test('a word is in one of the boxes of the review or learned, and nowhere else', () async {
     Future<void> insert(int box) => database
         .into(database.lexemeState)
         .insert(
@@ -163,9 +164,10 @@ void main() {
             firstSeenAt: moment,
           ),
         );
+    // The table says it in numbers of its own; here they are held to the list of the boxes.
     await insert(1);
-    await insert(6);
-    for (final box in [0, 7]) {
+    await insert(BoxScheduler.learned);
+    for (final box in [0, BoxScheduler.learned + 1]) {
       await expectLater(insert(box), throwsException, reason: '$box');
     }
   });

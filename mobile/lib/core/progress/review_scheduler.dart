@@ -32,12 +32,13 @@ enum WordGroup {
   firm,
   learned;
 
-  factory WordGroup.ofBox(int box) => switch (box) {
-    1 => fresh,
-    < 5 => learning,
-    5 => firm,
-    _ => learned,
-  };
+  /// New in the first box, firm in the last one, learned after it.
+  factory WordGroup.ofBox(int box) {
+    final last = BoxScheduler.days.length;
+    if (box > last) return learned;
+    if (box == last) return firm;
+    return box == 1 ? fresh : learning;
+  }
 }
 
 /// Decides when a word is asked again.
@@ -52,15 +53,16 @@ abstract interface class ReviewScheduler {
   WordState lookUp(WordState word, LocalDay today);
 }
 
-/// Spaced repetition with five boxes. Every right answer moves a word one box on, a wrong one back to the first.
+/// Spaced repetition with boxes. Every right answer moves a word one box on, a wrong one back to the first.
 class BoxScheduler implements ReviewScheduler {
   const BoxScheduler();
 
-  /// How many days until a word in box 1, 2, 3 ... is asked again.
+  /// How many days until a word in box 1, 2, 3 ... is asked again. There are as many boxes as entries; everything
+  /// else that is said about the boxes follows from this list.
   static const days = [1, 2, 4, 8, 16];
 
   /// After the last box: learned.
-  static const learned = 6;
+  static final learned = days.length + 1;
 
   /// Where a word goes that was learned and had to be looked up again.
   static const forgotten = 3;

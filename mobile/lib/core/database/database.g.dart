@@ -3575,7 +3575,8 @@ class LexemeStateRow extends DataClass implements Insertable<LexemeStateRow> {
   final String course;
   final String lexeme;
 
-  /// 1 to 5; 6 is learned.
+  /// The boxes of `BoxScheduler`, and the one after the last: learned. The numbers stand here because a saved schema
+  /// cannot follow a list; database_test.dart holds them to it.
   final int box;
 
   /// Null when it is learned: then it is not asked any more.

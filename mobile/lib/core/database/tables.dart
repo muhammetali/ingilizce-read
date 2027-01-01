@@ -183,7 +183,8 @@ class LexemeState extends Table {
   TextColumn get course => text()();
   TextColumn get lexeme => text()();
 
-  /// 1 to 5; 6 is learned.
+  /// The boxes of `BoxScheduler`, and the one after the last: learned. The numbers stand here because a saved schema
+  /// cannot follow a list; database_test.dart holds them to it.
   // ignore: recursive_getters, this is how Drift names the column inside its own check
   IntColumn get box => integer().check(box.isBetweenValues(1, 6))();
 
