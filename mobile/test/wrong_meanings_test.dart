@@ -18,6 +18,27 @@ void main() {
     }
   });
 
+  // The publisher folds the letters (str.casefold in apps/assessment/meanings.py); a phone has nothing of the kind. The
+  // answers below are the publisher's.
+  group('letters fall together as they do for the publisher:', () {
+    for (final (one, other, alike, because) in [
+      ('Straße', 'STRASSE', true, 'the sharp s is two in capitals'),
+      ('Straße', 'Strafe', false, 'and no other letter'),
+      ('o\ufb00en', 'OFFEN', true, 'two letters that are printed as one are still two'),
+      ('\ufb01yat', 'fiyat', true, 'the same with f and i, and an i that keeps its dot'),
+      ('Wa\u017f\u017fer', 'WASSER', true, 'the long s is an s'),
+      ('δρόμος', 'ΔΡΌΜΟΣ', true, 'the last s of a Greek word has a shape of its own'),
+      ('\u00b5m', '\u039cM', true, 'the sign for a millionth is a Greek m'),
+      ('kitap', 'KİTAP', true, 'the letters of Turkish still do'),
+      ('ılık', 'ILIK', true, 'the letters of Turkish still do'),
+    ]) {
+      test('"$one" and "$other"', () {
+        expect(meanAlike(one, other), alike, reason: because);
+        expect(meanAlike(other, one), alike, reason: because);
+      });
+    }
+  });
+
   group('wrong meanings', () {
     test('are never like the right one or like each other', () {
       for (var seed = 0; seed < 50; seed++) {
