@@ -279,6 +279,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_speak_word => 'Kelimeyi dinle';
 
   @override
+  String get listen_stop => 'Durdur';
+
+  @override
   String get listen_sentence => 'Cümleyi dinle';
 
   @override
@@ -465,6 +468,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quiz_result_all => 'Hepsi doğru.';
+
+  @override
+  String get quiz_audio_failed => 'Ses şu an çalınamıyor. Birazdan yeniden dinle.';
 
   @override
   String get quiz_result_right => 'doğru';

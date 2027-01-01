@@ -269,14 +269,35 @@ void main() {
     expect(device.words.loaded!.path, startsWith('audio-en-us-1'));
     expect(device.words.speed, container.read(preferencesProvider).speedFor('A1').rate);
     expect(device.words.sounding, question.clip);
-    await device.words.stop();
+    // The button says that it plays, and stops it.
+    expect(tester.widget<PlayButton>(find.byType(PlayButton)).playing, isTrue);
+    await tester.tap(find.byTooltip('Durdur'));
     await tester.pumpAndSettle();
     expect(device.words.sounding, isNull);
+    await tester.tap(find.byTooltip('Cümleyi dinle'));
+    await tester.pumpAndSettle();
+    device.words.end();
+    await tester.pumpAndSettle();
+    expect(tester.widget<PlayButton>(find.byType(PlayButton)).playing, isFalse);
     await tester.tap(find.byTooltip('Cümleyi dinle'));
     expect(device.words.sounding, question.clip);
     await choose(tester, right: true);
     expect(device.words.sounding, isNull);
     expect(find.text(question.sentence.translation!), findsOneWidget);
+  });
+
+  testWidgets('a sentence that the phone does not let be heard: the reader is told, and can answer', (tester) async {
+    await openQuiz(tester);
+    device.words.refuses = true;
+    for (var i = 0; i < 5; i++) {
+      await choose(tester, right: true);
+      await goOn(tester);
+    }
+    expect(find.text('Ses şu an çalınamıyor. Birazdan yeniden dinle.'), findsOneWidget);
+    expect(tester.widget<PlayButton>(find.byType(PlayButton)).playing, isFalse);
+    device.words.refuses = false;
+    await tester.tap(find.byTooltip('Cümleyi dinle'));
+    expect(device.words.sounding, isNotNull);
   });
 
   testWidgets('a story whose sound cannot be opened is asked about without listening', (tester) async {

@@ -7,6 +7,11 @@
     {"one": "İş", "other": "iş", "alike": true, "because": "the capital of i has a dot in Turkish"},
     {"one": "-de (yer)", "other": "yer", "alike": true, "because": "what stands in brackets is a part as well"},
     {"one": "binmek", "other": "inmek", "alike": true, "because": "rather too careful than not careful enough"},
+    {"one": "Straße", "other": "STRASSE", "alike": true, "because": "the sharp s is two in capitals"},
+    {"one": "Straße", "other": "Strafe", "alike": false, "because": "and no other letter"},
+    {"one": "oﬀen", "other": "OFFEN", "alike": true, "because": "two letters that are printed as one are still two"},
+    {"one": "Waſſer", "other": "WASSER", "alike": true, "because": "the long s is an s"},
+    {"one": "δρόμος", "other": "ΔΡΌΜΟΣ", "alike": true, "because": "the last s of a Greek word has a shape of its own"},
     {"one": "", "other": "bilet", "alike": false, "because": "nothing is like nothing"}
   ]
 }

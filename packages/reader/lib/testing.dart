@@ -35,12 +35,29 @@ class FakeClipPlayer implements ClipPlayer {
   @override
   Future<bool> play(AudioClip clip) async {
     if (failToPlay) throw StateError('broken recording');
-    if (!refuses) sounding = clip;
+    if (!refuses) _hear(clip);
     return !refuses;
   }
 
   @override
-  Future<void> stop() async => sounding = null;
+  Future<void> stop() async => _hear(null);
+
+  /// The clip has been played to its end.
+  void end() => _hear(null);
+
+  void _hear(AudioClip? clip) {
+    sounding = clip;
+    _audible.add(clip != null);
+  }
+
+  final _audible = StreamController<bool>.broadcast(sync: true);
+
+  @override
+  Stream<bool> get audible => Stream.multi((listener) {
+    listener.add(sounding != null);
+    final changes = _audible.stream.listen(listener.add);
+    listener.onCancel = changes.cancel;
+  });
 
   @override
   Future<void> dispose() async => disposed = true;

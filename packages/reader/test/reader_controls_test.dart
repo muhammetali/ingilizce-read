@@ -13,6 +13,7 @@ void main() {
     String name, {
     required double width,
     required double textScale,
+    List<String> among = const [],
   }) async {
     tester.view.physicalSize = Size(width, 400);
     tester.view.devicePixelRatio = 1;
@@ -29,6 +30,7 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: ReaderControls(
               translationName: name,
+              translationNames: among,
               translationIcon: Icons.translate_rounded,
               playing: false,
               labels: strings.controls,
@@ -92,13 +94,28 @@ void main() {
     await pumpControls(tester, 'Dokununca', width: 620, textScale: 1);
     final designed = letters(written(tester, 'Dokununca'));
     final word = longestWord(written(tester, 'Dokununca'));
-    final width = (word - 3) * 5;
+    final width = (word - 3 + 2 * Space.x1) * 5;
     for (final textScale in [1.0, 1.6]) {
       await pumpControls(tester, 'Dokununca', width: width, textScale: textScale);
       final name = written(tester, 'Dokununca');
       expect(name.constraints.maxWidth, lessThan(word), reason: 'the place must be too small');
       expect(longestWord(name), lessThanOrEqualTo(name.constraints.maxWidth), reason: 'at $textScale');
       expect(letters(name), inExclusiveRange(designed * 0.9, designed), reason: 'at $textScale');
+    }
+  });
+
+  testWidgets('the bar does not move while the reader goes through the names', (tester) async {
+    const names = ['Açık', 'Çeviri dokunuşla', 'Kapalı'];
+    for (final (width, textScale) in [(320.0, 1.6), (620.0, 1.0), (620.0, 1.6)]) {
+      final heights = <double>{};
+      final sizes = <double>{};
+      for (final name in names) {
+        await pumpControls(tester, name, width: width, textScale: textScale, among: names);
+        heights.add(tester.getSize(find.byType(ReaderControls)).height);
+        sizes.add(letters(written(tester, name)));
+      }
+      expect(heights, hasLength(1), reason: '$width wide, text $textScale');
+      expect(sizes, hasLength(1), reason: 'nor do its letters grow and shrink');
     }
   });
 

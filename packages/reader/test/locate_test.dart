@@ -33,6 +33,11 @@ void main() {
       final found = locate(timed, example['at_ms']! as int);
       expect(found, (sentence: example['sentence'], token: example['token']), reason: '${example['because']}');
     }
+    // The marker runs ahead of the sound by the lead that the server sends.
+    for (final example in (sample['lead_cases']! as List).cast<Map<String, Object?>>()) {
+      final found = locate(timed, (example['at_ms']! as int) + (example['lead_ms']! as int));
+      expect(found, (sentence: example['sentence'], token: example['token']), reason: '${example['because']}');
+    }
   });
 
   test('nothing is read before the first word', () {

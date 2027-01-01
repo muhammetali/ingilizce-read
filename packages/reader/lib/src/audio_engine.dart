@@ -54,5 +54,8 @@ abstract interface class ClipPlayer {
   /// heard now, as during a call.
   Future<bool> play(AudioClip clip);
   Future<void> stop();
+
+  /// Whether a clip is being heard. A new listener is first told how it is now.
+  Stream<bool> get audible;
   Future<void> dispose();
 }

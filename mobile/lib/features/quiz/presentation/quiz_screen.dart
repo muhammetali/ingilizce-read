@@ -9,6 +9,7 @@ import 'package:litline/core/widgets/story_not_open.dart';
 import 'package:litline/core/widgets/write_down.dart';
 import 'package:litline/features/quiz/application/level_advice.dart';
 import 'package:litline/features/quiz/application/quiz.dart';
+import 'package:litline/features/quiz/application/quiz_items.dart';
 import 'package:litline/features/quiz/presentation/question_page.dart';
 import 'package:litline/features/quiz/presentation/result_page.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
@@ -67,7 +68,9 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   key: ValueKey(quiz.shown),
                   quiz: quiz,
                   onLeave: quiz.isUnderWay ? () => unawaited(_askToLeave()) : widget.onClose,
-                  onListen: _notifier.listen,
+                  audible: _notifier.audible,
+                  onListen: (question) => unawaited(_listen(question)),
+                  onStop: _notifier.stopListening,
                   onAnswer: _notifier.answer,
                   onContinue: _notifier.goOn,
                 ),
@@ -76,6 +79,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       AsyncError(isLoading: false, :final error) => _notOpen(error),
       _ => _notOpen(null),
     };
+  }
+
+  Future<void> _listen(ListeningQuestion question) async {
+    final isHeard = await _notifier.listen(question);
+    if (!isHeard && mounted) showAppToast(context, AppLocalizations.of(context).quiz_audio_failed);
   }
 
   Widget _notOpen(Object? error) =>

@@ -611,6 +611,19 @@ void main() {
       expect(find.byType(ChoiceOption), findsNWidgets(3));
     });
 
+    testWidgets('says so when the phone does not let it be heard', (tester) async {
+      final device = FakeDevice();
+      await openWithStory(tester, device: device);
+      await tapText(tester, 'Tekrara başla');
+      await tester.tap(find.byTooltip('Cümleyi dinle'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ses açılamadı'), findsNothing);
+      device.words.refuses = true;
+      await tester.tap(find.byTooltip('Cümleyi dinle'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ses açılamadı. Cümleyi okuyup yanıtla.'), findsOneWidget);
+    });
+
     testWidgets('says so when its sound cannot be opened', (tester) async {
       await openWithStory(tester, device: FakeDevice()..failToLoadClips = true);
       await tapText(tester, 'Tekrara başla');

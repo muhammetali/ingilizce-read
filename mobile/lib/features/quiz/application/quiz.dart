@@ -135,7 +135,17 @@ class QuizNotifier extends AsyncNotifier<Quiz> {
     }
   }
 
-  void listen(ListeningQuestion question) => unawaited(_player.play(question.clip));
+  /// Whether the sentence is being heard.
+  Stream<bool> get audible => _player.audible;
+
+  /// Plays the sentence from its start. Says whether it can be heard.
+  Future<bool> listen(ListeningQuestion question) async {
+    var isHeard = false;
+    final isWhole = await attempt(_player.play(question.clip).then((heard) => isHeard = heard));
+    return isWhole && isHeard;
+  }
+
+  void stopListening() => unawaited(_player.stop());
 
   void answer(int option) {
     final quiz = state.requireValue;

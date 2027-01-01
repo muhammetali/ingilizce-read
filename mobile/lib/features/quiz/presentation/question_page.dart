@@ -19,14 +19,20 @@ class QuestionPage extends ConsumerStatefulWidget {
     super.key,
     required this.quiz,
     required this.onLeave,
+    required this.audible,
     required this.onListen,
+    required this.onStop,
     required this.onAnswer,
     required this.onContinue,
   });
 
   final Quiz quiz;
   final VoidCallback onLeave;
+
+  /// Whether the sentence of a question is being heard.
+  final Stream<bool> audible;
   final void Function(ListeningQuestion question) onListen;
+  final VoidCallback onStop;
   final void Function(int option) onAnswer;
   final VoidCallback onContinue;
 
@@ -35,6 +41,9 @@ class QuestionPage extends ConsumerStatefulWidget {
 }
 
 class _QuestionPageState extends ConsumerState<QuestionPage> {
+  /// One for as long as the question is on the screen.
+  late final _audible = widget.audible;
+
   @override
   void initState() {
     super.initState();
@@ -82,7 +91,11 @@ class _QuestionPageState extends ConsumerState<QuestionPage> {
                 : null,
           ),
           WordQuestion(:final word) => _AboutWord(word),
-          final ListeningQuestion question => _Heard(onListen: () => widget.onListen(question)),
+          final ListeningQuestion question => _Heard(
+            audible: _audible,
+            onListen: () => widget.onListen(question),
+            onStop: widget.onStop,
+          ),
         },
         const SizedBox(height: Space.x6),
         AnswerOptions(
@@ -146,9 +159,11 @@ class _AboutWord extends StatelessWidget {
 }
 
 class _Heard extends StatelessWidget {
-  const _Heard({required this.onListen});
+  const _Heard({required this.audible, required this.onListen, required this.onStop});
 
+  final Stream<bool> audible;
   final VoidCallback onListen;
+  final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +174,12 @@ class _Heard extends StatelessWidget {
         _Instruction(texts.quiz_listening_question),
         const SizedBox(height: Space.x6),
         Center(
-          child: PlayButton(label: texts.listen_sentence, onPressed: onListen),
+          child: StreamBuilder(
+            stream: audible,
+            builder: (context, heard) => (heard.data ?? false)
+                ? PlayButton(label: texts.listen_stop, playing: true, onPressed: onStop)
+                : PlayButton(label: texts.listen_sentence, onPressed: onListen),
+          ),
         ),
       ],
     );

@@ -353,6 +353,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
 
   Widget _controls(bool running) => ReaderControls(
     translationName: widget.strings.translationName(widget.translationMode),
+    translationNames: [for (final mode in TranslationMode.values) widget.strings.translationName(mode)],
     translationIcon: switch (widget.translationMode) {
       TranslationMode.shown => Icons.translate_rounded,
       TranslationMode.onTap => Icons.touch_app_rounded,

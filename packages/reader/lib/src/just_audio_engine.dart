@@ -225,6 +225,17 @@ class JustAudioClipPlayer implements ClipPlayer {
     return _player.pause();
   }
 
+  /// The player goes on saying that it plays after the end of a clip.
+  @override
+  Stream<bool> get audible => _player.playerStateStream
+      .map(
+        (state) =>
+            state.playing &&
+            state.processingState != ProcessingState.completed &&
+            state.processingState != ProcessingState.idle,
+      )
+      .distinct();
+
   @override
   Future<void> dispose() async {
     _wish++;

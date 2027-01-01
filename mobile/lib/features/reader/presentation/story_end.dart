@@ -91,6 +91,7 @@ class _StoryEndState extends ConsumerState<_StoryEnd> {
             text: title,
             style: AppText.readerTitle.copyWith(color: colors.ink),
             marker: marker,
+            form: MarkerForm.under,
             drawIn: true,
           ),
         ),

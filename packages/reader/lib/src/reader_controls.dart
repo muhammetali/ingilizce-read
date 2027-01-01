@@ -8,6 +8,7 @@ class ReaderControls extends StatelessWidget {
   const ReaderControls({
     super.key,
     required this.translationName,
+    this.translationNames = const [],
     required this.translationIcon,
     required this.playing,
     required this.labels,
@@ -19,6 +20,10 @@ class ReaderControls extends StatelessWidget {
   });
 
   final String translationName;
+
+  /// Everything that the first button can be called. The bar keeps the room that the highest of them needs: it does not
+  /// move under the finger that goes through them.
+  final List<String> translationNames;
   final IconData translationIcon;
   final bool playing;
   final ReaderControlLabels labels;
@@ -51,7 +56,11 @@ class ReaderControls extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(translationIcon, color: colors.pen),
-                        _ModeName(translationName),
+                        // The button is at the edge of the screen, and its name must not touch it.
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: Space.x1),
+                          child: _ModeName(translationName, among: translationNames),
+                        ),
                       ],
                     ),
                   ),
@@ -99,12 +108,13 @@ class ReaderControls extends StatelessWidget {
 }
 
 /// The name of the translation mode under its icon: the only text that tells it. It is as large as the text of the
-/// phone, as far as its fifth of the bar lets its longest word be: a word is not broken in two. On the narrowest phone
-/// that is a hair less than it is designed.
+/// phone, as far as its fifth of the bar lets the longest word of all the names be: a word is not broken in two. On the
+/// narrowest phone that is a hair less than it is designed.
 class _ModeName extends StatelessWidget {
-  const _ModeName(this.name);
+  const _ModeName(this.name, {required this.among});
 
   final String name;
+  final List<String> among;
 
   /// The smallest change of the size that is tried.
   static const _step = 0.01;
@@ -119,18 +129,34 @@ class _ModeName extends StatelessWidget {
     if (MediaQuery.boldTextOf(context)) style = style.copyWith(fontWeight: FontWeight.bold);
     final size = style.fontSize!;
     final wanted = MediaQuery.textScalerOf(context).scale(size) / size;
+    final names = {name, ...among};
     return LayoutBuilder(
-      builder: (context, constraints) => Text(
-        name,
-        textAlign: TextAlign.center,
-        textScaler: TextScaler.linear(_fitting(context, style, wanted, constraints.maxWidth)),
-        style: style,
-      ),
+      builder: (context, constraints) {
+        final room = constraints.maxWidth;
+        final scale = names.map((name) => _fitting(context, name, style, wanted, room)).reduce(math.min);
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: names.map((name) => _height(context, name, style, scale, room)).reduce(math.max),
+          ),
+          child: Text(name, textAlign: TextAlign.center, textScaler: TextScaler.linear(scale), style: style),
+        );
+      },
     );
   }
 
+  double _height(BuildContext context, String name, TextStyle style, double scale, double room) {
+    final painter = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: TextScaler.linear(scale),
+    )..layout(maxWidth: room);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
   /// How many times the designed size the letters are: [wanted], or less where a word would not be whole in [room].
-  double _fitting(BuildContext context, TextStyle style, double wanted, double room) {
+  double _fitting(BuildContext context, String name, TextStyle style, double wanted, double room) {
     final painter = TextPainter(
       text: TextSpan(text: name, style: style),
       textDirection: Directionality.of(context),

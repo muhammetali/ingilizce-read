@@ -500,7 +500,8 @@ void main() {
       }
       await hearAll(tester, device);
       await tester.pumpAndSettle();
-      expect(find.byType(MarkerStroke), findsOneWidget);
+      // Underlined, like every finished story in the library.
+      expect(tester.widget<MarkerStroke>(find.byType(MarkerStroke)).form, MarkerForm.under);
       expect(find.text('Bitti.'), findsOneWidget);
       expect(find.text('2 dakika okudun, 2 kelimeye baktın.'), findsOneWidget);
       expect(find.text('Baktığın kelimeler'), findsOneWidget);

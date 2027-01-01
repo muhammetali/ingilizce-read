@@ -161,15 +161,18 @@ class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
   Future<bool> listen() async {
     final sound = state.requireValue.card.sound!;
     final player = _player ??= ref.read(clipPlayerProvider)();
-    return attempt(() async {
+    var isHeard = false;
+    final isWhole = await attempt(() async {
       if (_loaded?.path != sound.audio.path) {
         _loaded = null;
         await player.load(sound.audio);
         _loaded = sound.audio;
       }
       await player.setSpeed(sound.speed.rate);
-      if (ref.mounted) await player.play(sound.clip);
+      // A reader who has left is told nothing.
+      isHeard = !ref.mounted || await player.play(sound.clip);
     }());
+    return isWhole && isHeard;
   }
 
   void choose(int option) {

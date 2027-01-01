@@ -568,6 +568,12 @@ abstract class AppLocalizations {
   /// **'Kelimeyi dinle'**
   String get reader_speak_word;
 
+  /// Stops a sentence that is being heard
+  ///
+  /// In tr, this message translates to:
+  /// **'Durdur'**
+  String get listen_stop;
+
   /// Plays one sentence
   ///
   /// In tr, this message translates to:
@@ -885,6 +891,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hepsi doğru.'**
   String get quiz_result_all;
+
+  /// Shortly shown when the sentence of a listening question cannot be heard now
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses şu an çalınamıyor. Birazdan yeniden dinle.'**
+  String get quiz_audio_failed;
 
   /// Under the number of right answers, such as: 4 / 5
   ///
