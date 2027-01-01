@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/config/asked_again.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/content/catalog_source.dart';
 import 'package:litline/core/content/catalog_store.dart';
@@ -8,9 +9,10 @@ import 'package:litline/core/network/failures.dart';
 
 /// Brings the catalog of this phone to what the course offers now. Its value is why that was not possible, or null.
 /// The catalog that the phone has stays as it is until a new one is complete.
-class CatalogSync extends AsyncNotifier<Failure?> {
+class CatalogSync extends AsyncNotifier<Failure?> with AskedAgain {
   @override
   Future<Failure?> build() async {
+    askAgainOnReturn();
     final source = ref.watch(catalogSourceProvider);
     final store = ref.watch(catalogStoreProvider);
     final stored = ref.watch(storedStoriesProvider);
@@ -27,13 +29,8 @@ class CatalogSync extends AsyncNotifier<Failure?> {
       return failure;
     }
   }
-
-  /// Looks again and ends when that is done. A look that is still under way is not started a second time.
-  Future<void> again() {
-    if (!state.isLoading) ref.invalidateSelf();
-    return future;
-  }
 }
 
-/// Not tried again by itself: the reader pulls the list down, or opens the app the next time.
+/// Looked for when the library opens, and again when the reader comes back to the app ([AskedAgain]) or pulls the list
+/// down.
 final catalogSyncProvider = AsyncNotifierProvider<CatalogSync, Failure?>(CatalogSync.new, retry: (_, _) => null);

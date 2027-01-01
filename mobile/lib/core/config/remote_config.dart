@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/core/config/asked_again.dart';
 import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/query_provider.dart';
@@ -55,14 +56,24 @@ final remoteConfigProvider = Provider<RemoteConfig>(
   (ref) => ref.watch(savedRemoteConfigProvider).value ?? const RemoteConfig(),
 );
 
-/// Asks the server once for each start of the app. Its value is why that was not possible, or null.
-final remoteConfigSyncProvider = FutureProvider<Failure?>((ref) async {
-  final server = Server(ref.watch(dioProvider), ref.watch(envProvider).apiBase);
-  final store = ref.watch(remoteConfigStoreProvider);
-  try {
-    await store.save(readJson(configPath, await server.get(configPath), RemoteConfig.fromJson));
-    return null;
-  } on Failure catch (failure) {
-    return failure;
+/// Asks the server for the settings. Its value is why that was not possible, or null.
+class RemoteConfigSync extends AsyncNotifier<Failure?> with AskedAgain {
+  @override
+  Future<Failure?> build() async {
+    askAgainOnReturn();
+    final server = Server(ref.watch(dioProvider), ref.watch(envProvider).apiBase);
+    final store = ref.watch(remoteConfigStoreProvider);
+    try {
+      await store.save(readJson(configPath, await server.get(configPath), RemoteConfig.fromJson));
+      return null;
+    } on Failure catch (failure) {
+      return failure;
+    }
   }
-}, retry: (_, _) => null);
+}
+
+/// Asked once for each start of the app, and again when the reader comes back to it ([AskedAgain]).
+final remoteConfigSyncProvider = AsyncNotifierProvider<RemoteConfigSync, Failure?>(
+  RemoteConfigSync.new,
+  retry: (_, _) => null,
+);
