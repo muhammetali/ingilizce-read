@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:litline/app/launch_paper.dart';
 import 'package:litline/app/paths.dart';
 import 'package:litline/app/router.dart';
 import 'package:litline/core/content/learned_language.dart';
@@ -19,6 +20,8 @@ class AppRoot extends ConsumerWidget {
       // Whoever comes back from the preview is in the library, too.
       if (preview != null) ref.read(routerProvider).go(Paths.library);
     });
+    // The choices of the reader, not those of a preview.
+    ref.watch(launchPaperProvider);
     final preview = ref.watch(previewProvider);
     return preview == null ? const LitlineApp() : _PreviewApp(preview, key: ObjectKey(preview));
   }

@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,6 +71,50 @@ void main() {
       expect(bars.systemNavigationBarColor, colors.paper, reason: '$paper: the bar at the bottom');
       expect(bars.systemNavigationBarIconBrightness, signs, reason: '$paper: the signs at the bottom');
     }
+  });
+
+  group('the first picture of the next start, which the phone draws before the app runs,', () {
+    /// What MainActivity was told, one after the other.
+    List<Object?> listen(WidgetTester tester) {
+      const channel = MethodChannel('litline/launch_paper');
+      final told = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        told.add('${call.method} ${call.arguments}');
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+      return told;
+    }
+
+    testWidgets('is as bright as the paper that was chosen: Android is told and keeps it', (tester) async {
+      final told = listen(tester);
+      final container = await open(tester);
+      expect(told, ['setNightMode auto'], reason: 'nothing was chosen: like the phone');
+      Future<void> choose(PaperTheme paper) async {
+        await container.read(preferencesStoreProvider).choose(Choice.theme, paper);
+        await tester.pumpAndSettle();
+      }
+
+      await choose(PaperTheme.night);
+      expect(told.last, 'setNightMode yes');
+      await choose(PaperTheme.straw);
+      expect(told.last, 'setNightMode no');
+      await choose(PaperTheme.white);
+      expect(told, hasLength(3), reason: 'as light as before: nothing new to tell');
+      await container.read(preferencesStoreProvider).choose(Choice.theme, null);
+      await tester.pumpAndSettle();
+      expect(told.last, 'setNightMode auto');
+    });
+
+    testWidgets('follows the setting of the iPhone: that one cannot be told', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final told = listen(tester);
+      final container = await open(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.theme, PaperTheme.night);
+      await tester.pumpAndSettle();
+      debugDefaultTargetPlatformOverride = null;
+      expect(told, isEmpty);
+    });
   });
 
   testWidgets('follows the text size of the phone up to 1.6 and fits on a small one', (tester) async {
