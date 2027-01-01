@@ -50,7 +50,6 @@ def test_production_does_not_start_without_a_required_variable(name):
 @pytest.mark.parametrize(
     ("choice", "missing"),
     [
-        ({"PUBLISH_STORAGE": "s3"}, "PUBLISH_S3_ENDPOINT"),
         ({"LLM_PROVIDER": "anthropic"}, "LLM_MODEL"),
         ({"LLM_PROVIDER": "anthropic", "LLM_MODEL": "m", "LLM_EFFORT": "low"}, "ANTHROPIC_API_KEY"),
     ],
@@ -58,6 +57,32 @@ def test_production_does_not_start_without_a_required_variable(name):
 def test_choosing_a_service_requires_its_variables(choice, missing):
     result = load("config.settings.prod", COMPLETE | choice)
     assert f"The environment variable {missing} is missing" in result.stderr
+
+
+def accepted(name: str) -> list[str]:
+    """What the settings take for a variable, as they say it themselves when they are given something else."""
+    result = load("config.settings.prod", COMPLETE | {name: "no-such-thing"})
+    start = f"The environment variable {name} must be one of: "
+    assert result.returncode != 0
+    assert start in result.stderr, result.stderr
+    return result.stderr.split(start)[1].split(".")[0].split(", ")
+
+
+def test_a_storage_that_nobody_wrote_is_refused_at_the_start():
+    result = load("config.settings.prod", COMPLETE | {"PUBLISH_STORAGE": "s3"})
+    assert result.returncode != 0
+    assert "The environment variable PUBLISH_STORAGE must be one of: filesystem." in result.stderr
+
+
+def test_every_storage_that_the_settings_accept_is_written():
+    """Whoever adds a kind to the settings adds its class, and here the variables that it asks for."""
+    kinds = accepted("PUBLISH_STORAGE")
+    assert "filesystem" in kinds
+    ask = "import django; django.setup(); from apps.publishing.storage import publish_storage as s; print(s().root)"
+    for kind in kinds:
+        variables = COMPLETE | {"PUBLISH_STORAGE": kind, "DJANGO_SETTINGS_MODULE": "config.settings.prod"}
+        result = run("-c", ask, variables=variables)
+        assert result.returncode == 0, f"{kind}: {result.stderr}"
 
 
 def test_tests_never_use_a_real_provider(settings):

@@ -80,14 +80,9 @@ STATIC_URL = "static/"
 
 # Working files (sentence sounds, intermediate results) stay private; published files are served as they are.
 WORK_STORAGE_DIR = Path(env.required("WORK_STORAGE_DIR"))
-PUBLISH_STORAGE = env.choice("PUBLISH_STORAGE", {"filesystem", "s3"})
-if PUBLISH_STORAGE == "filesystem":
-    PUBLISH_DIR = Path(env.required("PUBLISH_DIR"))
-else:
-    PUBLISH_S3_ENDPOINT = env.required("PUBLISH_S3_ENDPOINT")
-    PUBLISH_S3_BUCKET = env.required("PUBLISH_S3_BUCKET")
-    PUBLISH_S3_ACCESS_KEY = env.required("PUBLISH_S3_ACCESS_KEY")
-    PUBLISH_S3_SECRET_KEY = env.required("PUBLISH_S3_SECRET_KEY")
+# A kind is accepted here once apps/publishing/storage.py has its class, and not before.
+PUBLISH_STORAGE = env.choice("PUBLISH_STORAGE", {"filesystem"})
+PUBLISH_DIR = Path(env.required("PUBLISH_DIR"))
 CONTENT_PUBLIC_BASE_URL = env.required("CONTENT_PUBLIC_BASE_URL").rstrip("/")
 
 LLM_PROVIDER = env.choice("LLM_PROVIDER", {"anthropic", "fake", "manual"})

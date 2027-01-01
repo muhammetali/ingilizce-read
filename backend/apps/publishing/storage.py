@@ -54,7 +54,7 @@ class FilesystemStorage:
 
 
 def publish_storage() -> PublishStorage:
-    """The storage the settings choose."""
+    """The storage the settings choose. They accept no kind that has no class here."""
     if settings.PUBLISH_STORAGE == "filesystem":
         return FilesystemStorage(Path(settings.PUBLISH_DIR))
-    raise ImproperlyConfigured(f"The storage {settings.PUBLISH_STORAGE!r} is not written yet.")
+    raise ImproperlyConfigured(f"The settings accept the storage {settings.PUBLISH_STORAGE!r}, which nobody wrote.")
