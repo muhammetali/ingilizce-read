@@ -57,6 +57,7 @@ def write_story(
     """Let the model write, and correct what the checks find. A story that still does not pass is left to its reviewer.
 
     The text is cut into sentences and words here: where a word ends is decided by this code and not by the model.
+    Nothing that explained the old text is left afterwards, not even what a person had corrected.
     """
     best = _read(story, model.ask(_writing_prompt(story), StoryDraft, LlmCall.Purpose.STORY), parser)
     log(f"Yazıldı: {best.error_count} hata")
@@ -79,6 +80,10 @@ def write_story(
         story.summary = normalize_text(best.answer.summary)
         story.save(update_fields=("title", "summary", "updated_at"))
         replace_sentences(story, best.sentences)
+        # What hangs on the story itself was said about the old text, corrected by a person or not: the title in the
+        # language of the readers and the questions. What hangs on a sentence went with its sentence.
+        story.texts.all().delete()
+        story.questions.all().delete()
 
 
 def _writing_prompt(story: Story) -> prompts.Prompt:

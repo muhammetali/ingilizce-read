@@ -186,6 +186,21 @@ def test_what_a_person_corrected_stays(story, turkish):
     assert story.questions.count() == 3
 
 
+def test_a_text_that_is_written_anew_does_not_keep_the_corrections_of_the_old_one(story, turkish):
+    # The panel says so before it starts: the text, the explanations and the corrections go.
+    explain(story, turkish)
+    assert StoryText.objects.filter(story=story).update(title="Benim", is_edited=True) == 1
+    assert QuestionText.objects.filter(question__index=1).update(prompt="Benim", is_edited=True) == 1
+    write_story(story, make_calls(FakeLlm()), FakeParser())
+    assert not story.texts.exists()
+    assert not story.questions.exists()
+    explain(story, turkish)
+    assert story.texts.get().title == "Yanlış Otobüs"
+    assert story.questions.count() == 3
+    assert not QuestionText.objects.filter(prompt="Benim").exists()
+    assert not QuestionText.objects.filter(is_edited=True).exists()
+
+
 def test_the_step_has_the_same_input_before_and_after_it_ran(story, turkish):
     # Otherwise a job that is tried again because of a later step pays for the explanation twice.
     job = Job(kind=Job.Kind.PRODUCE_STORY, story=story)
