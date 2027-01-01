@@ -1,9 +1,11 @@
 import pytest
 
-from apps.curriculum.models import Lexeme
-from apps.curriculum.tests.factories import make_language, make_level
+from apps.content.models import Token
+from apps.content.tests.factories import make_story
+from apps.curriculum.models import Lexeme, LexemeGloss
+from apps.curriculum.tests.factories import make_language, make_level, make_unit
 from apps.pipeline.language.words import WordForm
-from apps.pipeline.lexemes import find_lexeme, lexeme_of
+from apps.pipeline.lexemes import find_lexeme, forget_unused, lexeme_of
 
 pytestmark = pytest.mark.django_db
 
@@ -40,3 +42,20 @@ def test_a_word_from_another_story_does_not_stand_for_its_namesake(language):
 def test_names_and_numbers_in_digits_are_no_dictionary_words(language, lemma, pos):
     assert lexeme_of(form(lemma, pos), language) is None
     assert not Lexeme.objects.exists()
+
+
+def test_only_the_words_of_stories_that_nothing_has_any_more_are_forgotten(language):
+    in_a_story, left_over, taught = (lexeme_of(form(lemma, "NOUN"), language) for lemma in ("bus", "zorb", "tram"))
+    LexemeGloss.objects.create(lexeme=left_over, language=make_language(), gloss="?")
+    level = make_level(language=language)
+    by_hand = Lexeme.objects.create(language=language, lemma="car", pos="NOUN")
+    listed = Lexeme.objects.create(language=language, lemma="red", pos="ADJ", level=level, source="list")
+    elsewhere = lexeme_of(form("zorb", "NOUN"), make_language())
+    story = make_story("The bus.", unit=make_unit(level=level))
+    assert Token.objects.filter(sentence__story=story, text="bus").update(lexeme=in_a_story) == 1
+    story.target_lexemes.add(taught)
+
+    assert forget_unused(language) == 1
+    assert set(Lexeme.objects.all()) == {in_a_story, taught, by_hand, listed, elsewhere}
+    assert not LexemeGloss.objects.exists()
+    assert forget_unused(language) == 0

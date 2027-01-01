@@ -5,10 +5,12 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.audio.tests.factories import make_sentence_audio, make_voice
-from apps.content.models import Story
+from apps.content.models import Story, Token
 from apps.content.tests.factories import make_story
-from apps.curriculum.models import Course
+from apps.curriculum.models import Course, Lexeme
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
+from apps.pipeline.language.words import WordForm
+from apps.pipeline.lexemes import lexeme_of
 from apps.pipeline.models import Job
 from apps.pipeline.samples import load_samples
 from apps.pipeline.worker import Worker
@@ -91,6 +93,20 @@ def test_the_list_needs_the_same_queries_for_any_number_of_stories(admin_client,
         add(order)
     with django_assert_num_queries(len(one)):
         admin_client.get(LIST)
+
+
+def test_the_words_that_only_a_deleted_story_had_leave_the_dictionary(admin_client):
+    unit = make_unit()
+    story, other = make_story("The zorb stops.", unit=unit, order=1), make_story("The bus stops.", unit=unit, order=2)
+    for each in (story, other):
+        for word in Token.objects.filter(sentence__story=each):
+            word.lexeme = lexeme_of(WordForm(word.lemma, word.pos, is_contraction=False), each.language)
+            word.save()
+    admin_client.post(reverse("admin:content_story_delete", args=[story.pk]), {"post": "yes"})
+    assert not Story.objects.filter(pk=story.pk).exists()
+    assert set(Lexeme.objects.values_list("lemma", flat=True)) == {"the", "bus", "stops"}
+    act(admin_client, "delete_selected", other, post="yes")
+    assert not Lexeme.objects.exists()
 
 
 @pytest.mark.parametrize("from_the_list", [False, True])

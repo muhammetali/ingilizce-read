@@ -22,7 +22,7 @@ from apps.content.services import change_status
 from apps.core.admin import ReadOnlyMixin, change_each
 from apps.curriculum.models import Course
 from apps.pipeline.models import Job, ValidationReport
-from apps.pipeline.services import start_production, start_publishing
+from apps.pipeline.services import delete_stories, start_production, start_publishing
 from apps.publishing.models import Release
 from apps.publishing.services import planned_changes
 
@@ -101,7 +101,7 @@ class StoryAdmin(admin.ModelAdmin):
 
     def delete_queryset(self, request, queryset):
         stories = list(queryset)
-        super().delete_queryset(request, queryset)
+        delete_stories(queryset)
         for story in stories:
             transaction.on_commit(partial(delete_unused_files, story))
 

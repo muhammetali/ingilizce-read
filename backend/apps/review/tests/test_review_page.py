@@ -154,6 +154,19 @@ def test_a_word_gets_another_dictionary_word(admin_client, story):
     assert "son denetimden sonra değişti" in show(admin_client, story)
 
 
+def test_a_word_that_was_taken_for_another_leaves_the_dictionary(admin_client, story):
+    # The parser had the base form wrong, and the story was the only one with that word.
+    word = token(story, "bread")
+    old = word.lexeme
+    assert (old.source, old.tokens.count()) == (Lexeme.FROM_STORY, 1)
+    url = address("edit", story, "word", word.pk)
+    fill(admin_client, url, **{"part-1-lemma": "breads", "part-1-lexeme_gloss": "ekmekler"})
+    word.refresh_from_db()
+    assert word.lexeme.lemma == "breads"
+    assert not Lexeme.objects.filter(pk=old.pk).exists()
+    assert not Lexeme.objects.filter(source=Lexeme.FROM_STORY, tokens__isnull=True).exists()
+
+
 def test_a_dictionary_word_that_is_known_keeps_its_meaning(admin_client, story):
     word = token(story, "keys")
     bus = Lexeme.objects.create(language=story.language, lemma="bus", pos="NOUN")

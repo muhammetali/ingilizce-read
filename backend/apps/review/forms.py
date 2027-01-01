@@ -17,7 +17,7 @@ from apps.content.models import (
 )
 from apps.curriculum.models import Language, LexemeGloss
 from apps.pipeline.language.words import WordForm
-from apps.pipeline.lexemes import is_dictionary_word, lexeme_of
+from apps.pipeline.lexemes import forget_unused, is_dictionary_word, lexeme_of
 
 CHECKLIST = (
     "Hikâyeyi baştan sona dinledim; ses doğal, yanlış okunan kelime yok.",
@@ -141,10 +141,12 @@ class TokenForm(CorrectionForm):
         return values
 
     def store(self) -> None:
-        token = self.save(commit=False)
+        token, language = self.save(commit=False), self.instance.sentence.story.language
         if {"lemma", "pos"} & set(self.changed_data):
-            token.lexeme = lexeme_of(self.form, token.sentence.story.language)
+            token.lexeme = lexeme_of(self.form, language)
         token.save()
+        # The word it was taken for before may be one that only this story had.
+        forget_unused(language)
         if token.lexeme is None:
             return
         gloss, is_new = LexemeGloss.objects.get_or_create(

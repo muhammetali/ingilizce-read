@@ -112,6 +112,34 @@ def test_a_repair_that_does_not_help_is_thrown_away_and_not_asked_for_again(stor
     assert text_of(story) == f"{LONG} {GOOD}"
 
 
+def test_a_draft_that_is_not_kept_leaves_no_word_in_the_dictionary(story):
+    writer = Writer(["The zorb is red.", LONG], ["The bus is red.", "It stops here."])
+    write(story, writer)
+    assert text_of(story) == GOOD
+    words = Lexeme.objects.filter(source=Lexeme.FROM_STORY)
+    assert set(words.values_list("lemma", flat=True)) == {"the", "bus", "is", "red", "it", "stops", "here"}
+    assert not words.filter(tokens__isnull=True).exists()
+
+
+def test_a_writing_that_ends_badly_leaves_no_word_in_the_dictionary(story):
+    with pytest.raises(RuntimeError, match="gone"):
+        write(story, Writer(["The zorb is red.", LONG], RuntimeError("gone")))
+    assert not story.sentences.exists()
+    assert not Lexeme.objects.exists()
+
+
+def test_the_words_of_a_text_go_out_of_the_dictionary_with_it(story):
+    write(story, Writer(["The zorb is red."]))
+    assert Lexeme.objects.filter(lemma="zorb", source=Lexeme.FROM_STORY).exists()
+    other = Story.objects.create(unit=story.unit, order=4, title="-", brief="A red bus.")
+    write(other, Writer(["The zorb is here."]))
+    write(story, Writer([GOOD]))
+    assert Lexeme.objects.filter(lemma="zorb").exists(), "the other story has it"
+    write(other, Writer([GOOD]))
+    assert not Lexeme.objects.filter(lemma="zorb").exists()
+    assert not Lexeme.objects.filter(tokens__isnull=True).exists()
+
+
 @pytest.mark.parametrize("problem", [ProviderUnavailable("busy"), ProviderRejected("no")])
 def test_a_repair_that_fails_does_not_cost_the_story(story, problem):
     lines = write(story, Writer([LONG], problem))

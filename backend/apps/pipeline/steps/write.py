@@ -11,12 +11,13 @@ from apps.content.services import SentenceDraft, replace_sentences
 from apps.curriculum.selectors import support_languages
 from apps.pipeline import prompts
 from apps.pipeline.answers import StoryDraft
-from apps.pipeline.cutting import cut_words
+from apps.pipeline.cutting import cut_words, link_words
 from apps.pipeline.errors import ProductionError
 from apps.pipeline.grammar_lists import allowed_grammar, forbidden_grammar
 from apps.pipeline.language.rules import rules_of
 from apps.pipeline.language.sentences import split_sentences
 from apps.pipeline.language.text import normalize_text
+from apps.pipeline.lexemes import forget_unused
 from apps.pipeline.model_calls import ModelCalls
 from apps.pipeline.models import Job, LlmCall
 from apps.pipeline.providers import llm_provider, parser
@@ -79,11 +80,13 @@ def write_story(
         story.title = normalize_text(best.answer.title)
         story.summary = normalize_text(best.answer.summary)
         story.save(update_fields=("title", "summary", "updated_at"))
+        link_words((token for sentence in best.sentences for token in sentence.tokens), story.language)
         replace_sentences(story, best.sentences)
         # What hangs on the story itself was said about the old text, corrected by a person or not: the title in the
         # language of the readers and the questions. What hangs on a sentence went with its sentence.
         story.texts.all().delete()
         story.questions.all().delete()
+        forget_unused(story.language)
 
 
 def _writing_prompt(story: Story) -> prompts.Prompt:
@@ -139,7 +142,7 @@ def _level_rules(story: Story) -> dict[str, object]:
 
 
 def _read(story: Story, answer: StoryDraft, parser: Parser) -> _Version:
-    """Cut what the model wrote into sentences and words, and check it."""
+    """Cut what the model wrote into sentences and words, and check it. The dictionary is left as it was."""
     language, longest = story.language, story.unit.level.max_sentence_words
     try:
         texts = [
@@ -147,7 +150,10 @@ def _read(story: Story, answer: StoryDraft, parser: Parser) -> _Version:
             for number, paragraph in enumerate(answer.paragraphs)
             for text in split_sentences(normalize_text(paragraph), language.code, longest)
         ]
-        cut = cut_words([text for _, text in texts], language, parser)
+        with transaction.atomic():
+            cut = cut_words([text for _, text in texts], language, parser)
+            # This is a draft. The words that nobody knew are added when the text is kept.
+            transaction.set_rollback(True)
     except ValueError as error:
         raise WritingError(str(error)) from error
     drafts = [SentenceDraft(number, *sentence[:2]) for (number, _), sentence in zip(texts, cut, strict=True)]

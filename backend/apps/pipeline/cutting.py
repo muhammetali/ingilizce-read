@@ -1,6 +1,6 @@
 """From the text of sentences to their words: where a word ends is decided here and not by a model."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 from apps.content.models import Token
@@ -21,7 +21,11 @@ class CutSentence(NamedTuple):
 
 
 def cut_words(texts: Sequence[str], language: Language, parser: Parser) -> list[CutSentence]:
-    """The words of every sentence with their base forms, dictionary words and the way they are spoken."""
+    """The words of every sentence with their base forms, dictionary words and the way they are spoken.
+
+    A word that the dictionary lacks is added to it. To be called in the transaction that stores the text; a draft
+    is cut in one that is undone, and gets its words again with `link_words` if it is kept after all.
+    """
     code = language.code
     spans = [tokenize(text, code) for text in texts]
     if not all(spans) or not texts:
@@ -36,6 +40,16 @@ def cut_words(texts: Sequence[str], language: Language, parser: Parser) -> list[
         )
         for text, words, their_forms, pieces in zip(texts, spans, forms, parsed, strict=True)
     ]
+
+
+def link_words(tokens: Iterable[Token], language: Language) -> None:
+    """Give every word its dictionary word again, as `cut_words` did, and add those that the dictionary lacks."""
+    found: dict[WordForm, object] = {}
+    for token in tokens:
+        form = WordForm(token.lemma, token.pos, token.is_contraction)
+        if form not in found:
+            found[form] = lexeme_of(form, language)
+        token.lexeme = found[form]
 
 
 def _spoken(spans: Sequence[TokenSpan], parsed: Sequence[ParsedToken], language_code: str) -> list[str]:

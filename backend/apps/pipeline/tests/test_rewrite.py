@@ -3,12 +3,14 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from apps.content.models import SentenceTranslation
+from apps.content.models import SentenceTranslation, Story, Token
+from apps.curriculum.models import Lexeme
 from apps.pipeline import worker
 from apps.pipeline.models import Job, LlmCall
-from apps.pipeline.providers.fake import FakeTts
+from apps.pipeline.providers.fake import FakeParser, FakeTts
 from apps.pipeline.samples import load_samples
 from apps.pipeline.services import approval_problems, start_checking, start_rewriting, start_speaking
+from apps.pipeline.steps.rewrite import rewrite_sentence
 
 from .factories import make_finished_story
 
@@ -62,6 +64,23 @@ def test_only_the_new_sentence_is_explained_and_spoken_again(story, monkeypatch)
     assert story.narrations.get().input_hash != narration
     assert LlmCall.objects.filter(job=job).count() == 1
     assert not [problem for problem in approval_problems(story) if "ses" in problem]
+
+
+def test_a_word_that_only_the_old_sentence_had_leaves_the_dictionary(story):
+    first = story.sentences.first()
+    elsewhere = Token.objects.filter(sentence__story=story).exclude(sentence=first)
+    only_here = set(Lexeme.objects.filter(tokens__sentence=first).exclude(tokens__in=elsewhere))
+    assert {word.lemma for word in only_here} >= {"last", "early"}
+    rewrite_sentence(first, "Deniz woke up.", FakeParser())
+    assert not Lexeme.objects.filter(lemma__in=("last", "early")).exists()
+    assert not Lexeme.objects.filter(tokens__isnull=True).exists()
+
+
+def test_a_sentence_that_cannot_be_put_in_place_adds_no_word_to_the_dictionary(story):
+    Story.objects.filter(pk=story.pk).update(status=Story.Status.APPROVED)
+    with pytest.raises(ValidationError, match="önce incelemeye geri alın"):
+        rewrite_sentence(story.sentences.first(), "The bus stops.", FakeParser())
+    assert not Lexeme.objects.filter(lemma="bus").exists()
 
 
 def test_a_longer_sentence_changes_the_number_of_words(story):

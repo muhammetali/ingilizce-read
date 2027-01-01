@@ -3,6 +3,7 @@
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import QuerySet
 
 from apps.audio.selectors import required_voices
 from apps.content.models import Sentence, Story
@@ -15,6 +16,7 @@ from . import queue
 from .language.sentences import split_sentences
 from .language.text import normalize_text
 from .language.tokenize import tokenize
+from .lexemes import forget_unused
 from .models import Job, ValidationReport
 from .steps.assemble import is_assembled
 from .steps.check import open_errors, text_hash
@@ -78,6 +80,15 @@ def accept_error(report: ValidationReport, number: int, reason: ValidationReport
     report.issues[number]["accepted"] = reason
     report.passed = not open_errors(report.issues)
     report.save(update_fields=("issues", "passed", "updated_at"))
+
+
+@transaction.atomic
+def delete_stories(stories: QuerySet[Story]) -> None:
+    """Delete stories for good. The words that only they had leave the dictionary with them."""
+    languages = {story.language for story in stories.select_related("unit__level__language")}
+    stories.delete()
+    for language in languages:
+        forget_unused(language)
 
 
 def sound_problems(story: Story) -> list[str]:
