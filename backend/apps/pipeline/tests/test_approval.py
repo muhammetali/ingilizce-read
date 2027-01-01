@@ -76,6 +76,14 @@ def test_an_error_passes_once_a_person_has_accepted_it(story):
     refuses(story, "açık hata")
 
 
+@pytest.mark.django_db(transaction=True)
+def test_an_error_is_accepted_by_a_request_that_opened_no_transaction(story):
+    # Every other test runs inside one, which hides a lock that is taken without it.
+    report = add_report(story, {})
+    accept_error(report, 0, ValidationReport.Acceptance.TOLERATED)
+    assert approval_problems(story) == []
+
+
 def test_only_an_error_of_the_newest_report_can_be_accepted(story):
     old, new = add_report(story, {}), add_report(story, {})
     with pytest.raises(ValidationError, match="yeni bir denetim"):

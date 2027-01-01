@@ -73,12 +73,12 @@ def start_publishing(course: Course, notes: str = "", user: User = None) -> Job:
     return queue.enqueue(Job.Kind.PUBLISH_COURSE, course=course, payload={"notes": notes}, created_by=user)
 
 
-@transaction.atomic
 def check_free(story: Story) -> None:
-    """Refuses a correction by hand while the worker has the story."""
+    """Refuses a correction by hand while the worker has the story, which it does not get until the transaction ends."""
     queue.check_free(story)
 
 
+@transaction.atomic
 def accept_error(report: ValidationReport, number: int, reason: ValidationReport.Acceptance | None) -> None:
     """Let an error of the newest report pass, or with None not any more. Later reports remember it."""
     check_open(report.story)
