@@ -81,16 +81,36 @@ class PageLayout {
   ///
   /// The column is in the middle of the window wherever it fits there, and the tabs stand in what is free beside it.
   /// So it is in the same place on a page with the tabs at its side, on a page without them and below a sheet.
-  double get marginStart {
-    final taken = windowWidth - pageWidth;
-    return ((windowWidth - columnWidth) / 2 - taken).clamp(0, pageWidth - columnWidth);
-  }
+  double get marginStart => _before(columnWidth);
 
   /// What stays free after the column of a page.
   double get marginEnd => pageWidth - columnWidth - marginStart;
 
   /// What stays free beside the column of a page, for what is as wide as the page.
   EdgeInsetsDirectional get margins => EdgeInsetsDirectional.only(start: marginStart, end: marginEnd);
+
+  /// The widest that a page of two columns gets: either of them is as wide as a [column].
+  static const spread = 2 * column;
+
+  /// Whether a page that is looked over, not read line by line, has the room for two columns side by side. Either of
+  /// them is then at least as wide as the page of a phone.
+  bool get hasSpread => pageWidth >= Breakpoints.expanded;
+
+  /// How wide a page of two columns is. Where there is room for one only, it is that column.
+  double get spreadWidth => hasSpread ? math.min(pageWidth, spread) : columnWidth;
+
+  /// What stays free beside a page of two columns; it is in the middle of the window, as the column is.
+  EdgeInsetsDirectional get spreadMargins {
+    final start = _before(spreadWidth);
+    return EdgeInsetsDirectional.only(start: start, end: pageWidth - spreadWidth - start);
+  }
+
+  /// What stays free before something of this [width] that is in the middle of the window, as far as the room of the
+  /// page lets it be there.
+  double _before(double width) {
+    final taken = windowWidth - pageWidth;
+    return ((windowWidth - width) / 2 - taken).clamp(0, pageWidth - width);
+  }
 
   /// How wide a line that reaches from one gutter to the other is.
   double get lineWidth => columnWidth - 2 * gutter;

@@ -24,8 +24,8 @@ class BackArrow extends StatelessWidget {
   );
 }
 
-/// A page that scrolls under its title. On a tablet it is a column in the middle. With [onRefresh] it can be pulled
-/// down, and shows that until the future ends.
+/// A page that scrolls under its title. In a wide window it is a column in the middle, or two of them where it is
+/// [wide]. With [onRefresh] it can be pulled down, and shows that until the future ends.
 class TitledPage extends StatelessWidget {
   const TitledPage({
     super.key,
@@ -35,9 +35,14 @@ class TitledPage extends StatelessWidget {
     required this.children,
     this.onRefresh,
     this.buildsAhead = false,
+    this.wide = false,
   });
 
   final String title;
+
+  /// Whether this is a page to look over, which takes two columns where the window has the room for them. Its parts
+  /// say with [Facing] which of them stand side by side then; anything else reaches over both columns.
+  final bool wide;
 
   /// Above the title, on a page that was opened from another one. It does not scroll away.
   final BackArrow? back;
@@ -57,16 +62,20 @@ class TitledPage extends StatelessWidget {
     final page = Builder(
       builder: (context) {
         final layout = PageLayout.of(context);
+        final margins = wide ? layout.spreadMargins : layout.margins;
         return ListView(
           scrollCacheExtent: buildsAhead ? const ScrollCacheExtent.viewport(1) : null,
           padding: EdgeInsetsDirectional.fromSTEB(
-            layout.marginStart,
+            margins.start,
             back == null ? Space.x6 : Space.x2,
-            layout.marginEnd,
+            margins.end,
             Space.x6,
           ),
           children: [
-            Padding(
+            // As high as an action beside the title, whether there is one or not: on every page the title is at the
+            // same height.
+            Container(
+              constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
               padding: EdgeInsets.symmetric(horizontal: context.gutter),
               child: Row(
                 children: [
@@ -78,6 +87,8 @@ class TitledPage extends StatelessWidget {
                       child: Text(title, style: AppText.screenTitle.copyWith(color: colors.ink)),
                     ),
                   ),
+                  // With two columns the title has the first, and its action ends the second.
+                  if (wide && layout.hasSpread) const Spacer(),
                   if (action case final action?) Semantics(container: true, child: action),
                 ],
               ),

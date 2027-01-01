@@ -149,6 +149,27 @@ void main() {
   });
 
   group('the tab', () {
+    testWidgets('has what waits today beside the groups of the words, in a window with room for two columns', (
+      tester,
+    ) async {
+      useTabletOnItsSide(tester);
+      await openReview(tester, before: {1: three});
+      final start = tester.getRect(find.widgetWithText(AppButton, 'Tekrara başla'));
+      final groups = tester.getRect(find.text('Kelimelerin'));
+      expect(groups.left, greaterThan(start.right));
+      expect(groups.top, lessThan(start.top));
+      // The first line of either column is at the same height: the number of today, and the title of the groups.
+      expect(groups.top, moreOrLessEquals(tester.getRect(find.text('3').first).top, epsilon: 24));
+    });
+
+    testWidgets('has them one below the other on a phone', (tester) async {
+      await openReview(tester, before: {1: three});
+      final start = tester.getRect(find.widgetWithText(AppButton, 'Tekrara başla'));
+      final groups = tester.getRect(find.text('Kelimelerin'));
+      expect(groups.left, start.left);
+      expect(groups.top, start.bottom + Space.x10);
+    });
+
     testWidgets('without a word says how one comes there, and leads to the library', (tester) async {
       await openReview(tester);
       expect(find.text('Henüz kelimen yok'), findsOneWidget);
@@ -444,7 +465,7 @@ void main() {
       await ago(container, 1, three);
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'review_waiting');
-    });
+    }, isWide: true);
 
     testOnPhones('the review session', (tester) async {
       final container = await openMixed(tester, {1: three});

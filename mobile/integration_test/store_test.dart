@@ -107,6 +107,11 @@ void main() {
     await look(tester, 'review');
     await leave();
 
+    // No page of a shop shows this one: it is here so that all three tabs are seen on a tablet, lying and upright.
+    router.go(Paths.review);
+    await tester.pumpAndSettle();
+    await look(tester, 'words');
+
     router.go(Paths.progress);
     await tester.pumpAndSettle();
     await look(tester, 'progress');

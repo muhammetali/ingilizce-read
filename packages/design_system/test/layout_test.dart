@@ -110,6 +110,181 @@ void main() {
     expect((inside.pageWidth, inside.marginStart, inside.marginEnd), (1100, 190, 270));
   });
 
+  test('a page that is looked over has two columns where either is as wide as the page of a phone', () {
+    PageLayout beside(double window, [double taken = 80]) =>
+        PageLayout.forWindow(Size(window, 900), pageWidth: window - taken);
+
+    expect(PageLayout.spread, 2 * PageLayout.column);
+    expect(beside(919.9).hasSpread, isFalse);
+    expect(beside(920).hasSpread, isTrue);
+    expect(layout(839.9).hasSpread, isFalse);
+    expect(layout(840).hasSpread, isTrue);
+    // Without the room for two it is the column, in its place.
+    expect((beside(820).spreadWidth, beside(820).spreadMargins), (640, beside(820).margins));
+    // The two fill the room beside the tabs ...
+    expect((beside(1180).spreadWidth, beside(1180).spreadMargins), (1100, EdgeInsetsDirectional.zero));
+    // ... and stand in the middle of a window that is wider than both.
+    expect(
+      (beside(1600).spreadWidth, beside(1600).spreadMargins),
+      (1280, const EdgeInsetsDirectional.only(start: 80, end: 160)),
+    );
+  });
+
+  group('two parts of a page', () {
+    Future<void> show(
+      WidgetTester tester,
+      double width, {
+      required Widget first,
+      Widget? second,
+      double gap = 0,
+    }) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [Facing(first: first, second: second, gap: gap)],
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('stand side by side as two halves, their tops in one line, where there is room for two columns', (
+      tester,
+    ) async {
+      await show(
+        tester,
+        1000,
+        first: const Text('first'),
+        second: const SizedBox(height: 90, child: Text('second')),
+      );
+      expect(tester.getTopLeft(find.text('first')), Offset.zero);
+      expect(tester.getTopLeft(find.text('second')), const Offset(500, 0));
+      expect(tester.getSize(find.byType(Facing)), const Size(1000, 90));
+    });
+
+    testWidgets('lie one below the other, in the same order, in a room for one column', (tester) async {
+      await show(
+        tester,
+        839,
+        first: const SizedBox(height: 40, child: Text('first')),
+        second: const Text('second'),
+      );
+      expect(tester.getTopLeft(find.text('first')), Offset.zero);
+      expect(tester.getTopLeft(find.text('second')), const Offset(0, 40));
+    });
+
+    testWidgets('keep the space that is asked for between them only where one lies below the other', (tester) async {
+      const first = SizedBox(height: 40, child: Text('first'));
+      await show(tester, 839, first: first, second: const Text('second'), gap: 24);
+      expect(tester.getTopLeft(find.text('second')), const Offset(0, 40 + 24));
+      await show(tester, 839, first: first, gap: 24);
+      expect(tester.getSize(find.byType(Facing)).height, 40);
+      await show(tester, 1000, first: first, second: const Text('second'), gap: 24);
+      expect(tester.getTopLeft(find.text('second')), const Offset(500, 0));
+    });
+
+    testWidgets('are each told that their half is the room of their page', (tester) async {
+      final rooms = <String, PageLayout>{};
+      Widget part(String name) => Builder(
+        builder: (context) {
+          rooms[name] = PageLayout.of(context);
+          return const SizedBox(height: 10);
+        },
+      );
+      await show(tester, 1000, first: part('first'), second: part('second'));
+      for (final room in rooms.values) {
+        expect((room.pageWidth, room.columnWidth, room.margins), (500, 500, EdgeInsetsDirectional.zero));
+        expect((room.gutter, room.lineWidth, room.hasSpread), (32, 500 - 2 * 32, false));
+      }
+      expect(rooms.keys, ['first', 'second']);
+    });
+
+    testWidgets('leave the second half free when there is nothing for it', (tester) async {
+      await show(tester, 1000, first: const SizedBox(height: 10, child: Text('first')));
+      expect(tester.getSize(find.text('first')).width, 500);
+      expect(tester.getSize(find.byType(Facing)), const Size(1000, 10));
+    });
+
+    testWidgets('are read one after the other by a screen reader, however high they are', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(
+        tester,
+        1000,
+        first: const Column(children: [Text('one'), SizedBox(height: 200), Text('two')]),
+        second: const Column(children: [SizedBox(height: 100), Text('three'), SizedBox(height: 200), Text('four')]),
+      );
+      expect(tester.semantics.simulatedAccessibilityTraversal().map((node) => node.label), [
+        'one',
+        'two',
+        'three',
+        'four',
+      ]);
+      semantics.dispose();
+    });
+  });
+
+  group('a page under its title', () {
+    Future<void> show(WidgetTester tester, double width, {required bool wide, bool hasAction = true}) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TitledPage(
+              title: 'Title',
+              wide: wide,
+              action: hasAction ? const SizedBox.square(dimension: 48, child: Placeholder()) : null,
+              children: const [
+                SizedBox(height: 20, child: Text('line')),
+                Facing(first: Text('first'), second: Text('second')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('has its title at the same height with an action beside it and without one', (tester) async {
+      await show(tester, 390, wide: false);
+      final beside = tester.getRect(find.text('Title'));
+      final first = tester.getTopLeft(find.text('line')).dy;
+      await show(tester, 390, wide: false, hasAction: false);
+      expect(tester.getRect(find.text('Title')).top, beside.top);
+      expect(tester.getTopLeft(find.text('line')).dy, first);
+    });
+
+    testWidgets('takes two columns where it is one to look over and the window has the room', (tester) async {
+      await show(tester, 1180, wide: true);
+      // The title begins the first column and its action ends the second.
+      expect(tester.getTopLeft(find.text('Title')).dx, 32);
+      expect(tester.getTopRight(find.byType(Placeholder)).dx, 1180 - 32);
+      // What is no half reaches over both.
+      expect((tester.getTopLeft(find.text('line')).dx, tester.getSize(find.text('line')).width), (0, 1180));
+      expect(tester.getTopLeft(find.text('first')).dx, 0);
+      expect(tester.getTopLeft(find.text('second')).dx, 590);
+    });
+
+    testWidgets('stays a column in the middle where it is one to read, in the same window', (tester) async {
+      await show(tester, 1180, wide: false);
+      expect(tester.getTopLeft(find.text('Title')).dx, 270 + 32);
+      expect(tester.getTopRight(find.byType(Placeholder)).dx, 910 - 32);
+      expect(tester.getTopLeft(find.text('first')).dx, 270);
+      expect(tester.getTopLeft(find.text('second')).dx, 270);
+    });
+
+    testWidgets('is a column as well where it would take two but the window has room for one', (tester) async {
+      await show(tester, 820, wide: true);
+      expect(tester.getTopLeft(find.text('Title')).dx, 90 + 32);
+      expect(tester.getTopLeft(find.text('first')).dx, 90);
+      expect(tester.getTopLeft(find.text('second')).dx, 90);
+    });
+  });
+
   group('the measures', () {
     test('every space is a multiple of four, and is named after how many', () {
       const spaces = {

@@ -67,7 +67,8 @@ void main() {
   testWidgets('a wide screen has the tabs at its side and the page as a column in the middle of the rest', (
     tester,
   ) async {
-    const window = Size(1000, 1200);
+    // Beside the tabs there is room for one column, not for two.
+    const window = Size(900, 1200);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = window;
     await open(tester);
@@ -85,6 +86,26 @@ void main() {
     }
   });
 
+  testWidgets('with room for two columns beside the tabs, the pages of all tabs begin at the same place', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    await open(tester);
+    final places = <Offset>{};
+    for (final name in ['Kütüphane', 'Tekrar', 'İlerleme']) {
+      await tester.tap(tab(name));
+      await tester.pumpAndSettle();
+      places.add(tester.getTopLeft(title(name)));
+    }
+    // Right beside the tabs, so that the two columns have the whole room.
+    expect(places, {Offset(Sizes.rail + Space.x8, places.single.dy)});
+    // The pages that are read line by line stay a column in the middle.
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(title('Ayarlar')).dx, (1180 - PageLayout.column) / 2 + Space.x8);
+  });
+
   testWidgets('a page keeps where it is when the window gets wide and narrow again', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
@@ -92,7 +113,7 @@ void main() {
     await tester.tap(tab('İlerleme'));
     await tester.pumpAndSettle();
     final page = tester.state(find.byType(Scrollable).last);
-    for (final window in [const Size(844, 600), const Size(390, 844)]) {
+    for (final window in [const Size(844, 600), const Size(1180, 820), const Size(390, 844)]) {
       tester.view.physicalSize = window;
       await tester.pumpAndSettle();
       expect(title('İlerleme'), findsOneWidget);

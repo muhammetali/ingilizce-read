@@ -10,12 +10,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// A test for the screens of a feature, once in every kind of window: on an ordinary phone, on the smallest one with
 /// the largest text that the interface follows, and on a tablet both ways, which unlike a phone can lie on its side.
-void testOnPhones(String description, Future<void> Function(WidgetTester tester) body) {
+/// A page of two columns ([isWide]) is also seen where they are as narrow as they get, with the largest text.
+void testOnPhones(String description, Future<void> Function(WidgetTester tester) body, {bool isWide = false}) {
   for (final (phone, size, textScale) in [
     ('a phone', const Size(390, 844), 1.0),
     (_smallest, const Size(320, 568), 1.6),
     (_upright, const Size(820, 1180), 1.0),
     (_tablet, const Size(1180, 820), 1.0),
+    // With text that large the tabs at the side take more than their usual width.
+    if (isWide) (_narrowest, const Size(960, 1180), 1.6),
   ]) {
     testWidgets('$description, on $phone', (tester) async {
       tester.view.devicePixelRatio = 2;
@@ -24,6 +27,12 @@ void testOnPhones(String description, Future<void> Function(WidgetTester tester)
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await body(tester);
+      if (phone == _narrowest) {
+        // Otherwise this window would show one column, and nothing would have been seen.
+        final layout = PageLayout.of(tester.element(find.byType(TitledPage)));
+        expect(layout.hasSpread, isTrue, reason: 'the page is ${layout.pageWidth} wide');
+        expect(layout.pageWidth, lessThan(Breakpoints.expanded + Space.x6));
+      }
     });
   }
 }
@@ -31,6 +40,7 @@ void testOnPhones(String description, Future<void> Function(WidgetTester tester)
 const _smallest = 'the smallest phone';
 const _upright = 'a tablet held upright';
 const _tablet = 'a tablet on its side';
+const _narrowest = 'the narrowest window with two columns';
 
 /// The tabs, wherever the window has them: at its bottom or at its side.
 final tabs = find.byWidgetPredicate((widget) => widget is NavigationBar || widget is NavigationRail);
@@ -42,10 +52,18 @@ void useLongPhone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// A tablet that lies on its side: a window with room for two columns beside the tabs.
+void useTabletOnItsSide(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(1180, 820);
+  addTearDown(tester.view.reset);
+}
+
 /// Every screen has to pass this: on each paper the text can be read and nothing is too small to hit, and every button
 /// has a name for a screen reader, which also knows what is not in the language of the interface. In a wide window
 /// everything is in the column in the middle of the room that its page has: beside the tabs, or the whole window for
-/// what lies over them. What does not fit fails a test by itself. `make screens` takes pictures of them.
+/// what lies over them. On a page of two columns everything is in one of the two. What does not fit fails a test by
+/// itself. `make screens` takes pictures of them.
 Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, String name) async {
   final semantics = tester.ensureSemantics();
   for (final paper in PaperTheme.values) {
@@ -68,11 +86,18 @@ Future<void> expectGoodScreen(WidgetTester tester, ProviderContainer container, 
     final place = MatrixUtils.transformRect(paragraph.getTransformTo(null), Offset.zero & paragraph.size);
     final room = _roomOf(element, screen);
     final layout = PageLayout.forWindow(screen, pageWidth: room.width);
-    final column = Rect.fromLTRB(room.left + layout.marginStart, room.top, room.right - layout.marginEnd, room.bottom);
+    final hasTwo = layout.hasSpread && (element.findAncestorWidgetOfExactType<TitledPage>()?.wide ?? false);
+    final margins = hasTwo ? layout.spreadMargins : layout.margins;
+    final column = Rect.fromLTRB(room.left + margins.start, room.top, room.right - margins.end, room.bottom);
     expect(
       !hasColumn || _isTab(element) || (place.left >= column.left && place.right <= column.right),
       isTrue,
       reason: '"${paragraph.text.toPlainText()}" at $place is not in the column $column',
+    );
+    expect(
+      !hasTwo || place.right <= column.center.dx || place.left >= column.center.dx,
+      isTrue,
+      reason: '"${paragraph.text.toPlainText()}" at $place lies across the two columns of $column',
     );
     final words = TextPainter(text: paragraph.text, textDirection: TextDirection.ltr, textScaler: paragraph.textScaler)
       ..layout();
@@ -117,6 +142,7 @@ Future<void> _takePicture(WidgetTester tester, String name) => tester.runAsync((
     final test when test.endsWith(_smallest) => 'small',
     final test when test.endsWith(_upright) => 'upright',
     final test when test.endsWith(_tablet) => 'tablet',
+    final test when test.endsWith(_narrowest) => 'spread',
     _ => 'phone',
   };
   for (final element in find.byType(Image).evaluate()) {

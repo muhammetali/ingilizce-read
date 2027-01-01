@@ -47,6 +47,27 @@ Json twoLevels(FakeContent content) {
   return json;
 }
 
+/// Seven stories of A1 in three units: three, three and one.
+Json threeUnits(FakeContent content) {
+  final json = content.stories(7);
+  final all = (json['stories']! as List<Object?>).cast<Json>();
+  final unit = (json['units']! as List<Object?>).single! as Json;
+  json['units'] = [
+    for (final (index, title) in ['Deniz in a New City', 'A Weekend by the Sea', 'The Corner Cafe'].indexed)
+      {
+        ...unit,
+        'id': 'unit-${index + 1}',
+        'order': index + 1,
+        'title': title,
+        'stories': [for (final story in all.skip(index * 3).take(3)) story['id']],
+      },
+  ];
+  for (final (index, story) in all.indexed) {
+    story.addAll({'unit': 'unit-${index ~/ 3 + 1}', 'order': index % 3 + 1, 'title': 'Story ${index + 1}'});
+  }
+  return json;
+}
+
 Future<void> pullDown(WidgetTester tester) async {
   await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
   await tester.pumpAndSettle();
@@ -104,6 +125,76 @@ void main() {
       await pullDown(tester);
       expect(find.text('The Right Bus'), findsWidgets);
       expect(find.text('The Wrong Bus'), findsNothing);
+    });
+  });
+
+  group('in a window with room for two columns', () {
+    Offset header(WidgetTester tester, String unit) =>
+        tester.getTopLeft(find.byWidgetPredicate((widget) => widget is UnitHeader && widget.title == unit));
+
+    testWidgets('the units stand two by two, each with its stories below it', (tester) async {
+      useTabletOnItsSide(tester);
+      await openApp(tester, content, seed: seedFrom(content, threeUnits(content)));
+      final [first, second, third] = [
+        for (final unit in ['Deniz in a New City', 'A Weekend by the Sea', 'The Corner Cafe']) header(tester, unit),
+      ];
+      expect(second.dy, first.dy);
+      expect(second.dx, greaterThan(first.dx + 400));
+      expect(third.dx, first.dx);
+      expect(third.dy, greaterThan(tester.getBottomLeft(rowOf('Story 6')).dy));
+      // The stories of a unit are in its column, in their order.
+      expect(tester.getTopLeft(rowOf('Story 2')).dx, tester.getTopLeft(rowOf('Story 3')).dx);
+      expect(tester.getTopLeft(rowOf('Story 3')).dy, greaterThan(tester.getTopLeft(rowOf('Story 2')).dy));
+      expect(tester.getTopLeft(rowOf('Story 4')).dx, greaterThan(tester.getTopRight(rowOf('Story 3')).dx - 1));
+      expect(tester.getTopLeft(rowOf('Story 4')).dy, tester.getTopLeft(rowOf('Story 1')).dy);
+    });
+
+    testWidgets('the story to go on with stands beside the goal of today', (tester) async {
+      useTabletOnItsSide(tester);
+      await openApp(tester, content, seed: seedFrom(content, threeUnits(content)));
+      final goal = tester.getRect(find.byType(DailyGoalLine));
+      final next = tester.getRect(find.byType(StoryRow).first);
+      expect(find.text('Sıradaki'), findsOneWidget);
+      expect(next.left, greaterThanOrEqualTo(goal.right));
+      expect(tester.getTopLeft(find.text('Sıradaki')).dy, lessThan(goal.bottom));
+      expect(header(tester, 'Deniz in a New City').dy, greaterThan(next.bottom));
+    });
+
+    testWidgets('a screen reader goes through one unit before it begins the next', (tester) async {
+      useTabletOnItsSide(tester);
+      final semantics = tester.ensureSemantics();
+      await openApp(tester, content, seed: seedFrom(content, threeUnits(content)));
+      final read = [for (final node in tester.semantics.simulatedAccessibilityTraversal()) node.label];
+      int at(String text, {int from = 0}) => read.indexWhere((label) => label.contains(text), from);
+      final firstUnit = at('Deniz in a New City');
+      final secondUnit = at('A Weekend by the Sea');
+      expect(at('Bugün'), inInclusiveRange(0, at('Sıradaki')));
+      expect(at('Sıradaki'), lessThan(firstUnit));
+      expect([
+        for (final story in [1, 2, 3]) at('Story $story', from: firstUnit),
+      ], everyElement(lessThan(secondUnit)));
+      expect(at('Story 3', from: firstUnit), greaterThan(at('Story 2', from: firstUnit)));
+      expect(at('Story 4'), greaterThan(secondUnit));
+      expect(at('The Corner Cafe'), greaterThan(at('Story 6')));
+      semantics.dispose();
+    });
+
+    testWidgets('on a phone the same parts lie one below the other, in the same order', (tester) async {
+      useLongPhone(tester);
+      await openApp(tester, content, seed: seedFrom(content, threeUnits(content)));
+      final tops = [
+        tester.getTopLeft(find.byType(DailyGoalLine)).dy,
+        tester.getTopLeft(find.text('Sıradaki')).dy,
+        header(tester, 'Deniz in a New City').dy,
+        tester.getTopLeft(rowOf('Story 3')).dy,
+        header(tester, 'A Weekend by the Sea').dy,
+        tester.getTopLeft(rowOf('Story 6')).dy,
+        header(tester, 'The Corner Cafe').dy,
+      ];
+      expect(tops, [...tops]..sort());
+      expect({
+        for (final unit in ['Deniz in a New City', 'A Weekend by the Sea']) header(tester, unit).dx,
+      }, hasLength(1));
     });
   });
 
@@ -497,20 +588,27 @@ void main() {
       await write(tester, container, const StoryOpened('story-2'));
       await write(tester, container, const SentenceFinished('story-2', sentence: 0, mode: ReadingMode.listen));
       await expectGoodScreen(tester, container, 'library');
-    });
+    }, isWide: true);
+
+    testOnPhones('with more than one unit', (tester) async {
+      final container = await openApp(tester, content, seed: seedFrom(content, threeUnits(content)));
+      await write(tester, container, const StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 60));
+      await write(tester, container, const StoryCompleted('story-2', mode: ReadingMode.listen, seconds: 60));
+      await expectGoodScreen(tester, container, 'library_units');
+    }, isWide: true);
 
     testOnPhones('without a connection', (tester) async {
       final container = await openApp(tester, content..publish(twoLevels(content)));
       content.broken = DioExceptionType.connectionError;
       await pullDown(tester);
       await expectGoodScreen(tester, container, 'library_offline');
-    });
+    }, isWide: true);
 
     testOnPhones('with nothing to show', (tester) async {
       content.broken = DioExceptionType.connectionError;
       final container = await openApp(tester, content);
       await expectGoodScreen(tester, container, 'library_failed');
-    });
+    }, isWide: true);
 
     testOnPhones('with its sheets', (tester) async {
       final container = await openApp(tester, content, seed: seedFrom(content, twoLevels(content)));

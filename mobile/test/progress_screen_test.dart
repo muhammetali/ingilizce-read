@@ -92,6 +92,56 @@ void main() {
     expect(shown, [for (var day = 0; day < 7; day++) names[(today + day) % 7]]);
   });
 
+  MetWord word(String lemma) => MetWord(
+    lexeme: '$lemma|NOUN',
+    sentence: 0,
+    token: 0,
+    sentenceText: lemma,
+    tokenStart: 0,
+    tokenEnd: lemma.length,
+    contextGloss: 'tr $lemma',
+    lexemeGloss: 'tr $lemma',
+  );
+
+  group('its parts', () {
+    Future<Map<String, Rect>> places(WidgetTester tester) async {
+      final container = await openProgress(tester);
+      await container.read(eventLogProvider).append(WordTapped('story-1', sentence: 0, token: 0, word: word('bus')));
+      await tester.pumpAndSettle();
+      return {
+        'today': tester.getRect(find.text('Bugün')),
+        'streak': tester.getRect(find.text('Seri')),
+        'week': tester.getRect(find.bySemanticsLabel(RegExp('^Son yedi gün'))),
+        'level': tester.getRect(find.widgetWithText(LevelChip, 'A1')),
+        'words': tester.getRect(find.text('1 kelimeye baktın.')),
+      };
+    }
+
+    testWidgets('stand two by two in a window with room for two columns', (tester) async {
+      useTabletOnItsSide(tester);
+      final semantics = tester.ensureSemantics();
+      final {'today': today, 'streak': streak, 'week': week, 'level': level, 'words': words} = await places(tester);
+      // Today beside the streak, and below them the level beside the words.
+      expect(streak.top, today.top);
+      expect(streak.left, greaterThan(today.left + 400));
+      expect(level.left, today.left);
+      expect(level.top, greaterThan(week.bottom));
+      expect(words.left, streak.left);
+      expect(words.top, greaterThan(week.bottom));
+      expect(words.top, lessThan(level.bottom + 40));
+      semantics.dispose();
+    });
+
+    testWidgets('lie one below the other on a phone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final parts = await places(tester);
+      expect({for (final part in parts.values) part.left}, hasLength(1));
+      final tops = [for (final part in parts.values) part.top];
+      expect(tops, [...tops]..sort());
+      semantics.dispose();
+    });
+  });
+
   testWidgets('the level shows how many of its stories are read', (tester) async {
     final container = await openProgress(tester);
     expect(find.widgetWithText(LevelChip, 'A1'), findsOneWidget);
@@ -110,16 +160,6 @@ void main() {
   testWidgets('words that were looked up are counted, and the learned ones among them', (tester) async {
     final container = await openProgress(tester);
     expect(find.textContaining('baktın'), findsNothing);
-    MetWord word(String lemma) => MetWord(
-      lexeme: '$lemma|NOUN',
-      sentence: 0,
-      token: 0,
-      sentenceText: lemma,
-      tokenStart: 0,
-      tokenEnd: lemma.length,
-      contextGloss: 'tr $lemma',
-      lexemeGloss: 'tr $lemma',
-    );
     await container.read(eventLogProvider).appendAll([
       for (final lemma in ['bus', 'way', 'bus', 'ticket'])
         WordTapped('story-1', sentence: 0, token: 0, word: word(lemma)),
@@ -230,6 +270,6 @@ void main() {
         before: const [StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 60)],
       );
       await expectGoodScreen(tester, container, 'progress');
-    });
+    }, isWide: true);
   });
 }

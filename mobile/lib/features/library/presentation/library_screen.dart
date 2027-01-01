@@ -53,31 +53,62 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final texts = AppLocalizations.of(context);
     final sync = ref.watch(catalogSyncProvider);
     final level = ref.watch(readerProfileProvider.select((profile) => profile.level));
+    // Side by side, a part is built whole; on a phone every row stays an entry of the list of its own.
+    final isWide = PageLayout.of(context).hasSpread;
     return TitledPage(
       title: texts.library_title,
       action: level == null ? null : _LevelButton(code: level, onPressed: _showLevels),
       onRefresh: ref.read(catalogSyncProvider.notifier).again,
       // An ad comes in only where the reader has not been yet.
       buildsAhead: true,
+      wide: true,
       children: switch (ref.watch(libraryProvider)) {
-        AsyncData(value: final library?) => [
-          DailyGoalLine(onPressed: widget.onProgress),
-          if (_remark(texts, sync.value) case final remark?) _Remark(remark),
-          if (library.unfinished ?? library.next case final story?) ...[
-            _SectionTitle(library.unfinished == null ? texts.library_next : texts.library_continue),
-            _row(story),
+        AsyncData(value: final library?) => _parts(
+          isWide: isWide,
+          today: [
+            DailyGoalLine(onPressed: widget.onProgress),
+            if (_remark(texts, sync.value) case final remark?) _Remark(remark),
           ],
-          ..._units(texts, library.units),
-          if (library.units.isEmpty)
-            _Below(StateMessage(title: texts.library_empty_title, body: texts.library_empty_body)),
-        ],
-        AsyncData() => const [_Below(CatalogMissing())],
-        AsyncError() => const [_Below(CatalogMissing(unreadable: true))],
+          next: [
+            if (library.unfinished ?? library.next case final story?) ...[
+              _SectionTitle(
+                library.unfinished == null ? texts.library_next : texts.library_continue,
+                isBesideToday: isWide,
+              ),
+              _row(story),
+            ],
+          ],
+          units: _units(texts, library.units),
+          empty: StateMessage(title: texts.library_empty_title, body: texts.library_empty_body),
+        ),
+        AsyncData() => const [Facing(first: _Below(CatalogMissing()))],
+        AsyncError() => const [Facing(first: _Below(CatalogMissing(unreadable: true)))],
         // The phone answers before the eye would see a sign of waiting.
         AsyncLoading() => const [],
       },
     );
   }
+
+  /// The page in the order in which it is read. With room for two columns it is an open book: the story to go on with
+  /// stands beside today's goal, and the units two by two.
+  static List<Widget> _parts({
+    required bool isWide,
+    required List<Widget> today,
+    required List<Widget> next,
+    required List<List<Widget>> units,
+    required Widget empty,
+  }) => [
+    if (isWide) ...[
+      Facing(first: _Part(today), second: next.isEmpty ? null : _Part(next)),
+      for (var first = 0; first < units.length; first += 2)
+        Facing(first: _Part(units[first]), second: first + 1 < units.length ? _Part(units[first + 1]) : null),
+    ] else ...[
+      ...today,
+      ...next,
+      for (final unit in units) ...unit,
+    ],
+    if (units.isEmpty) Facing(first: _Below(empty)),
+  ];
 
   static String? _remark(AppLocalizations texts, Failure? failure) => switch (failure) {
     OfflineFailure() || TimeoutFailure() => texts.library_offline,
@@ -86,12 +117,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ServerFailure() || IntegrityFailure() || CancelledFailure() || StorageFailure() || null => null,
   };
 
-  Iterable<Widget> _units(AppLocalizations texts, List<LibraryUnit> units) sync* {
+  List<List<Widget>> _units(AppLocalizations texts, List<LibraryUnit> units) {
+    final parts = <List<Widget>>[];
     var above = 0;
     for (final unit in units) {
-      yield* _unit(texts, unit, above: above);
+      parts.add(_unit(texts, unit, above: above));
       above += unit.stories.length;
     }
+    return parts;
   }
 
   /// [above] is how many stories come before this unit.
@@ -145,14 +178,28 @@ class _LevelButton extends StatelessWidget {
   );
 }
 
+/// Some parts of the page, one below the other, as one of two columns.
+class _Part extends StatelessWidget {
+  const _Part(this.children);
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children);
+}
+
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+  const _SectionTitle(this.text, {required this.isBesideToday});
 
   final String text;
 
+  /// Whether it begins a column beside today's goal, and so begins where that does.
+  final bool isBesideToday;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(context.gutter, Space.x5, context.gutter, 0),
+    padding: EdgeInsets.fromLTRB(context.gutter, isBesideToday ? Space.x3 : Space.x5, context.gutter, 0),
     child: Semantics(
       header: true,
       child: Text(text, style: AppText.sectionTitle.copyWith(color: AppColors.of(context).ink)),

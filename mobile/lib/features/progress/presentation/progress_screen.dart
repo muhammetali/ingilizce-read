@@ -29,20 +29,32 @@ class ProgressScreen extends ConsumerWidget {
         color: colors.ink,
         icon: const Icon(Icons.settings_rounded),
       ),
+      wide: true,
       children: switch (ref.watch(progressProvider)) {
         AsyncData(value: Progress(:final days, :final level, :final words)) => [
-          const SizedBox(height: Space.x4),
-          DailyGoalLine.large(onPressed: () => unawaited(showGoalSheet(context, ref))),
-          _Section(_Streak(days, marker: marker)),
-          if (level != null) _Section(_Level(level, marker: marker)),
-          if (words.all > 0)
-            _Section(
-              Text(texts.progress_words(words.all, words.learned), style: AppText.body.copyWith(color: colors.ink)),
+          Facing(
+            // Its first line is as far down as that of a section.
+            first: Padding(
+              padding: const EdgeInsets.only(top: Space.x5),
+              child: DailyGoalLine.large(onPressed: () => unawaited(showGoalSheet(context, ref))),
             ),
+            second: _Section(_Streak(days, marker: marker)),
+          ),
+          ..._twoByTwo([
+            if (level != null) _Section(_Level(level, marker: marker)),
+            if (words.all > 0)
+              _Section(
+                Text(texts.progress_words(words.all, words.learned), style: AppText.body.copyWith(color: colors.ink)),
+              ),
+          ]),
         ],
         AsyncError() => [
-          const SizedBox(height: Space.x8),
-          StateMessage(title: texts.progress_failed_title, body: texts.catalog_unreadable_body),
+          Facing(
+            first: Padding(
+              padding: const EdgeInsets.only(top: Space.x8),
+              child: StateMessage(title: texts.progress_failed_title, body: texts.catalog_unreadable_body),
+            ),
+          ),
         ],
         // The phone answers before the eye would see a sign of waiting.
         AsyncLoading() => const [],
@@ -50,6 +62,12 @@ class ProgressScreen extends ConsumerWidget {
     );
   }
 }
+
+/// The parts in their order, two of them side by side where the window has the room.
+List<Widget> _twoByTwo(List<Widget> parts) => [
+  for (var first = 0; first < parts.length; first += 2)
+    Facing(first: parts[first], second: first + 1 < parts.length ? parts[first + 1] : null),
+];
 
 class _Section extends StatelessWidget {
   const _Section(this.child);

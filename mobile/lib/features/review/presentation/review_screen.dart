@@ -17,40 +17,55 @@ class ReviewScreen extends ConsumerWidget {
     final texts = AppLocalizations.of(context);
     return TitledPage(
       title: texts.review_title,
+      wide: true,
       children: [
         const SizedBox(height: Space.x8),
         ...switch (ref.watch(reviewProvider)) {
           AsyncData(value: Review(words: [])) => [
-            StateMessage(
-              title: texts.review_empty_title,
-              body: texts.review_empty_body,
-              actionLabel: texts.review_to_library,
-              onAction: onLibrary,
-            ),
-          ],
-          AsyncData(:final value) => [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: context.gutter),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (value.today.isEmpty)
-                    _Done(tomorrow: value.tomorrow)
-                  else
-                    _Waiting(count: value.today.length, onStart: onStart),
-                  const SizedBox(height: Space.x10),
-                  _Groups(value.groups),
-                ],
+            Facing(
+              first: StateMessage(
+                title: texts.review_empty_title,
+                body: texts.review_empty_body,
+                actionLabel: texts.review_to_library,
+                onAction: onLibrary,
               ),
             ),
           ],
-          AsyncError() => [StateMessage(title: texts.review_failed_title, body: texts.catalog_unreadable_body)],
+          AsyncData(:final value) => [
+            Facing(
+              gap: Space.x10,
+              first: _Part(
+                value.today.isEmpty
+                    ? _Done(tomorrow: value.tomorrow)
+                    : _Waiting(count: value.today.length, onStart: onStart),
+              ),
+              second: _Part(_Groups(value.groups)),
+            ),
+          ],
+          AsyncError() => [
+            Facing(
+              first: StateMessage(title: texts.review_failed_title, body: texts.catalog_unreadable_body),
+            ),
+          ],
           // The phone answers before the eye would see a sign of waiting.
           AsyncLoading() => const [],
         },
       ],
     );
   }
+}
+
+/// One of the two parts of the page, between the edges of its column.
+class _Part extends StatelessWidget {
+  const _Part(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: context.gutter),
+    child: child,
+  );
 }
 
 class _Waiting extends StatelessWidget {
