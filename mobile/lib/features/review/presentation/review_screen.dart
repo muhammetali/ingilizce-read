@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/progress/review_scheduler.dart';
+import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/review/application/review_words.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,12 +40,19 @@ class ReviewScreen extends ConsumerWidget {
                     ? _Done(tomorrow: value.tomorrow)
                     : _Waiting(count: value.today.length, onStart: onStart),
               ),
-              second: _Part(_Groups(value.groups)),
+              second: _Part(
+                _Groups(value.groups, marker: ref.watch(preferencesProvider.select((choices) => choices.marker))),
+              ),
             ),
           ],
           AsyncError() => [
             Facing(
-              first: StateMessage(title: texts.review_failed_title, body: texts.catalog_unreadable_body),
+              first: StateMessage(
+                title: texts.review_failed_title,
+                body: texts.catalog_unreadable_body,
+                actionLabel: texts.try_again,
+                onAction: () => readWordsAgain(ref),
+              ),
             ),
           ],
           // The phone answers before the eye would see a sign of waiting.
@@ -122,14 +130,16 @@ class _Done extends StatelessWidget {
 }
 
 class _Groups extends StatelessWidget {
-  const _Groups(this.counts);
+  const _Groups(this.counts, {required this.marker});
 
   final Map<WordGroup, int> counts;
+  final MarkerColor marker;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
+    final all = counts.values.fold(0, (sum, count) => sum + count);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -141,13 +151,22 @@ class _Groups extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: Space.x3),
             child: MergeSemantics(
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Text(texts.review_group(group.name), style: AppText.body.copyWith(color: colors.pencil)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(texts.review_group(group.name), style: AppText.body.copyWith(color: colors.pencil)),
+                      ),
+                      const SizedBox(width: Space.x4),
+                      Text('$count', style: AppText.body.copyWith(color: colors.ink)),
+                    ],
                   ),
-                  const SizedBox(width: Space.x4),
-                  Text('$count', style: AppText.body.copyWith(color: colors.ink)),
+                  const SizedBox(height: Space.x1),
+                  // The number says it to a screen reader.
+                  ExcludeSemantics(
+                    child: ProgressLine(value: count / all, marker: marker, semanticLabel: ''),
+                  ),
                 ],
               ),
             ),

@@ -68,3 +68,8 @@ final reviewProvider = Provider<AsyncValue<Review>>((ref) {
     ),
   );
 });
+
+/// Asks the phone again, after it could not say.
+void readWordsAgain(WidgetRef ref) => ref
+  ..invalidate(reviewWordsProvider)
+  ..invalidate(daysProvider);

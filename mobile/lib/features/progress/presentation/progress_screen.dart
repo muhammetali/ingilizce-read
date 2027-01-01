@@ -8,6 +8,7 @@ import 'package:litline/core/widgets/daily_goal_line.dart';
 import 'package:litline/core/widgets/goal_sheet.dart';
 import 'package:litline/features/progress/application/progress.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// How far the reader is, and the way to the settings.
@@ -52,7 +53,12 @@ class ProgressScreen extends ConsumerWidget {
           Facing(
             first: Padding(
               padding: const EdgeInsets.only(top: Space.x8),
-              child: StateMessage(title: texts.progress_failed_title, body: texts.catalog_unreadable_body),
+              child: StateMessage(
+                title: texts.progress_failed_title,
+                body: texts.catalog_unreadable_body,
+                actionLabel: texts.try_again,
+                onAction: () => readProgressAgain(ref),
+              ),
             ),
           ),
         ],
@@ -89,8 +95,8 @@ class _Streak extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
-    // They begin with Sunday.
-    final names = MaterialLocalizations.of(context).narrowWeekdays;
+    // They begin with Sunday. One letter is not enough: in Turkish three days begin with P.
+    final names = DateFormat.E(texts.localeName).dateSymbols.STANDALONESHORTWEEKDAYS;
     final week = days.week;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -118,12 +124,14 @@ class _Streak extends StatelessWidget {
                     children: [
                       Text(
                         names[day.weekday % DateTime.daysPerWeek],
+                        // Seven of them have to stand side by side on the smallest phone.
+                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
                         style: day == days.today
                             ? AppText.tabSelected.copyWith(color: colors.ink)
                             : AppText.caption.copyWith(color: colors.pencil),
                       ),
                       const SizedBox(height: Space.x1),
-                      ProgressLine(value: days.isReached(day) ? 1 : 0, marker: marker, semanticLabel: ''),
+                      ProgressLine(value: days.partOn(day), marker: marker, semanticLabel: ''),
                     ],
                   ),
                 ),

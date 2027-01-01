@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
 import 'package:design_system/design_system.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/config/remote_config.dart';
@@ -249,6 +250,37 @@ void main() {
         prepare: (container) => container.read(databaseProvider).customStatement('DROP TABLE lexeme_state'),
       );
       expect(find.text('Kelimelerin açılamadı'), findsOneWidget);
+    });
+
+    testWidgets('reads the words again when the reader asks for that', (tester) async {
+      final container = await openReview(
+        tester,
+        prepare: (container) =>
+            container.read(databaseProvider).customStatement('ALTER TABLE lexeme_state RENAME TO out_of_reach'),
+      );
+      await container.read(databaseProvider).customStatement('ALTER TABLE out_of_reach RENAME TO lexeme_state');
+      await tester.tap(find.widgetWithText(AppButton, 'Yeniden dene'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kelimelerin açılamadı'), findsNothing);
+      expect(find.text('Henüz kelimen yok'), findsOneWidget);
+    });
+
+    testWidgets('shows how large each group is among all words', (tester) async {
+      final container = await openReview(
+        tester,
+        before: {
+          0: [look('bus'), look('ticket'), look('way'), look('rain')],
+        },
+      );
+      final database = container.read(databaseProvider);
+      await (database.update(database.lexemeState)..where((word) => word.lexeme.equals('bus|NOUN'))).write(
+        const LexemeStateCompanion(box: Value(BoxScheduler.learned), dueDay: Value(null)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        [for (final line in tester.widgetList<ProgressLine>(find.byType(ProgressLine))) line.value],
+        [0.75, 0, 0, 0.25],
+      );
     });
 
     test('has a group for each box', () {

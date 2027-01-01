@@ -36,6 +36,10 @@ class GoalDays {
 
   bool isReached(LocalDay day) => (read[day] ?? Duration.zero) >= Duration(minutes: goalOn(day));
 
+  /// How much of the goal of a day was reached, from 0 to 1.
+  double partOn(LocalDay day) =>
+      ((read[day] ?? Duration.zero).inSeconds / Duration(minutes: goalOn(day)).inSeconds).clamp(0, 1);
+
   /// How many days in a row it was reached. While today is still open, up to yesterday.
   int get streak {
     var day = isReached(today) ? today : today.plus(-1);
@@ -88,6 +92,11 @@ final goalDaysProvider = Provider<AsyncValue<GoalDays>>((ref) {
     ),
   );
 });
+
+/// Asks the phone again, after it could not say.
+void readGoalDaysAgain(WidgetRef ref) => ref
+  ..invalidate(daysProvider)
+  ..invalidate(_chosenGoalsProvider);
 
 /// Whether the goal of the day has just been reached and the reader has not been told.
 class GoalNews extends Notifier<bool> {

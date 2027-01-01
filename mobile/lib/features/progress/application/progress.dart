@@ -77,3 +77,11 @@ final progressProvider = Provider<AsyncValue<Progress>>(
     (days, rest) => Progress(days: days, level: rest.$1, words: rest.$2),
   ),
 );
+
+/// Asks the phone again, after it could not say.
+void readProgressAgain(WidgetRef ref) {
+  readGoalDaysAgain(ref);
+  ref
+    ..invalidate(_levelProgressProvider)
+    ..invalidate(_lookedUpWordsProvider);
+}

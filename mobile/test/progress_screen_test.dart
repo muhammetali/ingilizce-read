@@ -76,12 +76,28 @@ void main() {
     expect(find.text('Seri'), findsOneWidget);
     expect(find.text('3 gün', findRichText: true), findsOneWidget);
     expect(find.bySemanticsLabel('Son yedi günün 4 gününde hedef tamam'), findsOneWidget);
-    expect(week(tester), [0, 1, 0, 1, 1, 1, 0]);
+    // Each line is filled as far as the goal of its day was reached.
+    expect(week(tester), [0, 1, 0, 1, 1, 1, closeTo(0.4, 0.001)]);
+  });
+
+  testWidgets('the lines of the week stand side by side on the smallest phone with the largest text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await openProgress(tester, minutes: {1: 10});
+    final lines = find.descendant(
+      of: find.bySemanticsLabel(RegExp('^Son yedi gün')),
+      matching: find.byType(ProgressLine),
+      skipOffstage: false,
+    );
+    expect({for (var day = 0; day < 7; day++) tester.getTopLeft(lines.at(day)).dy}, hasLength(1));
   });
 
   testWidgets('the week is named by its days, today last', (tester) async {
     await openProgress(tester);
-    final names = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+    final names = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
     final today = clock.now().subtract(const Duration(hours: 4)).weekday;
     final shown = [
       for (final text in tester.widgetList<Text>(
@@ -183,6 +199,23 @@ void main() {
     );
     expect(find.text('İlerlemen açılamadı'), findsOneWidget);
     expect(find.byTooltip('Ayarlar'), findsOneWidget);
+  });
+
+  testWidgets('it can be read again after that', (tester) async {
+    final container = await openProgress(
+      tester,
+      prepare: (container) =>
+          container.read(databaseProvider).customStatement('ALTER TABLE lexeme_state RENAME TO out_of_reach'),
+    );
+    final again = find.widgetWithText(AppButton, 'Yeniden dene');
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(find.text('İlerlemen açılamadı'), findsOneWidget);
+    await container.read(databaseProvider).customStatement('ALTER TABLE out_of_reach RENAME TO lexeme_state');
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(find.text('İlerlemen açılamadı'), findsNothing);
+    expect(find.text('Seri'), findsOneWidget);
   });
 
   group('the news that the goal of the day is reached', () {
