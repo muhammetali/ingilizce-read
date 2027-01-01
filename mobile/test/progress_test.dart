@@ -1,7 +1,9 @@
 import 'dart:math';
 
 import 'package:clock/clock.dart';
-import 'package:drift/drift.dart' show OrderingTerm;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, BatchedStatements, OrderingTerm, QueryExecutor, QueryInterceptor, Value;
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/config/app_version.dart';
@@ -9,6 +11,7 @@ import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/event_log.dart';
+import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/progress_projector.dart';
 
@@ -226,6 +229,48 @@ void main() {
     expect(await tables(), before);
   });
 
+  test('working everything out again asks the database a few times, not once for every event', () async {
+    final asked = _Asked();
+    final database = AppDatabase(NativeDatabase.memory().interceptWith(asked));
+    addTearDown(database.close);
+    const stories = 250;
+    final moment = DateTime.utc(2027, 1, 2, 12);
+    await database.batch((batch) {
+      batch.insertAll(database.events, [
+        for (var story = 0; story < stories; story++)
+          for (final (index, event) in <ProgressEvent>[
+            StoryOpened('story-$story'),
+            for (var sentence = 0; sentence < 6; sentence++)
+              SentenceFinished('story-$story', sentence: sentence, mode: ReadingMode.listen),
+            tapped('word-${story % 40}|NOUN', story: 'story-$story'),
+            StoryCompleted('story-$story', mode: ReadingMode.listen, seconds: 60),
+            ReviewAnswered(lexeme: 'word-${story % 40}|NOUN', correct: story.isEven),
+          ].indexed)
+            EventsCompanion.insert(
+              uuid: '$story-$index',
+              type: event.type,
+              course: course,
+              storyId: Value(event.storyId),
+              payload: event.payload,
+              occurredAt: moment.add(Duration(days: story ~/ 5)),
+              localDay: LocalDay.of(moment.add(Duration(days: story ~/ 5))),
+              appBuild: 1,
+            ),
+      ]);
+    });
+    asked.times = 0;
+    await ProgressProjector(database).rebuild();
+    expect(asked.times, lessThan(20), reason: '${stories * 10} events');
+
+    final progress = await database.select(database.storyProgress).get();
+    expect(progress, hasLength(stories));
+    expect(progress.map((story) => (story.state, story.completedCount)).toSet(), {(StoryState.completed, 1)});
+    expect(await database.select(database.lexemeState).get(), hasLength(40));
+    final days = await database.select(database.dailyActivity).get();
+    expect(days, hasLength(stories ~/ 5));
+    expect(days.map((day) => (day.storiesCompleted, day.reviewsDone)).toSet(), {(5, 5)});
+  });
+
   test('once the phone has not said which version this is, the next event asks it again', () async {
     var asked = 0;
     final container = ProviderContainer(
@@ -277,4 +322,45 @@ void main() {
     await expectLater(log.append(const StoryOpened('s')), throwsException);
     expect(await database.select(database.events).get(), isEmpty);
   });
+}
+
+/// Counts what is asked of the database.
+class _Asked extends QueryInterceptor {
+  int times = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) {
+    times++;
+    return super.runSelect(executor, statement, args);
+  }
+
+  @override
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) {
+    times++;
+    return super.runInsert(executor, statement, args);
+  }
+
+  @override
+  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) {
+    times++;
+    return super.runUpdate(executor, statement, args);
+  }
+
+  @override
+  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) {
+    times++;
+    return super.runDelete(executor, statement, args);
+  }
+
+  @override
+  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) {
+    times++;
+    return super.runCustom(executor, statement, args);
+  }
+
+  @override
+  Future<void> runBatched(QueryExecutor executor, BatchedStatements statements) {
+    times++;
+    return super.runBatched(executor, statements);
+  }
 }
