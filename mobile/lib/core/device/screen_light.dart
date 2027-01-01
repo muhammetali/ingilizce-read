@@ -9,7 +9,8 @@ final screenLightProvider = Provider<Future<void> Function({required bool stayOn
       ({required stayOn}) => WakelockPlus.toggle(enable: stayOn),
 );
 
-/// The screen stays lit for as long as anyone watches this. One story can follow another without a dark moment.
+/// The screen stays lit for as long as anyone watches this, and follows the phone's own rule again when nobody does.
+/// The reader watches it only while a story is read aloud.
 final litScreenProvider = Provider.autoDispose<void>((ref) {
   final light = ref.watch(screenLightProvider);
   unawaited(light(stayOn: true));

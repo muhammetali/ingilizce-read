@@ -85,6 +85,10 @@ class Reading {
 class ReadingNotifier extends AsyncNotifier<Reading> {
   ReadingNotifier(this._which);
 
+  /// How long the screen stays lit for a reader who is asked to tap for the next sentence and does not: time enough to
+  /// look at the sentence and at what it means, and not a night for someone who has fallen asleep.
+  static const tapPatience = Duration(minutes: 2);
+
   final StoryToRead _which;
 
   /// Of several wishes for another voice the last one counts.
@@ -94,6 +98,8 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
   /// The seconds of reading that the end of the story has taken from the meter and not written down yet.
   int _secondsOwed = 0;
   Future<bool>? _keeping;
+
+  /// There while the screen is kept lit.
   ProviderSubscription<void>? _light;
 
   String get _storyId => _which.storyId;
@@ -138,7 +144,7 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
       ..listen(preferencesProvider.select((now) => now.pause), (_, pause) => controller.setPauseMode(pause))
       ..listen(preferencesProvider.select((now) => now.speedFor(level)), (_, speed) => controller.setSpeed(speed.rate))
       ..listen(preferencesProvider.select((now) => now.voice), (_, voice) => _changeVoice(voice));
-    _keepLit();
+    _lightFollows(controller);
     return Reading(opened: opened, controller: controller, isPlaying: isPlaying, time: time, isFirst: isFirst);
   }
 
@@ -210,7 +216,6 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     reading.time.resume();
     state = AsyncData(reading);
     _isFinished = false;
-    _keepLit();
     await _load(reading, startSentence: 0, finishedSentences: 0);
   }
 
@@ -218,8 +223,6 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
   Future<void> _finish() async {
     if (_isFinished) return;
     _isFinished = true;
-    // Whoever has fallen asleep does not need the light.
-    _light?.close();
     final Reading(:mode, :opened, :time) = state.requireValue;
     // While the reader looks at the end of this story, and perhaps at its questions, the next one can arrive.
     unawaited(attempt(ref.read(storyAheadProvider).bringAfter(opened.row)));
@@ -267,7 +270,41 @@ class ReadingNotifier extends AsyncNotifier<Reading> {
     return true;
   }
 
-  void _keepLit() => _light = ref.listen(litScreenProvider, (_, _) {});
+  /// The screen is kept lit while the story is read aloud, the pauses between its sentences included, and for
+  /// [tapPatience] after a sentence for a reader who is asked to tap. A story that waits, is paused or is over leaves
+  /// the screen to the phone's own rule: whoever puts the phone down or falls asleep does not need the light.
+  void _lightFollows(ReaderController controller) {
+    Timer? patience;
+    var isPatient = false;
+    void follow() {
+      if (!ref.mounted) return;
+      if (controller.phase != ReaderPhase.waitingForTap) {
+        patience?.cancel();
+        patience = null;
+        isPatient = false;
+      } else if (patience == null) {
+        isPatient = true;
+        patience = Timer(tapPatience, () {
+          isPatient = false;
+          follow();
+        });
+      }
+      _keepLit(controller.isRunning || isPatient);
+    }
+
+    controller.addListener(follow);
+    ref.onDispose(() => patience?.cancel());
+  }
+
+  void _keepLit(bool wanted) {
+    if (wanted == (_light != null)) return;
+    if (wanted) {
+      _light = ref.listen(litScreenProvider, (_, _) {});
+    } else {
+      _light?.close();
+      _light = null;
+    }
+  }
 
   void _write(ProgressEvent event) => unawaited(attempt(ref.read(eventLogProvider).append(event)));
 }

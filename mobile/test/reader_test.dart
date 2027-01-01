@@ -20,6 +20,7 @@ import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/core/widgets/word_list.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/quiz/presentation/quiz_screen.dart';
+import 'package:litline/features/reader/application/reading.dart';
 import 'package:litline/features/reader/presentation/reader_screen.dart';
 import 'package:litline/features/reader/presentation/reader_strings.dart';
 import 'package:litline/l10n/generated/app_localizations_tr.dart';
@@ -251,14 +252,79 @@ void main() {
   });
 
   group('while a story is open', () {
-    testWidgets('the screen stays lit, also from one story to the next', (tester) async {
+    testWidgets('the screen is kept lit while the story is read aloud, and no longer', (tester) async {
+      await openStory(tester);
+      expect(device.stayOn, isEmpty, reason: 'the sound waits for the reader, and the light with it');
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(device.stayOn, [true]);
+      // The pause between two sentences belongs to the reading.
+      await hear(tester, device, 2100);
+      expect(readerOf(tester).phase, ReaderPhase.waitingBetweenSentences);
+      expect(device.stayOn, [true]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byTooltip('Duraklat'));
+      await tester.pump();
+      expect(device.stayOn, [true, false]);
+      // However long the story is left lying there: the phone decides by its own rule.
+      await tester.pump(const Duration(minutes: 10));
+      expect(device.stayOn, [true, false]);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(device.stayOn, [true, false, true]);
+      await leave(tester);
+      expect(device.stayOn, [true, false, true, false]);
+    });
+
+    testWidgets('a reader who is asked to tap keeps the light for a while after each sentence', (tester) async {
       final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.pause, PauseMode.tap);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, device, 2100);
+      expect(readerOf(tester).phase, ReaderPhase.waitingForTap);
+      expect(device.stayOn, [true]);
+      await tester.pump(ReadingNotifier.tapPatience - const Duration(seconds: 1));
+      expect(device.stayOn, [true], reason: 'the reader looks at the sentence and at what it means');
+      await tester.pump(const Duration(seconds: 2));
+      expect(device.stayOn, [true, false], reason: 'nobody taps: the phone decides by its own rule');
+      expect(readerOf(tester).phase, ReaderPhase.waitingForTap);
+      // The tap that reads on lights it again.
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(device.stayOn, [true, false, true]);
+      await leave(tester);
+      expect(device.stayOn, [true, false, true, false]);
+    });
+
+    testWidgets('a reader who taps in time has a screen that never goes dark in between', (tester) async {
+      final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.pause, PauseMode.tap);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, device, 2100);
+      await tester.pump(const Duration(seconds: 20));
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(readerOf(tester).phase, ReaderPhase.playing);
+      // The patience of the sentence before does not end the light of this one.
+      await tester.pump(ReadingNotifier.tapPatience);
+      expect(device.stayOn, [true]);
+      await leave(tester);
+    });
+
+    testWidgets('another story in its place waits with a screen that may go dark', (tester) async {
+      final container = await openStory(tester);
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
       expect(device.stayOn, [true]);
       unawaited(container.read(routerProvider).pushReplacement(Paths.toReader('story-2')));
       await tester.pumpAndSettle();
       expect(readerOf(tester).story, isNotNull);
       expect(device.engines, hasLength(2));
-      expect(device.stayOn, [true]);
+      expect(device.stayOn, [true, false]);
       await leave(tester);
       expect(device.stayOn, [true, false]);
     });
@@ -451,14 +517,18 @@ void main() {
       expect(find.text('Bitti.'), findsOneWidget);
     });
 
-    testWidgets('lets the screen go dark, until the story is read again', (tester) async {
+    testWidgets('lets the screen go dark, until the story is heard again', (tester) async {
       await openStory(tester);
       await hearAll(tester, device);
       await tester.pumpAndSettle();
       expect(device.stayOn, [true, false]);
       await tester.tap(find.text('Çevirisiz tekrar oku'));
       await tester.pumpAndSettle();
+      expect(device.stayOn, [true, false], reason: 'the second round waits for the reader as the first one did');
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
       expect(device.stayOn, [true, false, true]);
+      await leave(tester);
     });
   });
 
