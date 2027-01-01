@@ -15,6 +15,9 @@ abstract interface class ContentFiles {
   /// Throws an [IntegrityFailure] or a [StorageFailure].
   Future<void> put(FileRef file, Uint8List bytes);
 
+  /// Whether the file lies there as it was published: all of it, and nothing changed since.
+  Future<bool> has(FileRef file);
+
   /// Hands the contents of [names] to [read], away from the screens. Throws an [IntegrityFailure] when one of them is
   /// not there.
   Future<T> open<T>(List<String> names, T Function(List<Uint8List> contents) read);
@@ -68,6 +71,24 @@ class FolderFiles implements ContentFiles {
         // It was never made.
       }
       throw const StorageFailure();
+    }
+  }
+
+  @override
+  Future<bool> has(FileRef file) async {
+    final path = await pathOf(fileName(file));
+    // Most of the time it is not there, and nothing has to be read.
+    return await File(path).exists() && await Isolate.run(() => _isThere(file, path));
+  }
+
+  static bool _isThere(FileRef file, String path) {
+    try {
+      checkPublished(file, File(path).readAsBytesSync());
+      return true;
+    } on FileSystemException {
+      return false;
+    } on IntegrityFailure {
+      return false;
     }
   }
 

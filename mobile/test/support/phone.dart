@@ -2,6 +2,7 @@ import 'package:api_client/api_client.dart';
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show BatchedStatements, QueryExecutor, QueryInterceptor;
 import 'package:drift/native.dart' show SqliteException;
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,12 @@ class MemoryFiles implements ContentFiles {
     checkPublished(file, bytes);
     if (full) throw const StorageFailure();
     contents[fileName(file)] = bytes;
+  }
+
+  @override
+  Future<bool> has(FileRef file) async {
+    final bytes = contents[fileName(file)];
+    return bytes != null && sha256.convert(bytes).toString() == file.sha256;
   }
 
   @override

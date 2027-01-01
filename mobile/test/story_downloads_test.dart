@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:api_client/api_client.dart';
 import 'package:dio/dio.dart';
@@ -111,6 +112,41 @@ void main() {
     content.broken = null;
     await fetch(stories.first);
     expect((await stored.of(stories.first.id)).has(stories.first.files, voice), isTrue);
+  });
+
+  test('what had arrived when a download broke off is not fetched a second time', () async {
+    final story = stories.first;
+    final last = story.files.narrations[voice]!.words.path;
+    final held = content.files.remove(last)!;
+    await expectLater(fetch(story), throwsA(isA<ServerFailure>()));
+    expect(files.contents, hasLength(5), reason: 'checked and in the folder');
+    expect((await stored.of(story.id)).voices, isEmpty, reason: 'nothing is noted down before all of it is there');
+
+    content
+      ..files[last] = held
+      ..asked.clear();
+    await fetch(story);
+    expect(content.asked, [last]);
+    expect((await stored.of(story.id)).has(story.files, voice), isTrue);
+    expect(files.contents, hasLength(6));
+  });
+
+  test('a file in the folder that is not what was published is fetched again', () async {
+    final story = stories.first;
+    final last = story.files.narrations[voice]!.words.path;
+    final held = content.files.remove(last)!;
+    await expectLater(fetch(story), throwsA(isA<ServerFailure>()));
+    // Damaged since.
+    final name = files.contents.keys.firstWhere((name) => name.startsWith('base'));
+    files.contents[name] = Uint8List.fromList([1, 2, 3]);
+
+    content
+      ..files[last] = held
+      ..asked.clear();
+    await fetch(story);
+    expect(content.asked, unorderedEquals([story.files.base2.path, last]));
+    expect(files.contents[name], content.files[story.files.base2.path]);
+    expect((await stored.of(story.id)).has(story.files, voice), isTrue);
   });
 
   test('can be called off, while it runs and while it waits', () async {

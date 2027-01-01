@@ -45,6 +45,14 @@ void main() {
     expect(File(await files.pathOf('base-1.json')).readAsBytesSync(), bytes);
   });
 
+  test('knows whether a file lies there as it was published', () async {
+    expect(await files.has(reference), isFalse);
+    await files.put(reference, bytes);
+    expect(await files.has(reference), isTrue);
+    File(await files.pathOf('base-1.json')).writeAsBytesSync(Uint8List.fromList(bytes)..[3] ^= 1);
+    expect(await files.has(reference), isFalse);
+  });
+
   test('says when the phone cannot keep it, and leaves nothing half written', () async {
     // A folder in its place: the file is written, but cannot take its name.
     Directory('${home.path}/${FolderFiles.folderName}/base-1.json/x').createSync(recursive: true);
