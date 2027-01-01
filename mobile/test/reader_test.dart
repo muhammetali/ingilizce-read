@@ -956,14 +956,14 @@ void main() {
     testOnPhones('while it waits for a tap to read on', (tester) async {
       final container = await openStory(tester);
       await container.read(preferencesStoreProvider).choose(Choice.pause, PauseMode.tap);
-      // The longest name of a translation mode is one word: it must fit under its icon on every phone.
+      // The name of this translation mode has the longest word: it must be whole under its icon on every phone.
       await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.onTap);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Oynat'));
       await tester.pump();
       await hear(tester, device, 2100);
       expect(readerOf(tester).phase, ReaderPhase.waitingForTap);
-      expect(find.text('Dokununca'), findsOneWidget);
+      expect(find.text(AppLocalizationsTr().reader_translation_on_tap), findsOneWidget);
       await expectGoodScreen(tester, container, 'reader_waiting');
       expect(find.text(tapToReadOn), findsOneWidget);
     });
