@@ -61,10 +61,16 @@ class ReviewSession {
 
   ReviewCard get card => cards[shown];
   bool get isOver => shown == cards.length;
+
+  /// Whether the card on the screen is one that the reader judges by themselves.
+  bool get isJudged => !isOver && card.options == null;
   int get known => answers.where((known) => known).length;
 }
 
 /// Asks the words of today one after the other. Every answer counts at once: whoever leaves keeps what they have done.
+///
+/// Each step is taken only from the state that shows its button. A button that is hit twice before the next card is
+/// drawn therefore counts once, and never for a card that the reader has not seen.
 class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
   ClipPlayer? _player;
   AudioLocation? _loaded;
@@ -162,7 +168,7 @@ class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
 
   void choose(int option) {
     final session = state.requireValue;
-    if (session.chosen != null) return;
+    if (session.isOver || session.isJudged || session.chosen != null) return;
     final known = option == session.card.answer;
     state = AsyncData(
       ReviewSession(cards: session.cards, answers: [...session.answers, known], shown: session.shown, chosen: option),
@@ -173,6 +179,7 @@ class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
   /// Of a card without options.
   void showMeaning() {
     final session = state.requireValue;
+    if (!session.isJudged) return;
     state = AsyncData(
       ReviewSession(cards: session.cards, answers: session.answers, shown: session.shown, isShown: true),
     );
@@ -181,6 +188,7 @@ class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
   /// What the reader says of a card without options.
   void judge({required bool known}) {
     final session = state.requireValue;
+    if (!session.isJudged || !session.isShown) return;
     state = AsyncData(
       ReviewSession(cards: session.cards, answers: [...session.answers, known], shown: session.shown + 1),
     );
@@ -189,6 +197,7 @@ class ReviewSessionNotifier extends AsyncNotifier<ReviewSession> {
 
   void goOn() {
     final session = state.requireValue;
+    if (session.chosen == null) return;
     state = AsyncData(ReviewSession(cards: session.cards, answers: session.answers, shown: session.shown + 1));
   }
 

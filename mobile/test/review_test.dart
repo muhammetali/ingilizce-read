@@ -9,6 +9,7 @@ import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart';
+import 'package:litline/core/database/tables.dart' show EventType;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/local_day.dart';
 import 'package:litline/core/progress/progress_event.dart';
@@ -380,6 +381,73 @@ void main() {
         prepare: (container) => container.read(databaseProvider).customStatement('DROP TABLE lexeme_state'),
       );
       await expectLater(container.read(reviewSessionProvider.future), throwsA(anything));
+    });
+
+    group('a button that is hit twice before the page has changed', () {
+      /// Both taps reach the button that was on the screen: a slow phone draws the next card only after them.
+      Future<void> hitTwice(WidgetTester tester, String label) async {
+        final button = tester.widget<AppButton>(find.widgetWithText(AppButton, label));
+        button.onPressed!();
+        button.onPressed!();
+        await tester.pumpAndSettle();
+      }
+
+      Future<int> answered(ProviderContainer container) async {
+        final database = container.read(databaseProvider);
+        final events = await database.select(database.events).get();
+        return events.where((event) => event.type == EventType.reviewAnswered).length;
+      }
+
+      testWidgets('goes on by one card, not by two', (tester) async {
+        final container = await openReview(tester, before: {1: three});
+        await tapText(tester, 'Tekrara başla');
+        await tapText(tester, 'otobüs');
+        await hitTwice(tester, 'Devam');
+        expect(find.text('2 / 3'), findsOneWidget);
+        expect(container.read(reviewSessionProvider).requireValue.shown, 1);
+      });
+
+      testWidgets('judges the card that was seen, and no other', (tester) async {
+        final container = await openReview(
+          tester,
+          before: {
+            1: [three.first, look('get', here: 'almak', pos: 'VERB'), look('coach', here: 'otobüs')],
+          },
+        );
+        await tapText(tester, 'Tekrara başla');
+        await tapText(tester, 'Anlamı göster');
+        await hitTwice(tester, 'Bilemedim');
+        expect(find.text('2 / 3'), findsOneWidget);
+        expect(container.read(reviewSessionProvider).requireValue.answers, [false]);
+        expect(await answered(container), 1);
+      });
+
+      testWidgets('ends the session at its last card, and does not leave it behind', (tester) async {
+        final container = await openReview(tester, before: {1: three.sublist(0, 1)});
+        await tapText(tester, 'Tekrara başla');
+        await tapText(tester, 'Anlamı göster');
+        await hitTwice(tester, 'Bildim');
+        expect(tester.takeException(), isNull);
+        expect(find.text('1 kelime tekrar ettin.'), findsOneWidget);
+        expect(container.read(reviewSessionProvider).requireValue.isOver, isTrue);
+        expect(await answered(container), 1);
+      });
+
+      testWidgets('shows the meaning of a card that has no options only', (tester) async {
+        final container = await openReview(tester, before: {1: three});
+        await tapText(tester, 'Tekrara başla');
+        final notifier = container.read(reviewSessionProvider.notifier);
+        // Nothing of this is on the screen of a card with options.
+        notifier
+          ..showMeaning()
+          ..judge(known: true)
+          ..goOn();
+        await tester.pumpAndSettle();
+        final session = container.read(reviewSessionProvider).requireValue;
+        expect((session.shown, session.isShown), (0, false));
+        expect(session.answers, isEmpty);
+        expect(await answered(container), 0);
+      });
     });
   });
 
