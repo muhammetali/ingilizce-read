@@ -31,7 +31,7 @@ class OnboardingPage extends StatelessWidget {
               ),
             SizedBox(width: canGoBack ? Space.x2 : context.gutter),
             Expanded(
-              child: StepLine(step: step, steps: steps, semanticLabel: texts.onboarding_step(step)),
+              child: StepLine(step: step, steps: steps, semanticLabel: texts.onboarding_step(step, steps)),
             ),
             SizedBox(width: context.gutter),
           ],

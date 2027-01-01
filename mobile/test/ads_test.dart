@@ -92,7 +92,7 @@ void main() {
       await tester.ensureVisible(choice);
       await tester.tap(choice);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pumpAndSettle();
     }
     expect(find.byType(ResultPage), findsOneWidget);

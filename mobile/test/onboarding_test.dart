@@ -211,6 +211,19 @@ void main() {
     expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 
+  testWidgets('each step says to those who do not see the line which of how many it is', (tester) async {
+    await open(tester);
+    expect(find.bySemanticsLabel('3 adımdan 1.'), findsOneWidget);
+    await tester.tap(find.text('Başla'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('3 adımdan 2.'), findsOneWidget);
+    await tester.tap(find.text('Başlangıç'));
+    await tester.pump();
+    await tester.tap(find.text('Devam et'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('3 adımdan 3.'), findsOneWidget);
+  });
+
   testWidgets('a level without stories is not offered', (tester) async {
     await open(tester);
     await tester.tap(find.text('Başla'));

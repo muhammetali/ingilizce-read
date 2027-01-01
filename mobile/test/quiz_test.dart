@@ -82,7 +82,7 @@ void main() {
   }
 
   Future<void> goOn(WidgetTester tester) async {
-    await tester.tap(find.text('Devam'));
+    await tester.tap(find.text('Devam et'));
     await tester.pumpAndSettle();
   }
 
@@ -128,7 +128,7 @@ void main() {
       expect(find.text('What does Deniz buy?'), findsOneWidget);
       expect(find.text('Deniz ne alır?'), findsOneWidget);
       expect(find.text('1 / 6'), findsOneWidget);
-      expect(find.text('Devam'), findsNothing);
+      expect(find.text('Devam et'), findsNothing);
       expect(states(tester), everyElement(ChoiceState.open));
     });
 
@@ -197,7 +197,7 @@ void main() {
     testWidgets('the button, the note and the colours of the options fade in', (tester) async {
       await openQuiz(tester);
       await answer(tester);
-      final changed = [find.text('Devam'), find.text('Bilet alır.'), rightOption];
+      final changed = [find.text('Devam et'), find.text('Bilet alır.'), rightOption];
       for (final what in changed) {
         expect(strength(tester, what), lessThan(1), reason: '$what');
       }
@@ -214,7 +214,7 @@ void main() {
       await openQuiz(tester);
       expect(find.ancestor(of: find.text('What does Deniz buy?'), matching: find.byType(Appearing)), findsNothing);
       await choose(tester, right: true);
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
       final next = find.text('Who looks at the ticket?');
       expect(strength(tester, next), lessThan(1));
@@ -229,11 +229,11 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await openQuiz(tester);
       await answer(tester);
-      for (final what in [find.text('Devam'), find.text('Bilet alır.'), rightOption]) {
+      for (final what in [find.text('Devam et'), find.text('Bilet alır.'), rightOption]) {
         expect(strength(tester, what), 1, reason: '$what');
       }
       expect(find.byType(ChoiceOption), findsNWidgets(3));
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
       expect(strength(tester, find.text('Who looks at the ticket?')), 1);
     });

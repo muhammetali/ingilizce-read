@@ -10,8 +10,8 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String onboarding_step(int step) {
-    return '3 adımdan $step.';
+  String onboarding_step(int step, int steps) {
+    return '$steps adımdan $step.';
   }
 
   @override
@@ -28,9 +28,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboarding_level_body => 'Emin değilsen kolay olanı seç. Sonra değiştirebilirsin.';
-
-  @override
-  String get onboarding_level_action => 'Devam et';
 
   @override
   String get onboarding_goal_title => 'Günde kaç dakika ayırırsın?';
@@ -173,7 +170,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String page_failed(String address) {
-    return 'Sayfa açılamadı. Adresi: $address';
+    return 'Sayfa açılamadı. Tarayıcında aç: $address';
   }
 
   @override
@@ -225,7 +222,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_translation_shown => 'Çeviri açık';
 
   @override
-  String get reader_translation_on_tap => 'Dokununca';
+  String get reader_translation_on_tap => 'Çeviri dokunuşla';
 
   @override
   String get reader_translation_hidden => 'Çeviri kapalı';
@@ -241,8 +238,8 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       minutes,
       locale: localeName,
-      other: '$minutes dakika dinledin',
-      zero: 'Bir dakikadan kısa dinledin',
+      other: '$minutes dakika okudun',
+      zero: 'Bir dakikadan az okudun',
     );
     String _temp1 = intl.Intl.pluralLogic(words, locale: localeName, other: ', $words kelimeye baktın.', zero: '.');
     return '$_temp0$_temp1';
@@ -298,7 +295,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'INTJ': 'ünlem',
       'NOUN': 'isim',
       'NUM': 'sayı',
-      'PART': 'ek sözcük',
+      'PART': 'yardımcı kelime',
       'PRON': 'zamir',
       'PROPN': 'özel ad',
       'SCONJ': 'bağlaç',
@@ -338,7 +335,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reading_voice_offline => 'Bu ses internet gelince inecek.';
 
   @override
-  String get reading_voice_failed => 'Bu ses indirilemedi.';
+  String get reading_voice_failed => 'Bu ses indirilemedi. Hikâyeyi kapatıp yeniden aç.';
 
   @override
   String get reading_speed => 'Hız';
@@ -425,7 +422,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get answer_wrong => 'Yanlış';
 
   @override
-  String get go_on => 'Devam';
+  String get go_on => 'Devam et';
 
   @override
   String get quiz_leave_title => 'Testten çıkılsın mı?';
@@ -516,6 +513,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String review_progress(int number, int total) {
     return '$total kelimeden $number.';
   }
+
+  @override
+  String get review_audio_failed => 'Ses açılamadı. Cümleyi okuyup yanıtla.';
 
   @override
   String get review_reveal => 'Anlamı göster';
@@ -622,7 +622,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloads_remove_agree => 'Sil';
 
   @override
-  String get downloads_remove_failed => 'Hikâyeler silinemedi';
+  String get downloads_remove_failed => 'Hikâyeler silinemedi. Yeniden dene.';
 
   @override
   String get cancel => 'Vazgeç';

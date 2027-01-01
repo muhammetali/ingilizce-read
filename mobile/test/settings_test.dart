@@ -86,7 +86,7 @@ void main() {
       device.hasBrowser = false;
       await tester.tap(policy);
       await tester.pumpAndSettle();
-      expect(find.text('Sayfa açılamadı. Adresi: site.test/gizlilik'), findsOneWidget);
+      expect(find.text('Sayfa açılamadı. Tarayıcında aç: site.test/gizlilik'), findsOneWidget);
     });
 
     testWidgets('are opened from the progress and lead back there', (tester) async {
@@ -404,7 +404,7 @@ void main() {
       device.hasBrowser = false;
       await tester.tap(find.widgetWithText(AppButton, 'Güncelle'));
       await tester.pumpAndSettle();
-      expect(find.text('Sayfa açılamadı. Adresi: site.test/guncelle'), findsOneWidget);
+      expect(find.text('Sayfa açılamadı. Tarayıcında aç: site.test/guncelle'), findsOneWidget);
       expect(find.byType(UpdateScreen), findsOneWidget);
     });
 

@@ -27,10 +27,7 @@ class _LevelScreenState extends ConsumerState<LevelScreen> {
     final level = _level;
     return OnboardingPage(
       step: 2,
-      button: AppButton(
-        label: texts.onboarding_level_action,
-        onPressed: level == null ? null : () => widget.onContinue(level),
-      ),
+      button: AppButton(label: texts.go_on, onPressed: level == null ? null : () => widget.onContinue(level)),
       children: [
         OnboardingQuestion(title: texts.onboarding_level_title, body: texts.onboarding_level_body),
         ...switch (levels) {

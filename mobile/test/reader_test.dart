@@ -4,6 +4,7 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/paths.dart';
@@ -355,7 +356,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(MarkerStroke), findsOneWidget);
       expect(find.text('Bitti.'), findsOneWidget);
-      expect(find.text('2 dakika dinledin, 2 kelimeye baktın.'), findsOneWidget);
+      expect(find.text('2 dakika okudun, 2 kelimeye baktın.'), findsOneWidget);
       expect(find.text('Baktığın kelimeler'), findsOneWidget);
       expect(find.byType(WordList), findsOneWidget);
       expect(tester.widget<WordList>(find.byType(WordList)).words, [
@@ -368,7 +369,7 @@ void main() {
       await openStory(tester);
       await hearAll(tester, device);
       await tester.pumpAndSettle();
-      expect(find.text('Bir dakikadan kısa dinledin.'), findsOneWidget);
+      expect(find.text('Bir dakikadan az okudun.'), findsOneWidget);
       expect(find.text('Baktığın kelimeler'), findsNothing);
     });
 
@@ -473,7 +474,7 @@ void main() {
       await tester.pumpAndSettle();
       await hearAll(tester, device);
       await tester.pumpAndSettle();
-      expect(find.text('Bir dakikadan kısa dinledin, 1 kelimeye baktın.'), findsOneWidget);
+      expect(find.text('Bir dakikadan az okudun, 1 kelimeye baktın.'), findsOneWidget);
       expect(find.text('Çevirisiz tekrar oku'), findsNothing);
       expect(find.text('Teste geç'), findsOneWidget);
       expect(find.text('Kütüphaneye dön'), findsOneWidget);
@@ -531,7 +532,7 @@ void main() {
 
     testWidgets('keep how the translation is shown', (tester) async {
       final container = await openStory(tester);
-      for (final next in ['Çeviri açık', 'Dokununca']) {
+      for (final next in ['Çeviri açık', 'Çeviri dokunuşla']) {
         await tester.tap(find.bySemanticsLabel(next));
         await tester.pumpAndSettle();
       }
@@ -712,6 +713,26 @@ void main() {
       await tester.tapAt(wordAt(tester, 0, 1));
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'reader_word');
+    });
+
+    testOnPhones('whichever way the translation is shown: its name stands under its button in whole words', (
+      tester,
+    ) async {
+      final container = await openStory(tester);
+      final bar = find.byType(ReaderControls);
+      final name = find.descendant(of: bar, matching: find.byType(Text)).first;
+      final height = tester.getSize(bar).height;
+      for (final mode in TranslationMode.values) {
+        await container.read(preferencesStoreProvider).choose(Choice.translation, mode);
+        await tester.pumpAndSettle();
+        final lines = tester.getSize(name).height / tester.renderObject<RenderParagraph>(name).preferredLineHeight;
+        final words = tester.widget<Text>(name).data!.split(' ').length;
+        expect(lines, lessThanOrEqualTo(words), reason: '$mode: a word is broken');
+        expect(tester.getSize(bar).height, height, reason: '$mode: the bar does not move under the finger');
+      }
+      await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.onTap);
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'reader_translation_on_tap');
     });
 
     testOnPhones('while it is read, without translations', (tester) async {

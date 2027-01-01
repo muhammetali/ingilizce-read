@@ -183,9 +183,9 @@ Future<void> _answer(WidgetTester tester, JustAudioClipPlayer Function() player)
     }
     await tester.ensureVisible(find.byType(ChoiceOption).at(item.answer));
     await tester.tap(find.byType(ChoiceOption).at(item.answer));
-    await waitFor(tester, find.text('Devam'));
+    await waitFor(tester, find.text('Devam et'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Devam'));
+    await tester.tap(find.text('Devam et'));
     await tester.pumpAndSettle();
   }
   expect(heard, isTrue, reason: 'no sentence to recognise');

@@ -88,11 +88,11 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('tr')];
 
-  /// Which step of the welcome this is, said to a screen reader
+  /// Which step of how many of the welcome this is, said to a screen reader
   ///
   /// In tr, this message translates to:
-  /// **'3 adımdan {step}.'**
-  String onboarding_step(int step);
+  /// **'{steps} adımdan {step}.'**
+  String onboarding_step(int step, int steps);
 
   /// Arrow to the page before
   ///
@@ -123,12 +123,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Emin değilsen kolay olanı seç. Sonra değiştirebilirsin.'**
   String get onboarding_level_body;
-
-  /// Button of the second step
-  ///
-  /// In tr, this message translates to:
-  /// **'Devam et'**
-  String get onboarding_level_action;
 
   /// Third step: the daily goal
   ///
@@ -379,7 +373,7 @@ abstract class AppLocalizations {
   /// Shortly shown when the phone has not opened a page in its browser
   ///
   /// In tr, this message translates to:
-  /// **'Sayfa açılamadı. Adresi: {address}'**
+  /// **'Sayfa açılamadı. Tarayıcında aç: {address}'**
   String page_failed(String address);
 
   /// The level has no stories
@@ -478,10 +472,10 @@ abstract class AppLocalizations {
   /// **'Çeviri açık'**
   String get reader_translation_shown;
 
-  /// State of the translation button: under a sentence that is tapped
+  /// State of the translation button: under a sentence that is tapped. Each word has to fit under the button of the smallest phone
   ///
   /// In tr, this message translates to:
-  /// **'Dokununca'**
+  /// **'Çeviri dokunuşla'**
   String get reader_translation_on_tap;
 
   /// State of the translation button: nowhere
@@ -505,7 +499,7 @@ abstract class AppLocalizations {
   /// How long the story was read and how many words were looked up
   ///
   /// In tr, this message translates to:
-  /// **'{minutes, plural, =0{Bir dakikadan kısa dinledin} other{{minutes} dakika dinledin}}{words, plural, =0{.} other{, {words} kelimeye baktın.}}'**
+  /// **'{minutes, plural, =0{Bir dakikadan az okudun} other{{minutes} dakika okudun}}{words, plural, =0{.} other{, {words} kelimeye baktın.}}'**
   String story_end_summary(int minutes, int words);
 
   /// Above the words that were looked up in the story
@@ -583,7 +577,7 @@ abstract class AppLocalizations {
   /// The kind of a word by its code in the published files; empty for one that this app does not know
   ///
   /// In tr, this message translates to:
-  /// **'{pos, select, ADJ{sıfat} ADP{edat} ADV{zarf} AUX{yardımcı fiil} CCONJ{bağlaç} DET{belirleyici} INTJ{ünlem} NOUN{isim} NUM{sayı} PART{ek sözcük} PRON{zamir} PROPN{özel ad} SCONJ{bağlaç} VERB{fiil} other{}}'**
+  /// **'{pos, select, ADJ{sıfat} ADP{edat} ADV{zarf} AUX{yardımcı fiil} CCONJ{bağlaç} DET{belirleyici} INTJ{ünlem} NOUN{isim} NUM{sayı} PART{yardımcı kelime} PRON{zamir} PROPN{özel ad} SCONJ{bağlaç} VERB{fiil} other{}}'**
   String word_pos(String pos);
 
   /// Button that opens the settings of reading, and their title
@@ -643,7 +637,7 @@ abstract class AppLocalizations {
   /// Under the voices when the chosen one could not be fetched for another reason
   ///
   /// In tr, this message translates to:
-  /// **'Bu ses indirilemedi.'**
+  /// **'Bu ses indirilemedi. Hikâyeyi kapatıp yeniden aç.'**
   String get reading_voice_failed;
 
   /// Setting
@@ -802,10 +796,10 @@ abstract class AppLocalizations {
   /// **'Yanlış'**
   String get answer_wrong;
 
-  /// Button to the next question
+  /// Button to what comes next: the next step of the welcome, the next question, the next word
   ///
   /// In tr, this message translates to:
-  /// **'Devam'**
+  /// **'Devam et'**
   String get go_on;
 
   /// Asked when somebody closes a quiz that is not finished
@@ -963,6 +957,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{total} kelimeden {number}.'**
   String review_progress(int number, int total);
+
+  /// Shortly shown when the sentence of a word cannot be heard; the word can still be answered
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses açılamadı. Cümleyi okuyup yanıtla.'**
+  String get review_audio_failed;
 
   /// Button of a word without options to choose from
   ///
@@ -1129,7 +1129,7 @@ abstract class AppLocalizations {
   /// The stories on the phone could not be thrown away
   ///
   /// In tr, this message translates to:
-  /// **'Hikâyeler silinemedi'**
+  /// **'Hikâyeler silinemedi. Yeniden dene.'**
   String get downloads_remove_failed;
 
   /// Button that leaves everything as it is

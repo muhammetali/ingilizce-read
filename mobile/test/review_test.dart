@@ -314,22 +314,22 @@ void main() {
       for (final meaning in ['otobüs', 'bilet', 'yol']) {
         expect(find.widgetWithText(ChoiceOption, meaning), findsOneWidget);
       }
-      expect(find.text('Devam'), findsNothing);
+      expect(find.text('Devam et'), findsNothing);
 
       await tapText(tester, 'otobüs');
       expect(tester.widget<ChoiceOption>(find.widgetWithText(ChoiceOption, 'otobüs')).state, ChoiceState.correct);
       // What it means in general stands below.
       expect(find.text('bus'), findsOneWidget);
       expect(find.text('otobüs, araç'), findsOneWidget);
-      await tapText(tester, 'Devam');
+      await tapText(tester, 'Devam et');
 
       expect(find.text('2 / 3'), findsOneWidget);
       await tapText(tester, 'yol');
       expect(tester.widget<ChoiceOption>(find.widgetWithText(ChoiceOption, 'yol')).state, ChoiceState.wrong);
       expect(tester.widget<ChoiceOption>(find.widgetWithText(ChoiceOption, 'bilet')).state, ChoiceState.correct);
-      await tapText(tester, 'Devam');
+      await tapText(tester, 'Devam et');
       await tapText(tester, 'yol');
-      await tapText(tester, 'Devam');
+      await tapText(tester, 'Devam et');
 
       expect(find.text('3 kelime tekrar ettin.'), findsOneWidget);
       expect(find.text('2 tanesini bildin.'), findsOneWidget);
@@ -355,7 +355,7 @@ void main() {
       await tester.tap(find.text('otobüs'));
       await tester.pump();
       final right = find.byWidgetPredicate((widget) => widget is ChoiceOption && widget.state == ChoiceState.correct);
-      final changed = [find.text('Devam'), find.text('otobüs, araç'), right];
+      final changed = [find.text('Devam et'), find.text('otobüs, araç'), right];
       for (final what in changed) {
         expect(strength(what), lessThan(1), reason: '$what');
       }
@@ -363,7 +363,7 @@ void main() {
       for (final what in changed) {
         expect(strength(what), 1, reason: '$what');
       }
-      await tester.tap(find.text('Devam'));
+      await tester.tap(find.text('Devam et'));
       await tester.pump();
       expect(strength(find.text('2 / 3')), 1, reason: 'the bar stays');
       expect(strength(find.byType(MarkedWord)), lessThan(1));
@@ -449,7 +449,7 @@ void main() {
       disk.full = true;
       await tapText(tester, 'Tekrara başla');
       await tapText(tester, 'otobüs');
-      await tapText(tester, 'Devam');
+      await tapText(tester, 'Devam et');
       expect(find.text('2 / 3'), findsOneWidget);
       expect((await words(container)).map((word) => word.box), everyElement(1));
     });
@@ -586,7 +586,7 @@ void main() {
       expect(device.words.speed, lessThan(1), reason: 'as slowly as the level is read');
       await tapText(tester, 'şoför');
       expect(device.words.sounding, isNull);
-      await tapText(tester, 'Devam');
+      await tapText(tester, 'Devam et');
       await tapText(tester, 'Bitir');
       expect(device.words.disposed, isTrue);
     });
@@ -611,7 +611,7 @@ void main() {
       await tapText(tester, 'Tekrara başla');
       await tester.tap(find.byTooltip('Cümleyi dinle'));
       await tester.pumpAndSettle();
-      expect(find.text('Ses açılamadı'), findsOneWidget);
+      expect(find.text('Ses açılamadı. Cümleyi okuyup yanıtla.'), findsOneWidget);
     });
   });
 
@@ -636,7 +636,7 @@ void main() {
       await expectGoodScreen(tester, container, 'review_card');
       await tapText(tester, 'yol');
       await expectGoodScreen(tester, container, 'review_card_wrong');
-      for (final next in ['Devam', 'bilet', 'Devam', 'yol', 'Devam']) {
+      for (final next in ['Devam et', 'bilet', 'Devam et', 'yol', 'Devam et']) {
         await tapText(tester, next);
       }
       await expectGoodScreen(tester, container, 'review_end');

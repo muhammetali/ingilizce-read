@@ -133,7 +133,7 @@ class _CardPage extends ConsumerWidget {
   Future<void> _listen(BuildContext context, ReviewSessionNotifier notifier) async {
     final couldBeHeard = await notifier.listen();
     if (!couldBeHeard && context.mounted) {
-      showAppToast(context, AppLocalizations.of(context).reader_audio_failed_title);
+      showAppToast(context, AppLocalizations.of(context).review_audio_failed);
     }
   }
 }
