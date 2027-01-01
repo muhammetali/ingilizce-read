@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,12 +51,7 @@ class ReaderControls extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(translationIcon, color: colors.pen),
-                        Text(
-                          translationName,
-                          textAlign: TextAlign.center,
-                          textScaler: TextScaler.noScaling,
-                          style: AppText.caption.copyWith(color: colors.pencil),
-                        ),
+                        _ModeName(translationName),
                       ],
                     ),
                   ),
@@ -98,6 +95,71 @@ class ReaderControls extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The name of the translation mode under its icon: the only text that tells it. It is as large as the text of the
+/// phone, as far as its fifth of the bar lets its longest word be: a word is not broken in two. On the narrowest phone
+/// that is a hair less than it is designed.
+class _ModeName extends StatelessWidget {
+  const _ModeName(this.name);
+
+  final String name;
+
+  /// The smallest change of the size that is tried.
+  static const _step = 0.01;
+
+  /// Smaller than this part of the designed size it is not made: it would not be read, so it is broken instead.
+  static const _smallest = 0.8;
+
+  @override
+  Widget build(BuildContext context) {
+    // Measured as it is drawn: with what the text around it and the phone add to the letters.
+    var style = DefaultTextStyle.of(context).style.merge(AppText.caption.copyWith(color: AppColors.of(context).pencil));
+    if (MediaQuery.boldTextOf(context)) style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
+    final size = style.fontSize!;
+    final wanted = MediaQuery.textScalerOf(context).scale(size) / size;
+    return LayoutBuilder(
+      builder: (context, constraints) => Text(
+        name,
+        textAlign: TextAlign.center,
+        textScaler: TextScaler.linear(_fitting(context, style, wanted, constraints.maxWidth)),
+        style: style,
+      ),
+    );
+  }
+
+  /// How many times the designed size the letters are: [wanted], or less where a word would not be whole in [room].
+  double _fitting(BuildContext context, TextStyle style, double wanted, double room) {
+    final painter = TextPainter(
+      text: TextSpan(text: name, style: style),
+      textDirection: Directionality.of(context),
+    );
+    double longestWord(double scale) {
+      painter
+        ..textScaler = TextScaler.linear(scale)
+        ..layout();
+      return painter.minIntrinsicWidth;
+    }
+
+    try {
+      final grown = longestWord(wanted);
+      if (grown <= room) return wanted;
+      // Reckoned first: a word grows about evenly with its letters. Then measured and taken back until the word
+      // fits, since letters may be laid out in whole steps.
+      final designed = longestWord(1);
+      final reckoned = wanted > 1 && designed < room
+          ? 1 + (wanted - 1) * (room - designed) / (grown - designed)
+          : room / designed;
+      final least = math.min(_smallest, wanted);
+      var fits = math.max(least, (math.min(reckoned, wanted) * 100).floorToDouble() / 100);
+      while (fits > least && longestWord(fits) > room) {
+        fits = math.max(least, fits - _step);
+      }
+      return fits;
+    } finally {
+      painter.dispose();
+    }
   }
 }
 
