@@ -21,7 +21,7 @@ from apps.content.models import (
 from apps.content.services import check_open, remove_chunk
 from apps.core.models import ReviewedModel
 from apps.curriculum.models import Language
-from apps.pipeline.queue import check_free
+from apps.pipeline.services import check_free
 
 from . import forms
 

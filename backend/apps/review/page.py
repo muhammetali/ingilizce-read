@@ -20,7 +20,7 @@ from apps.content.models import (
     TokenGloss,
 )
 from apps.curriculum.models import Language
-from apps.pipeline.steps.speak import unspoken
+from apps.pipeline.selectors import unspoken
 from apps.remote_config.services import app_config
 
 LEAD_SETTINGS = "highlight_lead_ms_"

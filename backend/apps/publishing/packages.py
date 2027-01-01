@@ -7,7 +7,7 @@ from django.db.models import Prefetch, QuerySet
 from pydantic import ValidationError as SchemaError
 
 from apps.assessment.models import Question, QuestionText
-from apps.assessment.word_questions import word_questions
+from apps.assessment.selectors import word_questions
 from apps.audio.models import Narration, Voice
 from apps.content.models import (
     Chunk,

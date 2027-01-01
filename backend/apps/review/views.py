@@ -13,13 +13,14 @@ from django.template.response import TemplateResponse
 from django.urls import URLPattern, path, reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.assessment.word_questions import word_questions
+from apps.assessment.selectors import word_questions
 from apps.content.models import Chunk, Story
 from apps.content.services import OPEN_FOR_CHANGES, change_status
 from apps.core.files import sound_response
 from apps.curriculum.models import Language
 from apps.curriculum.selectors import support_languages
 from apps.pipeline.models import ValidationReport
+from apps.pipeline.selectors import is_error
 from apps.pipeline.services import (
     accept_error,
     approval_problems,
@@ -29,7 +30,6 @@ from apps.pipeline.services import (
     start_rewriting,
     start_speaking,
 )
-from apps.pipeline.validators import Severity
 
 from . import page
 from .forms import ChecklistForm, SentenceTextForm
@@ -198,7 +198,7 @@ def _issues(report: ValidationReport | None) -> list[dict]:
     """With their number in the report, the open errors first."""
     numbered = [issue | {"number": number} for number, issue in enumerate(report.issues if report else ())]
     for issue in numbered:
-        issue["is_error"] = issue["severity"] == Severity.ERROR
+        issue["is_error"] = is_error(issue)
         issue["accepted_as"] = issue["accepted"] and ValidationReport.Acceptance(issue["accepted"]).label
     return sorted(numbered, key=lambda issue: (not issue["is_error"], bool(issue["accepted"])))
 

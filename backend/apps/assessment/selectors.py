@@ -1,4 +1,5 @@
-"""Questions about what a word means in its sentence, made from the meanings of the words.
+"""What a story is asked about without being stored: questions about what a word means in its sentence, made from the
+meanings of the words.
 
 The same story always gives the same questions. The right answer is the meaning that the word has in its sentence;
 a wrong meaning is corrected there.

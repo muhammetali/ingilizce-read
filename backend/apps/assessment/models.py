@@ -83,7 +83,7 @@ class QuestionText(ReviewedModel):
 class WrongMeanings(TimeStampedModel):
     """The wrong answers a person has chosen for the question about a word, in place of the ones the code finds.
 
-    Nothing else of a word question is stored: `word_questions.py` makes it from the meanings of the words.
+    Nothing else of a word question is stored: `word_questions` (selectors.py) makes it from the meanings of the words.
     """
 
     COUNT = 2

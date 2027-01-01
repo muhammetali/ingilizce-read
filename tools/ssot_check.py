@@ -38,25 +38,11 @@ APP_MAY_USE = {
     "publishing": ("content", "assessment", "audio", "curriculum"),
     "pipeline": ("curriculum", "content", "assessment", "audio", "publishing"),
     "api": ("publishing", "remote_config", "curriculum"),
-    "review": ("content", "assessment", "audio", "curriculum", "pipeline", "publishing"),
+    "review": ("content", "assessment", "audio", "curriculum", "pipeline", "publishing", "remote_config"),
 }
 # What an app shows to the others: its records, what it offers to be called, what it offers to be read, and the shapes
 # of the contract. Every other file is its inside.
 OPEN_MODULES = ("models", "services", "selectors", "schemas")
-# Imports that went past this when the check was written (2027-01-01, card #14): the file, and what it reaches into.
-# They are named so that every new one is red. A line leaves the list when its import is gone; none is added.
-KNOWN_LEAKS = frozenset(
-    {
-        ("backend/apps/pipeline/services.py", "publishing.packages"),
-        ("backend/apps/publishing/packages.py", "assessment.word_questions"),
-        ("backend/apps/review/forms.py", "pipeline.language.words"),
-        ("backend/apps/review/forms.py", "pipeline.lexemes"),
-        ("backend/apps/review/page.py", "pipeline.steps.speak"),
-        ("backend/apps/review/services.py", "pipeline.queue"),
-        ("backend/apps/review/views.py", "assessment.word_questions"),
-        ("backend/apps/review/views.py", "pipeline.validators"),
-    }
-)
 # What package managers write: names of versions, which look like keys.
 LOCK_FILES = (".lock", "/Package.resolved")
 # Made from the design system by tools/site_brand.py.
@@ -358,21 +344,16 @@ def backend_imports(repository: Repository) -> Iterator[Problem]:
     """An app of the backend uses the apps below it only, and of those only what they show."""
     for path in repository.code(BACKEND_APPS, suffix=".py"):
         own = path.removeprefix(BACKEND_APPS).split("/")[0]
-        leaks = {module for leaking, module in KNOWN_LEAKS if leaking == path}
         for number, app, module in app_imports(repository, path):
             if app in (own, "core"):
                 continue
-            inside = f"{app}.{module}"
-            leaks.discard(inside)
             if own not in APP_MAY_USE:
                 yield Problem(path, number, f"{own} is not in the table of the apps; see APP_MAY_USE in {SCRIPT}")
             elif app not in APP_MAY_USE[own]:
                 yield Problem(path, number, f"{own} may not depend on {app}; see APP_MAY_USE in {SCRIPT}")
-            elif module.split(".")[0] not in OPEN_MODULES and (path, inside) not in KNOWN_LEAKS:
+            elif module.split(".")[0] not in OPEN_MODULES:
                 message = f"the inside of {app}; other apps use its {', '.join(OPEN_MODULES)} only"
                 yield Problem(path, number, message)
-        for module in sorted(leaks):
-            yield Problem(path, 1, f"no longer reaches into {module}; take the line from KNOWN_LEAKS in {SCRIPT}")
 
 
 def ad_gate_imports(repository: Repository) -> Iterator[Problem]:

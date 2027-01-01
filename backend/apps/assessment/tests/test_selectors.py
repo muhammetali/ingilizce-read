@@ -6,7 +6,7 @@ import pytest
 
 from apps.assessment.meanings import mean_alike
 from apps.assessment.models import WrongMeanings
-from apps.assessment.word_questions import QUESTION_COUNT, word_questions
+from apps.assessment.selectors import QUESTION_COUNT, word_questions
 from apps.content.models import Chunk, Story, TokenGloss
 from apps.content.services import replace_chunks, replace_sentence
 from apps.content.tests.factories import make_draft, make_story

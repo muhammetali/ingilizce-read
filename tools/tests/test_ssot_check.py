@@ -308,15 +308,6 @@ def test_an_exception_needs_a_reason(check):
     assert check({SERVICE: 'x = "tr"  # ssot-ok:\n'}).returncode == 1
 
 
-def test_a_leak_that_is_known_by_name_is_let_through_until_it_is_closed(check):
-    path, module = "backend/apps/review/services.py", "pipeline.queue"
-    assert [leak for leak in ssot_check.KNOWN_LEAKS if leak[0] == path] == [(path, module)]
-    assert check({path: f"from apps.{module} import check_free\n"}).returncode == 0
-    result = check({path: "from apps.pipeline.services import check_free\n"})
-    assert result.returncode == 1
-    assert f"{path}:1: no longer reaches into {module}" in result.stdout, result.stdout
-
-
 def test_every_app_of_the_backend_is_in_the_table_and_uses_only_apps_that_are():
     apps = {folder.name for folder in (SCRIPT.parents[1] / "backend/apps").iterdir() if (folder / "apps.py").is_file()}
     assert set(ssot_check.APP_MAY_USE) == apps

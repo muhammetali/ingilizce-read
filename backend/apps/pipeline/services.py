@@ -10,7 +10,7 @@ from apps.content.models import Sentence, Story, Token
 from apps.content.services import change_status, check_open
 from apps.curriculum.models import Course
 from apps.curriculum.selectors import support_languages
-from apps.publishing.packages import PackageError, build_story
+from apps.publishing.services import PackageError, build_story
 
 from . import queue
 from .cutting import link_words
@@ -74,6 +74,11 @@ def start_publishing(course: Course, notes: str = "", user: User = None) -> Job:
 
 
 @transaction.atomic
+def check_free(story: Story) -> None:
+    """Refuses a correction by hand while the worker has the story."""
+    queue.check_free(story)
+
+
 def accept_error(report: ValidationReport, number: int, reason: ValidationReport.Acceptance | None) -> None:
     """Let an error of the newest report pass, or with None not any more. Later reports remember it."""
     check_open(report.story)

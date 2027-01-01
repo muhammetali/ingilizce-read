@@ -17,8 +17,7 @@ from apps.content.models import (
 )
 from apps.curriculum.models import Language, LexemeGloss
 from apps.curriculum.services import write_general_meaning
-from apps.pipeline.language.words import WordForm
-from apps.pipeline.lexemes import is_dictionary_word
+from apps.pipeline.selectors import belongs_in_dictionary
 from apps.pipeline.services import rename_word
 
 CHECKLIST = (
@@ -137,8 +136,10 @@ class TokenForm(CorrectionForm):
     def clean(self) -> dict:
         values = super().clean()
         if "lemma" in values and "pos" in values:
-            form = WordForm(values["lemma"], values["pos"], self.instance.is_contraction)
-            if is_dictionary_word(form) and not values.get("lexeme_gloss"):
+            has_entry = belongs_in_dictionary(
+                values["lemma"], values["pos"], is_contraction=self.instance.is_contraction
+            )
+            if has_entry and not values.get("lexeme_gloss"):
                 self.add_error("lexeme_gloss", "Sözlükteki her kelimenin genel anlamı olmalı.")
         return values
 
