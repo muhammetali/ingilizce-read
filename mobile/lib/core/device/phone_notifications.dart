@@ -30,22 +30,33 @@ class LocalNotifications implements PhoneNotifications {
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin.resolvePlatformSpecificImplementation();
   IOSFlutterLocalNotificationsPlugin? get _ios => _plugin.resolvePlatformSpecificImplementation();
 
+  /// Once for all who ask, also at the same time. A phone that could not be made ready is asked again the next time:
+  /// what went wrong once is not kept for the life of the app.
+  Future<void> _prepare() => _isReady ??= _start();
+
   /// Asks for nothing yet, and shows nothing to whoever is in the app.
-  Future<void> _prepare() => _isReady ??= _plugin.initialize(
-    settings: const InitializationSettings(
-      android: AndroidInitializationSettings(_icon),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestSoundPermission: false,
-        requestBadgePermission: false,
-        defaultPresentAlert: false,
-        defaultPresentBanner: false,
-        defaultPresentList: false,
-        defaultPresentSound: false,
-        defaultPresentBadge: false,
-      ),
-    ),
-  );
+  Future<void> _start() async {
+    try {
+      await _plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings(_icon),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+            defaultPresentAlert: false,
+            defaultPresentBanner: false,
+            defaultPresentList: false,
+            defaultPresentSound: false,
+            defaultPresentBadge: false,
+          ),
+        ),
+      );
+    } on Object {
+      _isReady = null;
+      rethrow;
+    }
+  }
 
   @override
   Future<bool> areAllowed() async {
