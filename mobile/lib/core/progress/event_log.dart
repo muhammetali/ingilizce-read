@@ -52,6 +52,11 @@ final eventLogProvider = Provider<EventLog>(
   (ref) => EventLog(
     ref.watch(databaseProvider),
     course: ref.watch(envProvider).course,
-    version: () => ref.read(appVersionProvider.future),
+    version: () {
+      // The answer is kept for as long as the app runs, and so would be a failure to get it: nothing that the reader
+      // does could be written down until the app is closed. So the phone is asked again.
+      if (ref.read(appVersionProvider).hasError) ref.invalidate(appVersionProvider);
+      return ref.read(appVersionProvider.future);
+    },
   ),
 );

@@ -4,6 +4,8 @@ import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:litline/core/config/app_version.dart';
+import 'package:litline/core/config/env.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/event_log.dart';
@@ -222,6 +224,38 @@ void main() {
     expect(before.map((rows) => rows.length), [3, 3, 60]);
     await ProgressProjector(database).rebuild();
     expect(await tables(), before);
+  });
+
+  test('once the phone has not said which version this is, the next event asks it again', () async {
+    var asked = 0;
+    final container = ProviderContainer(
+      overrides: [
+        envProvider.overrideWithValue(
+          Env(
+            environment: AppEnvironment.dev,
+            apiBase: Uri.parse('http://server.test'),
+            contentBase: Uri.parse('http://server.test/content'),
+            siteBase: Uri.parse('http://site.test'),
+            course: course,
+            androidAds: (card: 'card', interstitial: 'interstitial'),
+            iosAds: (card: 'card', interstitial: 'interstitial'),
+          ),
+        ),
+        databaseProvider.overrideWithValue(database),
+        appVersionProvider.overrideWith((ref) async {
+          if (asked++ == 0) throw StateError('no answer');
+          return (name: '1.2.3', build: 8);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    // Somebody listens to it for as long as the app runs, as start.dart does.
+    container.listen(appVersionProvider, (_, _) {}, onError: (_, _) {});
+    final log = container.read(eventLogProvider);
+    await expectLater(log.append(const StoryOpened('s')), throwsStateError);
+    expect(await database.select(database.events).get(), isEmpty);
+    await log.append(const StoryOpened('s'));
+    expect((await database.select(database.events).getSingle()).appBuild, 8);
   });
 
   test('events that belong together are written together or not at all', () async {
