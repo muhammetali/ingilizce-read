@@ -45,6 +45,20 @@ class AnnotationError(ProductionError):
     try_again = False
 
 
+class ExplainingLanguageError(AnnotationError):
+    """The stories of a language are explained in one language, and this language has none or several."""
+
+    def __init__(self, language: Language, count: int) -> None:
+        super().__init__(f"There must be one language to explain in, and not {count}.")
+        self.count = count
+        self.panel_text = (
+            f"“{language}” için {count} destek dili var. Öbekler ve sorular tek destek dilinde yazılır; "
+            "ikincisini çevirecek adım gelene kadar bu dilde üretim yapılamaz."
+            if count
+            else "Bu dilin kursu yok."
+        )
+
+
 def annotate_story(story: Story, language: Language, model: ModelCalls) -> None:
     """Explain the story again, or for the first time. What a person corrected stays."""
     sentences = _sentences(story)
@@ -316,24 +330,25 @@ def _write_questions(story: Story, language: Language, answers: list[QuestionAns
         )
 
 
-def _language_of(story: Story) -> Language:
+def explaining_language(story: Story) -> Language:
+    """The one language in which the stories of this language are explained."""
     languages = support_languages(story.language)
     if len(languages) != 1:
         # Chunks and questions are shared by all readers of a story. The second language needs a step that
         # translates them; writing them twice would erase the texts of the first.
-        raise AnnotationError(f"There must be one language to explain in, and not {len(languages)}.")
+        raise ExplainingLanguageError(story.language, len(languages))
     return languages[0]
 
 
 def _run(context: Context) -> None:
     story = context.job.story
-    annotate_story(story, _language_of(story), ModelCalls(llm_provider(), context.job, context.beat))
+    annotate_story(story, explaining_language(story), ModelCalls(llm_provider(), context.job, context.beat))
 
 
 def _inputs(job: Job) -> object:
     """Not the request itself: that one lacks the dictionary words which this step has explained before."""
     story = job.story
-    language, level = _language_of(story), story.unit.level
+    language, level = explaining_language(story), story.unit.level
     sentences = _sentences(story)
     return [
         *(settings.LLM_PROVIDER, settings.LLM_MODEL, settings.LLM_EFFORT),
@@ -345,12 +360,12 @@ def _inputs(job: Job) -> object:
 
 def _run_new(context: Context) -> None:
     story = context.job.story
-    explain_new_sentences(story, _language_of(story), ModelCalls(llm_provider(), context.job, context.beat))
+    explain_new_sentences(story, explaining_language(story), ModelCalls(llm_provider(), context.job, context.beat))
 
 
 def _new_inputs(job: Job) -> object:
     """Once the step is done, no sentence is left here and running it again does nothing."""
-    language = _language_of(job.story)
+    language = explaining_language(job.story)
     return list(job.story.sentences.exclude(translations__language=language).values_list("text", flat=True))
 
 

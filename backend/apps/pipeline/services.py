@@ -18,6 +18,7 @@ from .language.text import normalize_text
 from .language.tokenize import tokenize
 from .lexemes import forget_unused
 from .models import Job, ValidationReport
+from .steps.annotate import ExplainingLanguageError, explaining_language
 from .steps.assemble import is_assembled
 from .steps.check import open_errors, text_hash
 from .steps.speak import unspoken
@@ -29,6 +30,7 @@ type User = AbstractBaseUser | None
 def start_production(story: Story, user: User = None) -> Job:
     """Have the worker write, explain and speak the story. A text that is there already will be replaced."""
     check_open(story)
+    _check_one_course(story)
     if not story.brief.strip():
         raise ValidationError(f"“{story}” hikâyesinin konu notu boş; model ne yazacağını bilemez.")
     return queue.enqueue(Job.Kind.PRODUCE_STORY, story, created_by=user)
@@ -39,6 +41,7 @@ def start_rewriting(sentence: Sentence, text: str, user: User = None) -> Job:
     """Put another text in place of a sentence. The worker cuts, explains and speaks it; the others stay."""
     story = sentence.story
     check_open(story)
+    _check_one_course(story)
     text, code = normalize_text(text), story.language.code
     if text == sentence.text:
         raise ValidationError("Cümle değişmedi.")
@@ -80,6 +83,16 @@ def accept_error(report: ValidationReport, number: int, reason: ValidationReport
     report.issues[number]["accepted"] = reason
     report.passed = not open_errors(report.issues)
     report.save(update_fields=("issues", "passed", "updated_at"))
+
+
+def _check_one_course(story: Story) -> None:
+    """A second course for the language stops the explaining step: said here, before anything is written."""
+    try:
+        explaining_language(story)
+    except ExplainingLanguageError as error:
+        # A language without a course is not refused here: its job says so.
+        if error.count:
+            raise ValidationError(error.panel_text) from error
 
 
 @transaction.atomic

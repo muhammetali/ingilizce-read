@@ -2,20 +2,25 @@ import json
 from itertools import chain, pairwise
 
 import pytest
+from django.core.exceptions import ValidationError
 
 from apps.assessment.models import QuestionText
 from apps.content.models import ChunkGloss, SentenceNote, SentenceTranslation, Story, StoryText, TokenGloss
 from apps.curriculum.models import Course, Lexeme, LexemeGloss
 from apps.curriculum.tests.factories import make_language, make_level, make_unit
+from apps.pipeline import queue
 from apps.pipeline.answers import Explanation, Questions
+from apps.pipeline.errors import panel_text
 from apps.pipeline.models import Job
 from apps.pipeline.providers.base import LlmAnswerInvalid, LlmResult, LlmUsage
 from apps.pipeline.providers.fake import FakeLlm, FakeParser
 from apps.pipeline.samples import load_samples
+from apps.pipeline.services import start_production, start_rewriting
 from apps.pipeline.steps import annotate
 from apps.pipeline.steps.annotate import AnnotationError, annotate_story
 from apps.pipeline.steps.check import check_story
 from apps.pipeline.steps.write import write_story
+from apps.pipeline.worker import Worker
 
 from .factories import make_calls
 
@@ -214,6 +219,31 @@ def test_a_second_language_to_explain_in_is_an_error_and_erases_nothing(story, t
     Course.objects.create(code="d", title="D", learning_language=story.language, support_language=other)
     with pytest.raises(AnnotationError, match="one language to explain in, and not 2"):
         annotate.STEP.inputs(Job(kind=Job.Kind.ANNOTATE_STORY, story=story))
+
+
+def test_a_second_course_stops_the_production_before_anything_is_written_and_says_why(story, turkish):
+    Course.objects.create(code="d", title="D", learning_language=story.language, support_language=make_language())
+    for start in (lambda: start_production(story), lambda: start_rewriting(story.sentences.first(), "Deniz is new.")):
+        with pytest.raises(ValidationError, match="2 destek dili var"):
+            start()
+    assert not Job.objects.filter(story=story).exists()
+
+
+def test_a_job_that_finds_a_second_course_says_so_in_the_panel(story, turkish):
+    job = queue.enqueue(Job.Kind.ANNOTATE_STORY, story)
+    Course.objects.create(code="d", title="D", learning_language=story.language, support_language=make_language())
+    assert Worker().work_once()
+    job.refresh_from_db()
+    assert (job.status, job.attempts) == (Job.Status.FAILED, 1)
+    assert "2 destek dili var" in job.error
+    assert not story.questions.exists()
+
+
+def test_a_language_without_a_course_says_so_in_the_panel(story, turkish):
+    Course.objects.all().delete()
+    with pytest.raises(AnnotationError, match="one language to explain in, and not 0") as refused:
+        annotate.STEP.inputs(Job(kind=Job.Kind.ANNOTATE_STORY, story=story))
+    assert panel_text(refused.value) == "Bu dilin kursu yok."
 
 
 def test_the_report_looks_at_questions_and_translations_too(story, turkish):
