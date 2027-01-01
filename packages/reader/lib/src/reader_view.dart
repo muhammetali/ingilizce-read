@@ -62,6 +62,10 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   /// The read sentence's top sits this far down the visible page.
   static const _readingLine = 0.3;
 
+  /// A hand that moves the page this far from where it took it means it: the reader wants to look at another place.
+  /// Less is a finger that slipped, and the page goes on following what is read.
+  static const _deliberateDrag = 48.0;
+
   late final Ticker _ticker = createTicker((_) => widget.controller.tick());
   late final AppLifecycleListener _lifecycle;
   final _scroll = ScrollController();
@@ -74,6 +78,12 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
   ReaderStory? _story;
   final _followsReading = ValueNotifier(true);
   final _hintDismissed = ValueNotifier(false);
+
+  /// Where the page was when the reader began to move it by hand. Null while nobody moves it.
+  double? _movedFrom;
+
+  /// Whether the read sentence changed while the page was in the reader's hand.
+  bool _owesFollowing = false;
 
   /// Whether the story is being fetched once more.
   final _isRetrying = ValueNotifier(false);
@@ -153,6 +163,12 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     if (!mounted || !_followsReading.value || !_scroll.hasClients) return;
     // The bubble is pinned to a place on screen; the page stays under it.
     if (_words.currentState?.open != null) return;
+    // The page is not pulled out of a hand. It follows once the hand lets go, unless that hand meant it.
+    if (_movedFrom != null) {
+      _owesFollowing = true;
+      return;
+    }
+    _owesFollowing = false;
     final index = _controller.activeSentence.value;
     final object = _sentenceKeys[index]?.currentContext?.findRenderObject();
     if (object == null) return;
@@ -176,10 +192,22 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     _followLater();
   }
 
-  bool _onUserScroll(UserScrollNotification notification) {
-    if (notification.direction != ScrollDirection.idle) {
-      _words.currentState?.close();
-      _followsReading.value = false;
+  /// The page follows what is read until the reader moves it away by hand, far enough to mean it. What the page does
+  /// by itself after the finger has left counts as well: a short flick can send it far.
+  bool _onScroll(ScrollNotification notification) {
+    switch (notification) {
+      case UserScrollNotification(direction: ScrollDirection.idle):
+        _movedFrom = null;
+        if (_owesFollowing) _followLater();
+      case UserScrollNotification(:final metrics):
+        // The bubble is pinned to a place on screen, which its word leaves now.
+        _words.currentState?.close();
+        _movedFrom ??= metrics.pixels;
+      case ScrollUpdateNotification(:final metrics):
+        if (_movedFrom case final from? when (metrics.pixels - from).abs() >= _deliberateDrag) {
+          _followsReading.value = false;
+          _owesFollowing = false;
+        }
     }
     return false;
   }
@@ -295,7 +323,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                   strings: widget.strings,
                   onWordTapped: widget.onWordTapped,
                   builder: (context, words) =>
-                      Stack(fit: StackFit.expand, children: [_page(context, story, words), _floating(colors)]),
+                      Stack(fit: StackFit.expand, children: [_page(context, story, words), _floating(colors, words)]),
                 );
               },
             ),
@@ -350,40 +378,77 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     },
   );
 
-  /// What lies over the text: the way back to the read sentence, or the hint.
-  Widget _floating(AppColors colors) => ListenableBuilder(
-    listenable: Listenable.merge([_followsReading, _hintDismissed]),
-    builder: (context, _) => Stack(
-      children: [
-        if (!_followsReading.value)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: Space.x3,
-            child: Center(
-              child: ColoredBox(
-                color: colors.paper,
-                child: AppButton(
-                  label: widget.strings.backToReading,
-                  kind: AppButtonKind.secondary,
-                  onPressed: _followAgain,
+  /// What lies over the text, just above the controls: the way back to the read sentence, and under it the hint for
+  /// a newcomer or the sign that the story waits for a tap. Each has a place of its own; none covers another.
+  Widget _floating(AppColors colors, WordLayerState words) => Positioned(
+    left: 0,
+    right: 0,
+    bottom: Space.x3,
+    child: ListenableBuilder(
+      listenable: Listenable.merge([_followsReading, _hintDismissed, words.selection]),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!_followsReading.value)
+            ColoredBox(
+              color: colors.paper,
+              child: AppButton(
+                label: widget.strings.backToReading,
+                kind: AppButtonKind.secondary,
+                onPressed: _followAgain,
+              ),
+            ),
+          // A reader who scrolls first has not read the hint yet: it stays. The bubble of a word would lie on it on a
+          // small phone, so it waits until the bubble is gone.
+          if (widget.hint != null && !_hintDismissed.value && words.selection.value.isEmpty)
+            _overText(top: Space.x2, child: _hint(colors)),
+          _waitingSign(colors),
+        ],
+      ),
+    ),
+  );
+
+  /// Something in the column of the page, with the room it keeps from what lies above it.
+  Widget _overText({required double top, required Widget child}) => ReadingColumn(
+    child: Padding(
+      padding: EdgeInsets.only(left: context.gutter, right: context.gutter, top: top),
+      child: child,
+    ),
+  );
+
+  /// Says that the story waits for a tap between two sentences. Nothing else shows it: the button reads "play", as it
+  /// does for a story that was paused.
+  Widget _waitingSign(AppColors colors) => Selected(
+    listenable: _controller,
+    select: () => _controller.phase == ReaderPhase.waitingForTap,
+    builder: (context, waits) => AnimatedSwitcher(
+      duration: Motion.of(context, Motion.standard),
+      switchInCurve: Motion.curve,
+      switchOutCurve: Motion.curve,
+      child: !waits
+          ? const SizedBox.shrink()
+          // A tap on it is a tap on the page, which reads on. A screen reader has the play button, whose name says
+          // what it does.
+          : IgnorePointer(
+              child: ExcludeSemantics(
+                child: _overText(
+                  top: Space.x2,
+                  child: Center(
+                    child: ColoredBox(
+                      color: colors.paper,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Space.x2, vertical: Space.x1),
+                        child: Text(
+                          widget.strings.tapToReadOn,
+                          textAlign: TextAlign.center,
+                          style: AppText.caption.copyWith(color: colors.pencil),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          )
-        else if (widget.hint != null && !_hintDismissed.value)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: Space.x3,
-            child: ReadingColumn(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: context.gutter),
-                child: _hint(colors),
-              ),
-            ),
-          ),
-      ],
     ),
   );
 
@@ -407,8 +472,8 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     final colors = AppColors.of(context);
     final step = AppText.readingSteps[widget.readingStep];
     final height = MediaQuery.sizeOf(context).height;
-    return NotificationListener<UserScrollNotification>(
-      onNotification: _onUserScroll,
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         // A screen reader has the play button for it.

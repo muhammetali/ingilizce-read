@@ -18,6 +18,7 @@ ReaderStrings readerStrings(AppLocalizations texts) => ReaderStrings(
   openSentence: texts.reader_open_sentence,
   showTranslation: texts.reader_show_translation,
   hideTranslation: texts.reader_hide_translation,
+  tapToReadOn: texts.reader_tap_to_read_on,
   listenSentence: texts.listen_sentence,
   listenSlowly: texts.reader_listen_slowly,
   audioErrorTitle: texts.reader_audio_failed_title,

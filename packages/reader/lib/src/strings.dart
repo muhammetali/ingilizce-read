@@ -27,6 +27,7 @@ class ReaderStrings {
     required this.wordSilent,
     required this.showTranslation,
     required this.hideTranslation,
+    required this.tapToReadOn,
     required this.progress,
     required this.dictionaryLine,
   });
@@ -45,6 +46,9 @@ class ReaderStrings {
   /// What a tap on a sentence does while translations wait for one, for a screen reader.
   final String showTranslation;
   final String hideTranslation;
+
+  /// Shown while the story waits for a tap between two sentences.
+  final String tapToReadOn;
   final String listenSentence;
   final String listenSlowly;
   final String audioErrorTitle;

@@ -106,13 +106,41 @@ class WordLayerState extends State<WordLayer> {
       fit: StackFit.passthrough,
       children: [
         _child ??= widget.builder(context, this),
-        if (open != null && !stale)
-          Positioned.fill(
-            child: AnchoredBubble(anchor: _anchor!, child: _bubble(open)),
+        // The bubble comes and goes in a short fade; it leaves faster than it comes. One that moves to another word
+        // leaves the one and comes to the other.
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: Motion.of(context, Motion.standard),
+            reverseDuration: Motion.of(context, Motion.quick),
+            switchInCurve: Motion.curve,
+            switchOutCurve: Motion.curve,
+            layoutBuilder: _bubbles,
+            child: open != null && !stale
+                ? AnchoredBubble(key: ValueKey(open), anchor: _anchor!, child: _bubble(open))
+                : const SizedBox.shrink(),
           ),
+        ),
       ],
     );
   }
+
+  /// A bubble that is leaving is only still seen: it is not pressed, and a screen reader does not find it.
+  static Widget _bubbles(Widget? current, List<Widget> leaving) => Stack(
+    fit: StackFit.expand,
+    children: [
+      for (final bubble in leaving)
+        IgnorePointer(
+          key: bubble.key,
+          child: ExcludeSemantics(child: bubble),
+        ),
+      if (current != null)
+        IgnorePointer(
+          key: current.key,
+          ignoring: false,
+          child: ExcludeSemantics(excluding: false, child: current),
+        ),
+    ],
+  );
 
   Widget _bubble(TokenRef ref) {
     final sentence = _story!.sentences[ref.sentence];

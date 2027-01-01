@@ -35,6 +35,7 @@ const strings = ReaderStrings(
   wordSilent: 'Kelimenin sesi çalınamadı.',
   showTranslation: 'Çeviriyi göster',
   hideTranslation: 'Çeviriyi gizle',
+  tapToReadOn: 'Sonraki cümle için boş bir yere dokun.',
   progress: _progress,
   dictionaryLine: _dictionaryLine,
 );
@@ -60,6 +61,7 @@ void main() {
     String? hint,
     PauseMode pauseMode = PauseMode.oneSecond,
     bool failToLoad = false,
+    bool reduceMotion = false,
   }) async {
     mode = translation;
     engine = FakeAudioEngine()..failToLoad = failToLoad;
@@ -74,7 +76,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(AppColors.white),
-        builder: (_, app) => LearnedLanguage(locale: const Locale('en'), child: app!),
+        builder: (context, app) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+          child: LearnedLanguage(locale: const Locale('en'), child: app!),
+        ),
         home: StatefulBuilder(
           builder: (context, setState) => ReaderView(
             controller: controller,
@@ -148,8 +153,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Oynat'));
     await tester.pump();
-    expect(find.byType(WordBubble), findsNothing);
     expect(controller.activeSentence.value, 2);
+    // The bubble takes a moment to leave.
+    await tester.pump(Motion.quick + const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.byType(WordBubble), findsNothing);
     expect(engine.at, const Duration(milliseconds: 2360));
     unawaited(controller.pause());
     await tester.pumpAndSettle();
@@ -478,6 +486,189 @@ void main() {
     expect(charCentre(tester, 'Birds sing.', 1).dy, greaterThan(scrolled));
   });
 
+  testWidgets('a finger that slips on the page does not stop the page from following, a drag that is meant does', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 420);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpReader(tester);
+    final page = tester.widget<SingleChildScrollView>(find.byType(SingleChildScrollView)).controller!.position;
+    // Where the page is while it follows the last sentence, and the first.
+    unawaited(controller.playFromSentence(2));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    final atLast = page.pixels;
+    unawaited(controller.playFromSentence(0));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    final atFirst = page.pixels;
+    expect(atLast, greaterThan(atFirst + 60), reason: 'the page must have somewhere to follow to');
+
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -45));
+    await tester.pumpAndSettle();
+    expect(page.pixels - atFirst, inExclusiveRange(0, 48), reason: 'the page did move under the finger');
+    expect(find.text('Okunan yere dön'), findsNothing);
+    unawaited(controller.playFromSentence(2));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    expect(page.pixels, atLast, reason: 'the page still follows what is read');
+
+    // A short flick that sends the page far is meant as well: what the page does after the finger has left counts.
+    await tester.fling(find.byType(SingleChildScrollView), const Offset(0, 60), 1500);
+    expect(atLast - page.pixels, inExclusiveRange(0, 48), reason: 'the finger itself did not take it that far');
+    await tester.pumpAndSettle();
+    expect(atLast - page.pixels, greaterThan(48));
+    expect(find.text('Okunan yere dön'), findsOneWidget);
+    final left = page.pixels;
+    unawaited(controller.playFromSentence(2));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    expect(page.pixels, left, reason: 'the reader looks at another place now');
+
+    await tester.tap(find.text('Okunan yere dön'));
+    await tester.pumpAndSettle();
+    expect(page.pixels, atLast);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 120));
+    await tester.pumpAndSettle();
+    expect(find.text('Okunan yere dön'), findsOneWidget);
+  });
+
+  testWidgets('the page is not pulled out of a hand that holds it, and follows when the hand lets go', (tester) async {
+    tester.view.physicalSize = const Size(400, 420);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpReader(tester);
+    final page = tester.widget<SingleChildScrollView>(find.byType(SingleChildScrollView)).controller!.position;
+    unawaited(controller.playFromSentence(2));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    final atLast = page.pixels;
+    unawaited(controller.playFromSentence(0));
+    await tester.pump();
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+
+    // A finger moves the page a little and stays on it, while the story goes on to another sentence.
+    final finger = await tester.startGesture(tester.getCenter(find.byType(SingleChildScrollView)));
+    await finger.moveBy(const Offset(0, -20));
+    await finger.moveBy(const Offset(0, -10));
+    await tester.pump();
+    final held = page.pixels;
+    unawaited(controller.playFromSentence(2));
+    await tester.pump();
+    unawaited(controller.pause());
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(page.pixels, held, reason: 'the page is in the hand of the reader');
+    expect(find.text('Okunan yere dön'), findsNothing);
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(page.pixels, atLast, reason: 'the sentence that is read now was owed to the reader');
+    expect(find.text('Okunan yere dön'), findsNothing);
+  });
+
+  testWidgets('the bubble of a word comes and goes in a short fade', (tester) async {
+    await pumpReader(tester);
+    double shown() => tester
+        .widget<FadeTransition>(find.ancestor(of: find.byType(WordBubble), matching: find.byType(FadeTransition)).first)
+        .opacity
+        .value;
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pump();
+    expect(find.byType(WordBubble), findsOneWidget);
+    expect(shown(), 0);
+    await tester.pump(Motion.standard ~/ 2);
+    expect(shown(), inExclusiveRange(0, 1));
+    await tester.pump(Motion.standard ~/ 2);
+    expect(shown(), 1);
+
+    // It leaves faster than it came, and cannot be pressed while it leaves.
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(12, 0));
+    await tester.pump();
+    await tester.pump(Motion.quick ~/ 2);
+    expect(shown(), inExclusiveRange(0, 1));
+    expect(find.byTooltip('Kelimeyi dinle').hitTestable(), findsNothing);
+    await tester.pump(Motion.quick ~/ 2 + const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(find.byType(WordBubble), findsNothing);
+  });
+
+  testWidgets('a bubble that moves to another word leaves the one and comes to the other', (tester) async {
+    await pumpReader(tester);
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pumpAndSettle();
+    await tester.tapAt(charCentre(tester, 'Cats sleep.', 7));
+    await tester.pump();
+    await tester.pump(Motion.quick ~/ 2);
+    expect(find.byType(WordBubble), findsNWidgets(2));
+    // Only the one that comes is said, and only that one can be pressed.
+    expect(find.byTooltip('Kelimeyi dinle').hitTestable(), findsOneWidget);
+    await tester.pump(Motion.standard);
+    await tester.pump();
+    expect(find.byType(WordBubble), findsOneWidget);
+    expect(find.text('anlam sleep'), findsOneWidget);
+  });
+
+  testWidgets('where motion is reduced the bubble is there at once, and gone at once', (tester) async {
+    await pumpReader(tester, reduceMotion: true);
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pump();
+    expect(find.byType(WordBubble), findsOneWidget);
+    expect(
+      tester
+          .widget<FadeTransition>(
+            find.ancestor(of: find.byType(WordBubble), matching: find.byType(FadeTransition)).first,
+          )
+          .opacity
+          .value,
+      1,
+    );
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(12, 0));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(WordBubble), findsNothing);
+  });
+
+  testWidgets('waiting for a tap, the page says that a tap reads on, to those who see it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpReader(tester, pauseMode: PauseMode.tap);
+    final sign = find.text('Sonraki cümle için boş bir yere dokun.');
+    expect(sign, findsNothing);
+    await tester.tap(find.byTooltip('Oynat'));
+    await tester.pump();
+    final before = charCentre(tester, 'Dogs run.', 1);
+    expect(sign, findsNothing);
+    engine.at = const Duration(milliseconds: 1060);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pumpAndSettle();
+    expect(controller.phase, ReaderPhase.waitingForTap);
+    expect(sign, findsOneWidget);
+    expect(charCentre(tester, 'Dogs run.', 1), before, reason: 'the text does not move when the sign comes');
+    // It lies over the page, above the controls, and takes no tap away from the page.
+    expect(tester.getRect(sign).bottom, lessThanOrEqualTo(tester.getRect(find.byType(ReaderControls)).top));
+    // A screen reader has the play button for it, whose name says what it does.
+    expect(find.semantics.byLabel('Sonraki cümle için boş bir yere dokun.'), findsNothing);
+
+    await tester.tapAt(tester.getCenter(sign));
+    await tester.pump();
+    expect(controller.phase, ReaderPhase.playing, reason: 'the sign is a blank place too');
+    await tester.pump(Motion.standard + const Duration(milliseconds: 1));
+    await tester.pump();
+    expect(sign, findsNothing);
+    unawaited(controller.pause());
+    await tester.pumpAndSettle();
+    expect(sign, findsNothing, reason: 'a story that was paused waits for its button');
+    semantics.dispose();
+  });
+
   testWidgets('waiting for a tap, a blank tap on the page reads on', (tester) async {
     await pumpReader(tester, pauseMode: PauseMode.tap);
     await tester.tap(find.byTooltip('Oynat'));
@@ -655,16 +846,44 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the first-time hint never covers the way back to the text', (tester) async {
+  testWidgets('the first-time hint stays for a reader who scrolls first, and never covers the way back to the text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpReader(tester, hint: 'Oynat düğmesine bas');
     expect(find.text('Oynat düğmesine bas'), findsOneWidget);
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(find.text('Okunan yere dön'), findsOneWidget);
-    expect(find.text('Oynat düğmesine bas'), findsNothing);
+    expect(find.text('Oynat düğmesine bas'), findsOneWidget, reason: 'it has not been read yet');
+    final hint = tester.getRect(
+      find.ancestor(of: find.text('Oynat düğmesine bas'), matching: find.byType(DecoratedBox)).first,
+    );
+    final back = tester.getRect(find.widgetWithText(AppButton, 'Okunan yere dön'));
+    expect(back.overlaps(hint), isFalse);
+    expect(back.bottom, lessThanOrEqualTo(hint.top), reason: 'the way back lies above the hint');
+    expect(hint.bottom, lessThanOrEqualTo(tester.getRect(find.byType(ReaderControls)).top));
 
     await tester.tap(find.text('Okunan yere dön'));
     await tester.pumpAndSettle();
+    expect(find.text('Okunan yere dön'), findsNothing);
+    expect(find.text('Oynat düğmesine bas'), findsOneWidget);
+  });
+
+  testWidgets('the first-time hint gives way to the bubble of a word, and comes back after it', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpReader(tester, hint: 'Oynat düğmesine bas');
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordBubble), findsOneWidget);
+    expect(find.text('Oynat düğmesine bas'), findsNothing, reason: 'on a small phone the bubble would lie on it');
+    await tester.tapAt(charCentre(tester, 'Dogs run.', 8) + const Offset(12, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(WordBubble), findsNothing);
     expect(find.text('Oynat düğmesine bas'), findsOneWidget);
   });
 

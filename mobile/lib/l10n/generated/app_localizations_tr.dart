@@ -204,7 +204,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get story_not_opened_title => 'Hikâye açılamadı';
 
   @override
-  String get reader_hint => 'Dinlemek için oynat, anlamı için kelimeye dokun.';
+  String get reader_hint => 'Dinlemek için oynat; anlamı için kelimeye dokun, cümleye basılı tut.';
+
+  @override
+  String get reader_tap_to_read_on => 'Sonraki cümle için boş bir yere dokun.';
 
   @override
   String get reader_previous => 'Önceki cümle';

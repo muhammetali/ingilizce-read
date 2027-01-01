@@ -35,7 +35,8 @@ import 'support/fake_content.dart';
 import 'support/phone.dart';
 import 'support/screens.dart';
 
-const hint = 'Dinlemek için oynat, anlamı için kelimeye dokun.';
+const hint = 'Dinlemek için oynat; anlamı için kelimeye dokun, cümleye basılı tut.';
+const tapToReadOn = 'Sonraki cümle için boş bir yere dokun.';
 const endNotKept = 'Hikâyeyi bitirdiğin kaydedilemedi.';
 
 void main() {
@@ -298,6 +299,27 @@ void main() {
       expect(device.stayOn, [true, false, true]);
       await leave(tester);
       expect(device.stayOn, [true, false, true, false]);
+    });
+
+    testWidgets('a story that waits for a tap says on the page how it is read on', (tester) async {
+      final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.pause, PauseMode.tap);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      expect(find.text(tapToReadOn), findsNothing);
+      await hear(tester, device, 2100);
+      expect(readerOf(tester).phase, ReaderPhase.waitingForTap);
+      await tester.pump(Motion.standard);
+      expect(find.text(tapToReadOn), findsOneWidget);
+      // A tap on a blank place, as it says.
+      await tester.tapAt(tester.getCenter(find.text(tapToReadOn)));
+      await tester.pump();
+      expect(readerOf(tester).phase, ReaderPhase.playing);
+      await tester.pump(Motion.standard + const Duration(milliseconds: 1));
+      await tester.pump();
+      expect(find.text(tapToReadOn), findsNothing);
+      await leave(tester);
     });
 
     testWidgets('a reader who taps in time has a screen that never goes dark in between', (tester) async {
@@ -929,6 +951,21 @@ void main() {
       await tester.pump();
       await hear(tester, device, 1300);
       await expectGoodScreen(tester, container, 'reader_playing');
+    });
+
+    testOnPhones('while it waits for a tap to read on', (tester) async {
+      final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.pause, PauseMode.tap);
+      // The longest name of a translation mode is one word: it must fit under its icon on every phone.
+      await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.onTap);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Oynat'));
+      await tester.pump();
+      await hear(tester, device, 2100);
+      expect(readerOf(tester).phase, ReaderPhase.waitingForTap);
+      expect(find.text('Dokununca'), findsOneWidget);
+      await expectGoodScreen(tester, container, 'reader_waiting');
+      expect(find.text(tapToReadOn), findsOneWidget);
     });
 
     testOnPhones('at the end', (tester) async {

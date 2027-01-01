@@ -439,8 +439,14 @@ abstract class AppLocalizations {
   /// Shown above the play button to somebody who opens a story for the first time
   ///
   /// In tr, this message translates to:
-  /// **'Dinlemek için oynat, anlamı için kelimeye dokun.'**
+  /// **'Dinlemek için oynat; anlamı için kelimeye dokun, cümleye basılı tut.'**
   String get reader_hint;
+
+  /// Shown above the controls while the story waits for a tap between two sentences
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonraki cümle için boş bir yere dokun.'**
+  String get reader_tap_to_read_on;
 
   /// Button of the reader
   ///
