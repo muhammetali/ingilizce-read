@@ -36,7 +36,7 @@ def test_every_published_file_is_looked_at():
     }
     storage = publish_storage()
     for path in paths:
-        storage.write(path, b"half a fi", content_type="", cache_control="")
+        storage.write(path, b"half a fi", content_type="")
     assert set(broken_files()) == {f"{path} is not what was published." for path in paths}
     for path in paths:
         (storage.root / path).unlink()

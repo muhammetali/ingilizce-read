@@ -2,8 +2,9 @@
 # Runs inside the Caddy image (`make caddy-test`): asks for the pages of the site, and checks how long each kind of file
 # may be kept.
 set -eu
-mkdir -p /srv/publish/v1/courses/en-tr /srv/publish/v1/stories /srv/static/admin /srv/status
+mkdir -p /srv/publish/v1/courses/en-tr/catalog /srv/publish/v1/stories /srv/static/admin /srv/status
 echo '{}' | tee /srv/publish/v1/courses.json /srv/publish/v1/courses/en-tr/current.json \
+  /srv/publish/v1/courses/en-tr/catalog/000001-0123456789abcdef.json /srv/publish/v1/stories/audio-1.m4a \
   /srv/publish/v1/stories/base-1.json /srv/static/admin/base.css /srv/static/admin/base.0123456789ab.css >/dev/null
 date >/srv/status/backup
 # Stands for the web server.
@@ -47,7 +48,12 @@ says() { # WORDS: the last answer has them
 }
 
 start SITE_HOST=site.test SITE_OWNER="Someone Else" SITE_CONTACT=someone@site.test ADS_PUBLISHER=pub-1
+# The only place that says how long a published file may be kept: the publication itself sends no such rule.
 expect content/v1/stories/base-1.json 200 "public, max-age=31536000, immutable"
+expect content/v1/stories/audio-1.m4a 200 "public, max-age=31536000, immutable"
+# The kind of content comes from the name as well; the publication names it for a storage that would keep it.
+says "Content-Type: audio/mp4"
+expect content/v1/courses/en-tr/catalog/000001-0123456789abcdef.json 200 "public, max-age=31536000, immutable"
 expect content/v1/courses.json 200 "public, max-age=60"
 expect content/v1/courses/en-tr/current.json 200 "public, max-age=60"
 expect content/v1/stories/base-2.json 404 "no-store"

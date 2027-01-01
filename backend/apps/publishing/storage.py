@@ -16,12 +16,16 @@ class PublishStorage(Protocol):
 
     def read(self, path: str) -> bytes: ...
 
-    def write(self, path: str, data: bytes, *, content_type: str, cache_control: str) -> None:
-        """Afterwards readers see the whole file; until then they see the old one or none."""
+    def write(self, path: str, data: bytes, *, content_type: str) -> None:
+        """Afterwards readers see the whole file; until then they see the old one or none.
+
+        How long a reader may keep a file is not said here: the server that publishes the files says it, by their
+        names (infra/caddy/Caddyfile, held by `make caddy-test`). Only two names stand for a content that changes.
+        """
 
 
 class FilesystemStorage:
-    """A folder that a web server publishes. The server sets the headers (infra/caddy/Caddyfile)."""
+    """A folder that a web server publishes. The server gives a file its kind of content by its name."""
 
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -32,7 +36,7 @@ class FilesystemStorage:
     def read(self, path: str) -> bytes:
         return self._file(path).read_bytes()
 
-    def write(self, path: str, data: bytes, *, content_type: str, cache_control: str) -> None:
+    def write(self, path: str, data: bytes, *, content_type: str) -> None:
         target = self._file(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, prefix=".", delete=False) as file:

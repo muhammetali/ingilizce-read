@@ -36,10 +36,6 @@ from .storage import PublishStorage, publish_storage
 
 logger = logging.getLogger(__name__)
 
-# The headers of a storage that keeps its own. infra/caddy/Caddyfile gives the same ones to a folder.
-NEVER_CHANGES = "public, max-age=31536000, immutable"
-CHANGES = "public, max-age=60"
-
 
 class PublishError(Exception):
     """The published files are not as they should be."""
@@ -358,9 +354,9 @@ def _switch_to(release: Release, storage: PublishStorage) -> None:
 
     index = canonical_json(_course_index())
     if not storage.exists(COURSE_INDEX_PATH) or storage.read(COURSE_INDEX_PATH) != index:
-        storage.write(COURSE_INDEX_PATH, index, content_type=JSON, cache_control=CHANGES)
+        storage.write(COURSE_INDEX_PATH, index, content_type=JSON)
     pointer = schemas.CatalogPointer(course=release.course.code, version=release.version, manifest=catalog.ref)
-    storage.write(pointer_path(release.course.code), canonical_json(pointer), content_type=JSON, cache_control=CHANGES)
+    storage.write(pointer_path(release.course.code), canonical_json(pointer), content_type=JSON)
 
 
 def _course_index() -> schemas.CourseIndex:
@@ -385,6 +381,6 @@ def _write(storage: PublishStorage, file: PublishedFile) -> None:
     """Put a file that never changes in place, unless it is there already, and read it back."""
     if storage.exists(file.path) and storage.read(file.path) == file.data:
         return
-    storage.write(file.path, file.data, content_type=file.content_type, cache_control=NEVER_CHANGES)
+    storage.write(file.path, file.data, content_type=file.content_type)
     if storage.read(file.path) != file.data:
         raise PublishError(f"{file.path} was not stored as it was written.")

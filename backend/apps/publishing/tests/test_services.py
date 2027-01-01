@@ -8,7 +8,7 @@ from apps.audio.tests.factories import make_voice
 from apps.content.models import Story, TokenGloss
 from apps.content.services import change_status
 from apps.curriculum.models import UnitText
-from apps.publishing.files import COURSE_INDEX_PATH, pointer_path, sha256
+from apps.publishing.files import COURSE_INDEX_PATH, pointer_path, sha256, short
 from apps.publishing.models import AudioPack, Release, StoryPack, SupportPack
 from apps.publishing.schemas import CatalogManifest, CatalogPointer, CourseIndex
 from apps.publishing.services import PublishError, make_current, planned_changes, publish_course
@@ -24,14 +24,14 @@ class Recorder(FilesystemStorage):
 
     def __init__(self, root):
         super().__init__(root)
-        self.writes, self.headers, self.break_at = [], {}, None
+        self.writes, self.types, self.break_at = [], {}, None
 
-    def write(self, path, data, *, content_type, cache_control):
+    def write(self, path, data, *, content_type):
         if self.break_at == len(self.writes):
             raise OSError("the connection is gone")
-        super().write(path, data, content_type=content_type, cache_control=cache_control)
+        super().write(path, data, content_type=content_type)
         self.writes.append(path)
-        self.headers[path] = (content_type, cache_control)
+        self.types[path] = content_type
 
 
 @pytest.fixture
@@ -92,11 +92,14 @@ def test_the_pointer_is_written_last_and_everything_else_before_it(storage, cour
     assert kinds == ["stories"] * 6 + ["000001-", "courses", "current"]
 
 
-def test_only_the_files_that_change_in_place_are_asked_for_again(storage, course, story):
+def test_only_two_files_change_in_place_and_every_other_is_named_by_what_is_in_it(storage, course, story):
+    """The server keeps a file for a year when its name is not one of the two (infra/caddy, `make caddy-test`)."""
     publish_course(course, storage=storage)
-    short_lived = {path for path, (_, cache) in storage.headers.items() if "immutable" not in cache}
-    assert short_lived == {pointer_path(course.code), COURSE_INDEX_PATH}
-    assert {kind for path, (kind, _) in storage.headers.items() if path.endswith(".m4a")} == {"audio/mp4"}
+    in_place = {path for path in storage.writes if short(sha256(storage.read(path))) not in path}
+    assert in_place == {pointer_path(course.code), COURSE_INDEX_PATH}
+    assert len(storage.writes) == 9
+    assert {kind for path, kind in storage.types.items() if path.endswith(".m4a")} == {"audio/mp4"}
+    assert {kind for path, kind in storage.types.items() if path.endswith(".json")} == {"application/json"}
 
 
 def test_publishing_again_writes_only_what_is_new(storage, course, story):

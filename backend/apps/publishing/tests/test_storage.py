@@ -4,7 +4,7 @@ import pytest
 
 from apps.publishing.storage import FilesystemStorage
 
-HEADERS = {"content_type": "application/json", "cache_control": "no-store"}
+HEADERS = {"content_type": "application/json"}
 
 
 @pytest.fixture
