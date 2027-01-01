@@ -274,7 +274,7 @@ void main() {
       );
       final database = container.read(databaseProvider);
       await (database.update(database.lexemeState)..where((word) => word.lexeme.equals('bus|NOUN'))).write(
-        const LexemeStateCompanion(box: Value(BoxScheduler.learned), dueDay: Value(null)),
+        LexemeStateCompanion(box: Value(BoxScheduler.learned), dueDay: const Value(null)),
       );
       await tester.pumpAndSettle();
       expect(
