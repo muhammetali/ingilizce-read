@@ -34,6 +34,8 @@ class StoryPack {
       audio.startsWith(timings.audioHash) &&
       wordsAudio.startsWith(words.audioHash);
 
+  /// Everything that the reader and the quiz look up by a number is there. They read without asking again: a pack
+  /// that got past here and did not hold together would stop them with an error that no screen knows.
   void _check() {
     final sameStory = {base.storyId, support.storyId, timings.storyId, words.storyId}.length == 1;
     final lengths = {
@@ -46,25 +48,50 @@ class StoryPack {
         sameStory &&
         timings.voice == words.voice &&
         lengths == 1 &&
+        base.paragraphs.every((paragraph) => paragraph.every(_isSentence)) &&
         base.questions.length == support.questions.length &&
-        base.questions.every((question) => question.evidenceSentence < base.sentences.length) &&
+        base.questions.every(
+          (question) => _isSentence(question.evidenceSentence) && _isIn(question.answer, question.options.length),
+        ) &&
         support.vocabItems.every(_wordFits) &&
+        // [start, end]
+        words.clips.every((clip) => clip.length == 2) &&
         Iterable<int>.generate(base.sentences.length).every(_sentenceFits);
     if (!fits) throw IntegrityFailure(base.storyId);
   }
 
+  static bool _isIn(int index, int length) => index >= 0 && index < length;
+
+  bool _isSentence(int index) => _isIn(index, base.sentences.length);
+
   bool _wordFits(SupportVocabItem item) =>
-      item.sentenceIndex < base.sentences.length && item.tokenIndex < base.sentences[item.sentenceIndex].tokens.length;
+      _isSentence(item.sentenceIndex) &&
+      _isIn(item.tokenIndex, base.sentences[item.sentenceIndex].tokens.length) &&
+      _isIn(item.answer, item.options.length);
 
   bool _sentenceFits(int index) {
     final sentence = base.sentences[index];
     final help = support.sentences[index];
-    final words = {
-      sentence.tokens.length,
-      help.tokens.length,
-      timings.sentences[index].tokens.length,
-      this.words.sentences[index].length,
-    };
-    return words.length == 1 && sentence.chunks.length == help.chunks.length;
+    final times = timings.sentences[index].tokens;
+    final sounds = this.words.sentences[index];
+    final words = sentence.tokens.length;
+    // The places are counted in characters, as the publisher counts them.
+    final characters = sentence.text.runes.length;
+    var end = 0;
+    bool inItsPlace(BaseToken token) {
+      // In the order of the text, none inside another.
+      final fits = token.start >= end && token.end >= token.start && token.end <= characters;
+      end = token.end;
+      return fits;
+    }
+
+    return {words, help.tokens.length, times.length, sounds.length}.length == 1 &&
+        sentence.chunks.length == help.chunks.length &&
+        sentence.tokens.every(inItsPlace) &&
+        sentence.chunks.every((chunk) => _isIn(chunk.startToken, words) && _isIn(chunk.endToken, words)) &&
+        sentence.chunks.every((chunk) => chunk.startToken <= chunk.endToken) &&
+        // [word, start, end]
+        times.every((time) => time.length == 3) &&
+        sounds.every((clip) => _isIn(clip, this.words.clips.length));
   }
 }

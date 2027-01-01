@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor;
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/core/content/catalog_sync.dart';
 import 'package:litline/core/content/stored_stories.dart';
 import 'package:litline/core/content/story_opener.dart';
+import 'package:litline/core/database/database.dart';
 import 'package:litline/core/network/failures.dart';
 
 import 'support/app.dart';
@@ -104,6 +107,34 @@ void main() {
     expect((await opener.open('story-1', wantedVoice: 'en-us-2')).voice, 'en-us-2');
   });
 
+  test('a story that does not hold together says so, as everything else that cannot be read', () async {
+    final words = contractSample('words');
+    // A word whose sound is a recording that is not there.
+    ((words['sentences']! as List<Object?>).first! as List<Object?>)[0] = 99;
+    await publish(content.stories(1, layers: {'words': words}));
+    await expectLater(opener.open('story-1'), throwsA(isA<IntegrityFailure>()));
+    await expectLater(opener.openAnew('story-1'), throwsA(isA<IntegrityFailure>()));
+    expect(await opener.openStored('story-1'), isNull);
+  });
+
+  test('a story that leaves the phone while it is opened is fetched again', () async {
+    final leaving = _Leaving();
+    final container = appContainer(
+      content,
+      files: files,
+      open: () => AppDatabase(NativeDatabase.memory().interceptWith(leaving)),
+    );
+    content.publish(content.stories(1));
+    await container.read(catalogSyncProvider.notifier).again();
+    final opener = container.read(storyOpenerProvider);
+    await opener.open('story-1');
+    content.asked.clear();
+    // It is seen to be there, and is gone when it is read.
+    leaving.after = 1;
+    expect((await opener.open('story-1')).story.title, 'The Wrong Bus');
+    expect(content.asked, hasLength(6));
+  });
+
   test('a story can be fetched anew, whatever is there', () async {
     await publish(content.stories(1));
     final before = await opener.open('story-1');
@@ -149,4 +180,18 @@ void main() {
     await publish(content.stories(1, title: 'The Right Bus'));
     expect(files.contents, hasLength(6));
   });
+}
+
+/// Answers once that no file is on the phone: to the question about them that comes after [after] others.
+class _Leaving extends QueryInterceptor {
+  int? after;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    if (after case final left? when statement.contains('FROM "downloads"')) {
+      after = left == 0 ? null : left - 1;
+      if (left == 0) return const [];
+    }
+    return super.runSelect(executor, statement, args);
+  }
 }

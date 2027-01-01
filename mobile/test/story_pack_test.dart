@@ -56,6 +56,61 @@ void main() {
       );
     }
 
+    // What the reader and the quiz look up by number has to be there, or they would stop where nobody expects it.
+    Json first(Json layer, String list) => (layer[list]! as List<Object?>).first! as Json;
+    Json word(Json layer) => first(sentence(layer, 0), 'tokens');
+    for (final (name, start, end) in [('ends after its sentence', 0, 99), ('ends before it begins', 5, 4)]) {
+      refuses('a word that $name', 'base', (json) => word(json).addAll({'start': start, 'end': end}));
+    }
+    refuses('a word that begins before its sentence', 'base', (json) => word(json)['start'] = -1);
+    for (final (name, start, end) in [('reaches beyond its sentence', 1, 9), ('ends before it begins', 2, 1)]) {
+      refuses(
+        'a phrase that $name',
+        'base',
+        (json) => first(sentence(json, 0), 'chunks').addAll({'start_token': start, 'end_token': end}),
+      );
+    }
+    for (final sentence in [2, -1]) {
+      refuses('a paragraph with sentence $sentence, which is not there', 'base', (json) {
+        json['paragraphs'] = [
+          [0, sentence],
+        ];
+      });
+    }
+    for (final answer in [3, -1]) {
+      refuses(
+        'a question whose answer is option $answer, which is not there',
+        'base',
+        (json) => first(json, 'questions')['answer'] = answer,
+      );
+      refuses(
+        'a word to ask for whose answer is option $answer, which is not there',
+        'support',
+        (json) => first(json, 'vocab_items')['answer'] = answer,
+      );
+    }
+    refuses(
+      'an answer from a sentence before the first',
+      'base',
+      (json) => first(json, 'questions')['evidence_sentence'] = -1,
+    );
+    for (final key in ['sentence_index', 'token_index']) {
+      refuses(
+        'a word to ask for before the first, by its $key',
+        'support',
+        (json) => first(json, 'vocab_items')[key] = -1,
+      );
+    }
+    refuses('a word without the time it ends', 'timings', (json) {
+      (sentence(json, 0)['tokens']! as List<Object?>)[0] = [0, 200];
+    });
+    for (final clip in [10, -1]) {
+      refuses('a word whose sound is recording $clip, which is not there', 'words', (json) {
+        ((json['sentences']! as List<Object?>).first! as List<Object?>)[0] = clip;
+      });
+    }
+    refuses('a recording without its end', 'words', (json) => (json['clips']! as List<Object?>)[0] = [320]);
+
     test('refuses a form it does not know', () {
       expect(
         () => StoryPack.read(pack('base', (json) => json['schema'] = 99)),

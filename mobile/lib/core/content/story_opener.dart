@@ -133,27 +133,29 @@ class StoredStoryOpener implements StoryOpener {
   Future<OpenStory> _read(StoryRow row, String voice, Failure? shortfall) async {
     final files = _ref.read(contentFilesProvider);
     final stored = await _ref.read(storedStoriesProvider).of(row.id);
-    String ofVoice(DownloadKind kind) => stored.ofVoice(kind, voice)!.name;
+    // Seen a moment ago, and gone now: the catalog let the story go meanwhile, or the reader took it off the phone.
+    DownloadRow there(DownloadRow? file) => file ?? (throw IntegrityFailure(row.id));
+    DownloadRow ofVoice(DownloadKind kind) => there(stored.ofVoice(kind, voice));
+    final base = there(stored[DownloadKind.base]);
+    final audio = ofVoice(DownloadKind.audio);
+    final wordsAudio = ofVoice(DownloadKind.wordsAudio);
     final pack = await files.open([
-      stored[DownloadKind.base]!.name,
-      stored[DownloadKind.support]!.name,
-      ofVoice(DownloadKind.timings),
-      ofVoice(DownloadKind.words),
+      base.name,
+      there(stored[DownloadKind.support]).name,
+      ofVoice(DownloadKind.timings).name,
+      ofVoice(DownloadKind.words).name,
     ], StoryPack.read);
-    final madeForEachOther = pack.madeFor(
-      base: stored[DownloadKind.base]!.sha256,
-      audio: stored.ofVoice(DownloadKind.audio, voice)!.sha256,
-      wordsAudio: stored.ofVoice(DownloadKind.wordsAudio, voice)!.sha256,
-    );
-    if (!madeForEachOther) throw IntegrityFailure(row.id);
+    if (!pack.madeFor(base: base.sha256, audio: audio.sha256, wordsAudio: wordsAudio.sha256)) {
+      throw IntegrityFailure(row.id);
+    }
     return OpenStory(
       row: row,
       pack: pack,
       story: readerStory(pack),
       voice: voice,
       shortfall: shortfall,
-      audio: FileAudio(await files.pathOf(ofVoice(DownloadKind.audio))),
-      words: FileAudio(await files.pathOf(ofVoice(DownloadKind.wordsAudio))),
+      audio: FileAudio(await files.pathOf(audio.name)),
+      words: FileAudio(await files.pathOf(wordsAudio.name)),
     );
   }
 }
