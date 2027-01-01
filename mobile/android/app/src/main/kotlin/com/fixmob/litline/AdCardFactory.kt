@@ -2,6 +2,7 @@ package com.fixmob.litline
 
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -30,7 +31,7 @@ class AdCardFactory(private val context: Context) : NativeAdFactory {
         val title = text(ad.headline, look, size = "titleSize", color = "ink")
         val body = text(ad.body, look, size = "bodySize", color = "pencil", lines = look.number("bodyLines").toInt())
         val action = text(ad.callToAction, look, size = "actionSize", color = "pen").apply {
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = look.typeface("actionWeight")
             gravity = Gravity.CENTER_VERTICAL
             minHeight = look.pixels("action")
         }
@@ -83,6 +84,14 @@ class AdCardFactory(private val context: Context) : NativeAdFactory {
         fun number(name: String) = (options.getValue(name) as Number).toDouble()
 
         fun color(name: String) = (options.getValue(name) as Number).toInt()
+
+        /** Before Android 9 the letters of the phone are either regular or bold. */
+        fun typeface(name: String): Typeface =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                Typeface.create(Typeface.DEFAULT, number(name).toInt(), false)
+            } else {
+                Typeface.DEFAULT_BOLD
+            }
 
         fun pixels(name: String) = (number(name) * context.resources.displayMetrics.density).roundToInt()
     }

@@ -27,6 +27,7 @@ import 'package:litline/l10n/generated/app_localizations.dart';
       'titleSize': sizeOf(AppText.body),
       'bodySize': sizeOf(AppText.bodySmall),
       'actionSize': sizeOf(AppText.label),
+      'actionWeight': AppText.label.fontWeight!.value,
       'bodyLines': bodyLines,
       'icon': _icon,
       'action': action,

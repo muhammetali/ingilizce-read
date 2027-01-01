@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:api_client/api_client.dart';
 import 'package:clock/clock.dart';
@@ -468,6 +469,19 @@ void main() {
       expect(old.isDisposed, isTrue);
       expect(now.look.options, containsPair('paper', AppColors.night.paper.toARGB32()));
       expect(now.look.options, containsPair('label', 'Reklam'));
+    });
+
+    testWidgets('both phones draw it from just what the app tells them', (tester) async {
+      await open(tester);
+      final told = ads().cards.last.look.options.keys.toSet();
+      final name = RegExp(r'(?:look\.\w+\(|(?:size|color)(?:: | = ))"(\w+)"');
+      for (final drawer in [
+        'android/app/src/main/kotlin/com/fixmob/litline/AdCardFactory.kt',
+        'ios/Runner/AdCardFactory.swift',
+      ]) {
+        final asked = {for (final match in name.allMatches(File(drawer).readAsStringSync())) match[1]!};
+        expect(asked, told, reason: drawer);
+      }
     });
   });
 }

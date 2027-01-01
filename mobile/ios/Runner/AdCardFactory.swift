@@ -12,7 +12,7 @@ final class AdCardFactory: NSObject, FLTNativeAdFactory {
     let label = text(look.text("label"), look, size: "labelSize", color: "pencil")
     let title = text(ad.headline, look, size: "titleSize", color: "ink")
     let body = text(ad.body, look, size: "bodySize", color: "pencil", lines: Int(look.number("bodyLines")))
-    let action = text(ad.callToAction, look, size: "actionSize", color: "pen", weight: .semibold)
+    let action = text(ad.callToAction, look, size: "actionSize", color: "pen", weight: look.weight("actionWeight"))
     action.heightAnchor.constraint(greaterThanOrEqualToConstant: look.number("action")).isActive = true
 
     let head = UIStackView(arrangedSubviews: [title])
@@ -70,6 +70,16 @@ private struct Look {
   func text(_ name: String) -> String { options[name] as? String ?? "" }
 
   func number(_ name: String) -> CGFloat { CGFloat((options[name] as? NSNumber)?.doubleValue ?? 0) }
+
+  /// UIKit names the weights that Flutter counts: 400 is regular, 600 is semibold.
+  func weight(_ name: String) -> UIFont.Weight {
+    switch number(name) {
+    case ..<500: .regular
+    case ..<600: .medium
+    case ..<700: .semibold
+    default: .bold
+    }
+  }
 
   func color(_ name: String) -> UIColor {
     let argb = (options[name] as? NSNumber)?.uint32Value ?? 0
