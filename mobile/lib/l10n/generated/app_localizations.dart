@@ -226,10 +226,10 @@ abstract class AppLocalizations {
   /// **'{total} cümleden {done} tanesi okundu'**
   String story_position_label(int done, int total);
 
-  /// A story on its way to the phone, said to a screen reader
+  /// A story on its way to the phone, said to a screen reader; a tap on its row stops it
   ///
   /// In tr, this message translates to:
-  /// **'İndiriliyor'**
+  /// **'İndiriliyor. Durdurmak için dokun.'**
   String get library_story_downloading;
 
   /// A story that is not on the phone, said to a screen reader

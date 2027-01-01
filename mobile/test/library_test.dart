@@ -372,6 +372,54 @@ void main() {
       expect(rowIn(tester, 'First').status, isA<StoryReady>(), reason: 'it has arrived all the same');
     });
 
+    testWidgets('stops a story that is on its way, without a word', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final container = await openApp(tester, content..publish(content.stories(1)));
+      final answer = Completer<void>();
+      content.hold = answer.future;
+      await tester.tap(rowOf('The Wrong Bus'));
+      await tester.pumpAndSettle();
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryDownloading>());
+      expect(
+        tester.getSemantics(rowOf('The Wrong Bus')).label,
+        contains('İndiriliyor. Durdurmak için dokun.'),
+        reason: 'a screen reader says what a tap does now',
+      );
+      // Not the second half of a double tap: the reader has looked at it for a while.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(rowOf('The Wrong Bus'));
+      await tester.pumpAndSettle();
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryNotDownloaded>());
+      expect(container.read(storyDownloadsProvider), isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(reader(tester), isNull);
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryNotDownloaded>(), reason: 'nothing came after all');
+      // The next tap brings it as if nothing had been.
+      content.hold = null;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(rowOf('The Wrong Bus'));
+      await tester.pumpAndSettle();
+      expect(reader(tester)?.storyId, 'story-1');
+      semantics.dispose();
+    });
+
+    testWidgets('twice in a row is one tap: the second does not stop what the first began', (tester) async {
+      await openApp(tester, content..publish(content.stories(1)));
+      final answer = Completer<void>();
+      content.hold = answer.future;
+      await tester.tap(rowOf('The Wrong Bus'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryDownloading>());
+      await tester.tap(rowOf('The Wrong Bus'));
+      await tester.pumpAndSettle();
+      expect(rowIn(tester, 'The Wrong Bus').status, isA<StoryDownloading>());
+      answer.complete();
+      await tester.pumpAndSettle();
+      expect(reader(tester)?.storyId, 'story-1');
+    });
+
     for (final (name, leave) in [
       ('to another tab', (WidgetTester tester) => tester.tap(find.byIcon(Icons.insights_rounded))),
       ('to the levels', (WidgetTester tester) => tester.tap(levelButton)),

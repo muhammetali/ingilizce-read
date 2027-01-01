@@ -93,7 +93,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get library_story_downloading => 'İndiriliyor';
+  String get library_story_downloading => 'İndiriliyor. Durdurmak için dokun.';
 
   @override
   String get library_story_not_downloaded => 'İndirilmemiş';
