@@ -10,11 +10,13 @@ import 'package:litline/app/router.dart';
 import 'package:litline/core/config/remote_config.dart';
 import 'package:litline/core/content/story_opener.dart';
 import 'package:litline/core/database/database.dart' hide StoryRow;
+import 'package:litline/core/database/tables.dart' show EventType;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
 import 'package:litline/features/ads/application/ad_history.dart';
 import 'package:litline/features/ads/application/ad_network.dart';
+import 'package:litline/features/ads/application/ads.dart';
 import 'package:litline/features/ads/presentation/ad_place.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
 import 'package:litline/features/quiz/presentation/question_page.dart';
@@ -162,6 +164,42 @@ void main() {
       expect(ad.isDisposed, isTrue);
     });
 
+    testWidgets('a second tap while the ad comes up does not open the next story behind it', (tester) async {
+      final container = await open(tester);
+      await openQuiz(tester, container);
+      await answerAll(tester);
+      await tester.tap(find.text('Sıradaki hikâye'));
+      await tester.tap(find.text('Sıradaki hikâye'));
+      await tester.pumpAndSettle();
+      final ad = ads().covers.single;
+      expect(ad.isShown, isTrue);
+      expect(find.byType(ReaderScreen), findsNothing, reason: 'nothing goes on behind the ad');
+      ad.close();
+      await tester.pumpAndSettle();
+      expect(tester.widget<ReaderScreen>(find.byType(ReaderScreen)).storyId, 'story-2');
+      final database = container.read(databaseProvider);
+      final opened = [
+        for (final event in await database.select(database.events).get())
+          if (event.type == EventType.storyOpened && event.storyId == 'story-2') event,
+      ];
+      expect(opened, hasLength(1), reason: 'the next story is opened once');
+    });
+
+    testWidgets('an ad that never says it is over does not keep the reader for ever', (tester) async {
+      final container = await open(tester);
+      await openQuiz(tester, container);
+      await answerAll(tester);
+      await tap(tester, 'Sıradaki hikâye');
+      final ad = ads().covers.single;
+      expect(ad.isShown, isTrue);
+      await tester.pump(Ads.longestAd - const Duration(seconds: 1));
+      expect(find.byType(ReaderScreen), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(ad.isDisposed, isTrue);
+    });
+
     testWidgets('the next one comes after enough stories and minutes', (tester) async {
       var now = DateTime(2027, 1, 5, 20);
       await withClock(Clock(() => now), () async {
@@ -200,6 +238,9 @@ void main() {
           .select(container.read(databaseProvider).lastInterstitial)
           .getSingle();
       expect(last.storiesFinished, 3);
+      // The test leaves nothing on the screen: an ad that stays is waited for, for a while.
+      ads().covers.single.close();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('there is none for whoever leaves without the questions', (tester) async {
@@ -270,6 +311,51 @@ void main() {
       expect(ads().covers, hasLength(1));
     });
 
+    /// The server changes one of its limits. The gate that was asked a moment ago is not the gate of the app any more.
+    Future<void> changeTheRules(WidgetTester tester, ProviderContainer container) async {
+      const other = RemoteConfig(
+        adsEnabled: true,
+        interstitialMinIntervalS: 600,
+        interstitialMinStories: 2,
+        nativeAdFirstRow: 5,
+        nativeAdEveryRows: 12,
+      );
+      await container.read(remoteConfigStoreProvider).save(other);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the reader goes on after the question although the rules have changed meanwhile', (tester) async {
+      useLongPhone(tester);
+      final container = await open(tester);
+      await openQuiz(tester, container);
+      final question = ads().questions.single;
+      await answerAll(tester);
+      await tap(tester, 'Kütüphaneye dön');
+      expect(question.isShown, isTrue);
+      await changeTheRules(tester, container);
+      final before = ads().consents;
+      ads().allowed = asked;
+      question.close();
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(ads().consents, before + 1, reason: 'what holds now is asked for anew');
+    });
+
+    testWidgets('a question that never says it is answered does not keep the reader for ever', (tester) async {
+      useLongPhone(tester);
+      final container = await open(tester);
+      await openQuiz(tester, container);
+      final question = ads().questions.single;
+      await answerAll(tester);
+      await tap(tester, 'Kütüphaneye dön');
+      expect(question.isShown, isTrue);
+      await tester.pump(Ads.longestQuestion - const Duration(seconds: 1));
+      expect(find.byType(ResultPage), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    });
+
     testWidgets('nobody waits for the question, and without an answer there are no ads', (tester) async {
       useLongPhone(tester);
       ads().hold = Completer();
@@ -292,6 +378,23 @@ void main() {
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect((ads().changes, ads().consents), (1, 2), reason: 'what holds now is asked for anew');
+    });
+
+    testWidgets('a changed answer is asked for anew although the rules have changed meanwhile', (tester) async {
+      ads().allowed = asked;
+      final container = await open(tester);
+      unawaited(container.read(routerProvider).push(Paths.settings));
+      await tester.pumpAndSettle();
+      final row = find.text('Reklam tercihleri');
+      await tester.scrollUntilVisible(row, 100);
+      final answering = ads().answering = Completer();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await changeTheRules(tester, container);
+      final before = ads().consents;
+      answering.complete();
+      await tester.pumpAndSettle();
+      expect((ads().changes, ads().consents), (1, before + 1));
     });
 
     testWidgets('elsewhere the settings do not speak of it', (tester) async {

@@ -70,15 +70,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Paths.quiz,
-        builder: (context, state) => QuizScreen(
-          storyId: state.pathParameters[Paths.storyId]!,
-          onClose: () => _leave(context),
-          onGoOn: (next) async {
-            await ref.read(adGateProvider).quizLeft();
-            if (!context.mounted) return;
-            next == null ? _leave(context) : context.pushReplacement(Paths.toReader(next));
-          },
-        ),
+        builder: (context, state) => _QuizPage(storyId: state.pathParameters[Paths.storyId]!),
       ),
       GoRoute(
         path: Paths.reviewSession,
@@ -153,6 +145,38 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..onDispose(changes.dispose);
   return router;
 });
+
+/// The questions about a story. The reader leaves them through the gate of the ads, once.
+class _QuizPage extends ConsumerStatefulWidget {
+  const _QuizPage({required this.storyId});
+
+  final String storyId;
+
+  @override
+  ConsumerState<_QuizPage> createState() => _QuizPageState();
+}
+
+class _QuizPageState extends ConsumerState<_QuizPage> {
+  bool _isLeaving = false;
+
+  /// Something may cover the screen first. A second tap while it comes up says nothing new: nothing opens behind it.
+  Future<void> _goOn(String? next) async {
+    if (_isLeaving) return;
+    _isLeaving = true;
+    try {
+      await ref.read(adGateProvider).quizLeft();
+    } on Object {
+      _isLeaving = false;
+      rethrow;
+    }
+    if (!mounted) return;
+    next == null ? _leave(context) : context.pushReplacement(Paths.toReader(next));
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      QuizScreen(storyId: widget.storyId, onClose: () => _leave(context), onGoOn: _goOn);
+}
 
 /// Leaves a page that fills the screen.
 void _leave(BuildContext context) => context.canPop() ? context.pop() : context.go(Paths.library);

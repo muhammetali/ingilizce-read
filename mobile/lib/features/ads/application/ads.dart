@@ -15,14 +15,21 @@ import 'package:litline/features/ads/presentation/ad_place.dart';
 
 /// The gate while the rules allow ads.
 class Ads implements AdGate {
-  const Ads(this._ref, this._state, this._config, this._consent);
+  const Ads(this._providers, this._state, this._config, this._consent);
 
-  final Ref _ref;
+  /// How long an ad may cover the screen before the reader goes on without its word that it is over.
+  static const longestAd = Duration(minutes: 2);
+
+  /// The same for the question to the reader, who may take their time over it.
+  static const longestQuestion = Duration(minutes: 10);
+
+  /// Not the Ref of the gate: the gate is made anew whenever the rules change, and what it shows may outlast it.
+  final ProviderContainer _providers;
   final AdState _state;
   final RemoteConfig _config;
   final Consent _consent;
 
-  AdStock get _stock => _ref.read(adStockProvider);
+  AdStock get _stock => _providers.read(adStockProvider);
 
   bool get _isDue => _consent.allowsAds && shouldShowInterstitial(_state, _config, clock.now());
 
@@ -42,22 +49,26 @@ class Ads implements AdGate {
     if (_consent.isOpen) {
       final question = _stock.takeQuestion();
       if (question == null) return;
-      await _show(question);
-      _ref.invalidate(consentProvider);
+      await _show(question, atMost: longestQuestion);
+      _providers.invalidate(consentProvider);
     } else if (_isDue) {
       final ad = _stock.takeInterstitial();
       if (ad == null) return;
       // First: what cannot be written down would come back too soon.
-      final history = _ref.read(adHistoryProvider);
-      await _show(ad, before: () => history.interstitialShown(finished: _state.finished));
+      final history = _providers.read(adHistoryProvider);
+      await _show(
+        ad,
+        atMost: longestAd,
+        before: () => history.interstitialShown(finished: _state.finished),
+      );
     }
   }
 
-  /// Whatever goes wrong, the reader goes on.
-  Future<void> _show(Cover cover, {Future<void> Function()? before}) async {
+  /// Whatever goes wrong, the reader goes on, and after [atMost] without a word from what covers the screen as well.
+  Future<void> _show(Cover cover, {required Duration atMost, Future<void> Function()? before}) async {
     try {
       await before?.call();
-      await cover.show();
+      await cover.show().timeout(atMost);
     } on Object catch (error, stack) {
       logError(error, stack);
     } finally {
@@ -76,11 +87,11 @@ class Ads implements AdGate {
 
   Future<void> _changeChoices() async {
     try {
-      await _ref.read(adNetworkProvider).changeAnswer();
+      await _providers.read(adNetworkProvider).changeAnswer();
     } on Object catch (error, stack) {
       logError(error, stack);
     }
-    _ref.invalidate(consentProvider);
+    _providers.invalidate(consentProvider);
   }
 }
 
@@ -94,5 +105,5 @@ final adsProvider = Provider<AdGate>((ref) {
   final state = ref.watch(adStateProvider).value;
   if (state == null || !mayShowAds(state, config)) return const NoAds();
   final consent = ref.watch(consentProvider).value;
-  return consent == null ? const NoAds() : Ads(ref, state, config, consent);
+  return consent == null ? const NoAds() : Ads(ref.container, state, config, consent);
 });

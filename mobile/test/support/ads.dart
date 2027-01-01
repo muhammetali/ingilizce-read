@@ -33,8 +33,14 @@ class FakeAds implements AdNetwork {
   @override
   Future<Cover?> loadQuestion() => _load(FakeCover.new, questions);
 
+  /// While it is open, the reader has what they answered before them, to change it.
+  Completer<void>? answering;
+
   @override
-  Future<void> changeAnswer() async => changes++;
+  Future<void> changeAnswer() async {
+    changes++;
+    await answering?.future;
+  }
 
   @override
   Future<void> start() async {
