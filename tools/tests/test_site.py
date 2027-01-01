@@ -101,6 +101,17 @@ def test_the_app_opens_a_page_that_is_there(text):
         assert (SITE / f"{json.loads(texts.read_text())[text]}.html").is_file(), texts.name
 
 
+def test_the_word_mark_is_as_large_as_in_the_app_and_as_it_is_drawn():
+    header = (SITE / "parts/header.html").read_text()
+    size = re.search(r'<img src="/brand/wordmark\.svg" alt="Litline" width="(\d+)" height="(\d+)">', header)
+    width, height = map(int, size.groups())
+    metrics = (SITE.parent / "packages/design_system/lib/src/metrics.dart").read_text()
+    assert f"static const wordmark = Size({width}, {height});" in metrics
+    # The browser keeps this room free until the drawing is there; afterwards nothing on the page moves.
+    drawn = re.search(r'viewBox="\S+ \S+ ([\d.]+) ([\d.]+)"', (SITE / "brand/wordmark.svg").read_text())
+    assert height == round(width * float(drawn[2]) / float(drawn[1]))
+
+
 def test_only_one_part_says_where_the_app_is_to_be_had():
     """The front page and the page that an old version of the app opens. The shops are named in one place."""
     part = '{{include "/parts/stores.html"}}'
