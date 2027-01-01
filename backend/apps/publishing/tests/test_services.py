@@ -3,6 +3,7 @@ import json
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import OperationalError, connection
 
 from apps.audio.models import Voice
 from apps.audio.tests.factories import make_voice
@@ -21,14 +22,16 @@ pytestmark = pytest.mark.django_db
 
 
 class Recorder(FilesystemStorage):
-    """Remembers what was written, and can break at one write."""
+    """Remembers what was written, and can break at one write: for that write alone, or from then on."""
 
     def __init__(self, root):
         super().__init__(root)
-        self.writes, self.types, self.break_at = [], {}, None
+        self.writes, self.types, self.break_at, self.stays_down = [], {}, None, False
 
     def write(self, path, source, *, content_type):
         if self.break_at == len(self.writes):
+            if not self.stays_down:
+                self.break_at = None
             raise OSError("the connection is gone")
         super().write(path, source, content_type=content_type)
         self.writes.append(path)
@@ -130,12 +133,102 @@ def test_a_failure_at_any_moment_leaves_the_readers_and_the_records_as_they_were
         with pytest.raises(OSError, match="connection is gone"):
             publish_course(course, storage=storage)
         assert storage.read(pointer_path(course.code)) == before
+        # The list of the courses is the other file that readers see at once: it holds what it held before.
+        assert storage.read(COURSE_INDEX_PATH) == b"{}", moment
         assert [release.version for release in Release.objects.filter(is_current=True)] == [1]
         second.refresh_from_db()
         assert second.status == Story.Status.APPROVED
     storage.break_at = None
     publish_course(course, storage=storage)
     assert len(current(storage, course).stories) == 2
+    assert CourseIndex.model_validate_json(storage.read(COURSE_INDEX_PATH)).courses[0].title == "New title"
+
+
+def test_a_first_publication_that_fails_at_the_pointer_leaves_no_list_with_the_course(storage, course, story):
+    """The list would name a course whose pointer is not there."""
+    storage.break_at = 8
+    with pytest.raises(OSError, match="connection is gone"):
+        publish_course(course, storage=storage)
+    assert storage.writes[-1] == COURSE_INDEX_PATH
+    assert not storage.exists(COURSE_INDEX_PATH)
+    assert not storage.exists(pointer_path(course.code))
+    assert not Release.objects.exists()
+
+
+def lose_the_records_once(monkeypatch):
+    """The database fails when the outermost block of what follows is to be kept, as a lost connection would."""
+    opened, lost = [], []
+    savepoint, keep = connection.savepoint, connection.savepoint_commit
+
+    def remember():
+        opened.append(savepoint())
+        return opened[-1]
+
+    def refuse(sid):
+        if sid == opened[0] and not lost:
+            lost.append(sid)
+            raise OperationalError("the database is gone")
+        keep(sid)
+
+    monkeypatch.setattr(connection, "savepoint", remember)
+    monkeypatch.setattr(connection, "savepoint_commit", refuse)
+    return lost
+
+
+@pytest.mark.parametrize("go_back", [False, True], ids=["a publication", "going back"])
+def test_records_that_cannot_be_kept_take_the_pointer_and_the_list_back(
+    storage, course, unit, story, monkeypatch, go_back
+):
+    """The pointer is written before the records are kept. If they are not kept, readers get back what they had."""
+    first = publish_course(course, storage=storage).release
+    if go_back:
+        publish_course(course, storage=storage)
+    else:
+        make_ready_story(course, unit, order=2)
+    in_place = (pointer_path(course.code), COURSE_INDEX_PATH)
+    before = {path: storage.read(path) for path in in_place}
+    type(course).objects.filter(pk=course.pk).update(title="New title")
+    lost = lose_the_records_once(monkeypatch)
+    with pytest.raises(OperationalError, match="database is gone"):
+        make_current(first, storage=storage) if go_back else publish_course(course, storage=storage)
+    assert len(lost) == 1
+    assert set(storage.writes[-4:]) == set(in_place)  # written, and written back
+    assert {path: storage.read(path) for path in in_place} == before
+    assert Release.objects.get(is_current=True).version == (2 if go_back else 1)
+    monkeypatch.undo()
+    make_current(first, storage=storage) if go_back else publish_course(course, storage=storage)
+    assert current(storage, course).version == (1 if go_back else 2)
+    assert CourseIndex.model_validate_json(storage.read(COURSE_INDEX_PATH)).courses[0].title == "New title"
+
+
+def test_a_first_publication_whose_records_cannot_be_kept_takes_its_pointer_away(storage, course, story, monkeypatch):
+    lose_the_records_once(monkeypatch)
+    with pytest.raises(OperationalError, match="database is gone"):
+        publish_course(course, storage=storage)
+    assert not storage.exists(pointer_path(course.code))
+    assert not storage.exists(COURSE_INDEX_PATH)
+    assert not Release.objects.exists()
+
+
+def test_a_storage_that_stays_down_fails_with_its_first_error_and_the_next_publication_mends_it(
+    storage, course, unit, story, caplog
+):
+    publish_course(course, storage=storage)
+    before = storage.read(pointer_path(course.code))
+    make_ready_story(course, unit, order=2)
+    type(course).objects.filter(pk=course.pk).update(title="New title")
+    storage.writes.clear()
+    storage.break_at, storage.stays_down = 8, True
+    with pytest.raises(OSError, match="connection is gone"):
+        publish_course(course, storage=storage)
+    # The list could not be put back, and that is said; the pointer never moved and the records are as before.
+    assert f"{COURSE_INDEX_PATH} could not be put back" in caplog.text
+    assert storage.read(pointer_path(course.code)) == before
+    assert Release.objects.get(is_current=True).version == 1
+    storage.break_at = None
+    publish_course(course, storage=storage)
+    assert len(current(storage, course).stories) == 2
+    assert CourseIndex.model_validate_json(storage.read(COURSE_INDEX_PATH)).courses[0].title == "New title"
 
 
 def test_a_file_that_was_stored_wrongly_stops_the_publication(storage, course, story, monkeypatch):

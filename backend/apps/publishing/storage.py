@@ -21,6 +21,9 @@ class PublishStorage(Protocol):
     def open(self, path: str) -> BinaryIO:
         """The file from its start, to be read part by part and closed."""
 
+    def delete(self, path: str) -> None:
+        """Afterwards there is no such file. There may have been none."""
+
     def write(self, path: str, source: BinaryIO, *, content_type: str) -> None:
         """Takes the content part by part. Afterwards readers see the whole file; until then the old one or none.
 
@@ -43,6 +46,9 @@ class FilesystemStorage:
 
     def open(self, path: str) -> BinaryIO:
         return self._file(path).open("rb")
+
+    def delete(self, path: str) -> None:
+        self._file(path).unlink(missing_ok=True)
 
     def write(self, path: str, source: BinaryIO, *, content_type: str) -> None:
         target = self._file(path)

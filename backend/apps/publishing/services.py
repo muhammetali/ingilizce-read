@@ -1,11 +1,14 @@
 """Publishing a course, and going back to an earlier catalog.
 
 Files first, then the catalog, and `current.json` last: until it changes, readers keep what they have.
-The records are written before it in the same transaction, so a failure leaves both sides as they were.
+The records are written before it in the same transaction, so a failure leaves both sides as they were: also one
+after the pointer was written, for the two files that change in place are then put back (`_InPlace`).
 """
 
 import io
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import BinaryIO
@@ -65,45 +68,87 @@ class Changes:
     """Not even a text of a level or a unit is different."""
 
 
-@transaction.atomic
 def publish_course(
     course: Course, *, user=None, notes: str = "", storage: PublishStorage | None = None
 ) -> PublishResult:
     """Publish every approved story of a course and make the new catalog the current one."""
-    storage = storage or publish_storage()
-    course = _locked(course)
-    manifest, packages, skipped = _next_catalog(course)
-    catalog = catalog_file(course.code, manifest.version, canonical_json(manifest))
-    for package in packages.values():
-        for file in package.files:
-            _write(storage, file)
-        _record(package, course.support_language)
-        if package.story.status != Story.Status.PUBLISHED:
-            change_status(package.story, Story.Status.PUBLISHED)
-    release = Release.objects.create(
-        course=course,
-        version=manifest.version,
-        manifest_path=catalog.path,
-        manifest_hash=catalog.ref.sha256,
-        manifest=manifest.model_dump(mode="json", by_alias=True),
-        notes=notes,
-        created_by=user,
-    )
-    _switch_to(release, storage)
+    with _all_or_nothing(storage or publish_storage()) as in_place:
+        course = _locked(course)
+        manifest, packages, skipped = _next_catalog(course)
+        catalog = catalog_file(course.code, manifest.version, canonical_json(manifest))
+        for package in packages.values():
+            for file in package.files:
+                _write(in_place.storage, file)
+            _record(package, course.support_language)
+            if package.story.status != Story.Status.PUBLISHED:
+                change_status(package.story, Story.Status.PUBLISHED)
+        release = Release.objects.create(
+            course=course,
+            version=manifest.version,
+            manifest_path=catalog.path,
+            manifest_hash=catalog.ref.sha256,
+            manifest=manifest.model_dump(mode="json", by_alias=True),
+            notes=notes,
+            created_by=user,
+        )
+        _switch_to(release, in_place)
     logger.info("published %s: %d stories, %d skipped", release, len(manifest.stories), len(skipped))
     return PublishResult(release, skipped)
 
 
-@transaction.atomic
 def make_current(release: Release, *, storage: PublishStorage | None = None) -> None:
     """Go back (or forward) to a catalog that was published before. No file is deleted."""
-    storage = storage or publish_storage()
-    _locked(release.course)
-    release.refresh_from_db(fields=("is_current",))
-    if release.is_current:
-        raise ValidationError(f"“{release}” zaten geçerli.")
-    _switch_to(release, storage)
+    with _all_or_nothing(storage or publish_storage()) as in_place:
+        _locked(release.course)
+        release.refresh_from_db(fields=("is_current",))
+        if release.is_current:
+            raise ValidationError(f"“{release}” zaten geçerli.")
+        _switch_to(release, in_place)
     logger.info("switched to %s", release)
+
+
+class _InPlace:
+    """The two files that change in place, written so that they can be put back.
+
+    Readers see such a write at once, and the records are kept only when the transaction ends. Whatever fails in
+    between takes the records away again, and then these files have to say what they said before.
+    """
+
+    def __init__(self, storage: PublishStorage):
+        self.storage = storage
+        self._before: dict[str, bytes | None] = {}
+
+    def write(self, path: str, data: bytes) -> None:
+        before = self.storage.read(path) if self.storage.exists(path) else None
+        self.storage.write(path, io.BytesIO(data), content_type=JSON)
+        self._before.setdefault(path, before)
+
+    def put_back(self) -> None:
+        """The last one written first: the pointer before the list."""
+        for path, data in reversed(self._before.items()):
+            try:
+                if data is None:
+                    self.storage.delete(path)
+                else:
+                    self.storage.write(path, io.BytesIO(data), content_type=JSON)
+            except Exception:
+                logger.exception("%s could not be put back; the next publication writes it anew", path)
+
+
+@contextmanager
+def _all_or_nothing(storage: PublishStorage) -> Iterator[_InPlace]:
+    """The records and what readers see change together, or neither does.
+
+    The transaction ends in here, so that records which cannot be kept are noticed too. A caller that wraps this in
+    a transaction of its own ends it later, where nothing can be put back any more.
+    """
+    in_place = _InPlace(storage)
+    try:
+        with transaction.atomic():
+            yield in_place
+    except BaseException:
+        in_place.put_back()
+        raise
 
 
 def planned_changes(course: Course) -> Changes:
@@ -343,8 +388,9 @@ def _record(package: StoryPackage, language: Language) -> None:
         )
 
 
-def _switch_to(release: Release, storage: PublishStorage) -> None:
+def _switch_to(release: Release, in_place: _InPlace) -> None:
     """Make a release the current one: its catalog is in place, the records say so, and the pointer moves last."""
+    storage = in_place.storage
     data = canonical_json(release.manifest)
     if sha256(data) != release.manifest_hash:
         raise PublishError(f"The stored catalog of {release} is not the one that was published.")
@@ -357,9 +403,9 @@ def _switch_to(release: Release, storage: PublishStorage) -> None:
 
     index = canonical_json(_course_index())
     if not storage.exists(COURSE_INDEX_PATH) or storage.read(COURSE_INDEX_PATH) != index:
-        storage.write(COURSE_INDEX_PATH, io.BytesIO(index), content_type=JSON)
+        in_place.write(COURSE_INDEX_PATH, index)
     pointer = schemas.CatalogPointer(course=release.course.code, version=release.version, manifest=catalog.ref)
-    storage.write(pointer_path(release.course.code), io.BytesIO(canonical_json(pointer)), content_type=JSON)
+    in_place.write(pointer_path(release.course.code), canonical_json(pointer))
 
 
 def _course_index() -> schemas.CourseIndex:

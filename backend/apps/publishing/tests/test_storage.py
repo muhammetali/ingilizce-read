@@ -29,6 +29,14 @@ def test_a_written_file_can_be_read_by_everyone(storage):
     assert (storage.root / "v1/a/b.json").stat().st_mode & 0o777 == 0o644
 
 
+def test_a_deleted_file_is_gone_and_one_that_was_not_there_is_no_error(storage):
+    storage.write("v1/a/b.json", content(b"one"), **HEADERS)
+    storage.delete("v1/a/b.json")
+    assert not storage.exists("v1/a/b.json")
+    storage.delete("v1/a/b.json")
+    storage.delete("v1/never/there.json")
+
+
 def test_a_write_that_breaks_leaves_the_old_file_and_no_rest(storage, monkeypatch):
     storage.write("v1/current.json", content(b"old"), **HEADERS)
 
@@ -45,6 +53,6 @@ def test_a_write_that_breaks_leaves_the_old_file_and_no_rest(storage, monkeypatc
 @pytest.mark.parametrize("path", ["../secret", "/etc/passwd", "v1/../../secret", "", "."])
 def test_nothing_outside_the_folder_is_touched(storage, path):
     write = lambda path: storage.write(path, content(b""), **HEADERS)  # noqa: E731
-    for use in (storage.exists, storage.read, storage.open, write):
+    for use in (storage.exists, storage.read, storage.open, storage.delete, write):
         with pytest.raises(ValueError, match="published folder"):
             use(path)
