@@ -52,7 +52,8 @@ void main() {
     DebugGeography place = DebugGeography.debugGeographyOther,
   }) async {
     final content = FakeContent();
-    content.publish(content.stories(8, layers: quizStory()));
+    // More than a large tablet shows at once: an ad only takes a place that the reader has yet to come to.
+    content.publish(content.stories(30, layers: quizStory()));
     await ConsentInformation.instance.reset();
     network = WatchedNetwork(GoogleAds.of(Env.ofThisBuild(), pretendedPlace: place));
     final app = await openApp(tester, content, adNetwork: network);
