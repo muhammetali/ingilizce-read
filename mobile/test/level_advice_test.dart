@@ -111,6 +111,16 @@ void main() {
       expect(await advice(), isNull, reason: 'the harder level is empty');
     });
 
+    test('takes a story as finished when it was listened to, as everything else does', () async {
+      await start('A1');
+      for (final story in a1(1, 3)) {
+        await write([StoryOpened(story), StoryCompleted(story, mode: ReadingMode.reread, seconds: 60)]);
+      }
+      expect(await advice(), isNull, reason: 'a round without translations finishes no story');
+      await read(a1(1, 3));
+      expect(await advice(), ('A1', 'A2', true));
+    });
+
     test('follows the last three stories', () async {
       await start('A1');
       await read(a1(1, 3), words: 1);

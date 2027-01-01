@@ -126,7 +126,7 @@ class _Record {
           finishedSinceRefusal[offered] = 0;
         case WordTapped(:final storyId?, :final word?) when !_done.contains(storyId):
           (_lookedUp[storyId] ??= {}).add(word.lexeme);
-        case StoryCompleted(:final storyId?) when _done.add(storyId):
+        case StoryCompleted(:final storyId?, finishesStory: true) when _done.add(storyId):
           finished.add(storyId);
           finishedSinceRefusal.updateAll((_, count) => count + 1);
         case QuizCompleted(:final storyId?, :final correct, :final total):

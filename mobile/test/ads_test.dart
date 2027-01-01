@@ -13,6 +13,7 @@ import 'package:litline/core/database/database.dart' hide StoryRow;
 import 'package:litline/core/progress/event_log.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/settings/preferences.dart';
+import 'package:litline/features/ads/application/ad_history.dart';
 import 'package:litline/features/ads/application/ad_network.dart';
 import 'package:litline/features/ads/presentation/ad_place.dart';
 import 'package:litline/features/library/presentation/library_screen.dart';
@@ -99,6 +100,20 @@ void main() {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
   }
+
+  test('a story that is gone through once more without its translations is one finished story', () async {
+    final container = appContainer(content);
+    final log = container.read(eventLogProvider);
+    Future<int> finished() async =>
+        (await container.read(adHistoryProvider).watch(isFirstSession: false).first).finished;
+    expect(await finished(), 0);
+    await log.append(const StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 60));
+    await log.append(const StoryCompleted('story-1', mode: ReadingMode.reread, seconds: 40));
+    expect(await finished(), 1);
+    // Another day it is listened to again.
+    await log.append(const StoryCompleted('story-1', mode: ReadingMode.listen, seconds: 60));
+    expect(await finished(), 2);
+  });
 
   group('nothing of the ad network is touched', () {
     Future<void> useApp(WidgetTester tester, ProviderContainer container) async {

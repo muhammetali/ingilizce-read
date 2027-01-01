@@ -3,7 +3,6 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/database/query_provider.dart';
-import 'package:litline/core/database/tables.dart';
 import 'package:litline/core/progress/reader_profile.dart';
 import 'package:litline/features/ads/application/ad_rules.dart';
 
@@ -17,17 +16,17 @@ class AdHistory {
   final AppDatabase _database;
 
   Stream<AdState> watch({required bool isFirstSession}) {
-    final AppDatabase(:events, :lastInterstitial) = _database;
-    final finished = events.id.count();
-    final query = _database.selectOnly(events).join([
+    final AppDatabase(:dailyActivity, :lastInterstitial) = _database;
+    // Counted where the progress is worked out, so that a finished story is the same thing here as everywhere else.
+    final finished = dailyActivity.storiesCompleted.sum();
+    final query = _database.selectOnly(dailyActivity).join([
       leftOuterJoin(lastInterstitial, lastInterstitial.id.equals(1), useColumns: false),
     ])..addColumns([finished, lastInterstitial.shownAt, lastInterstitial.storiesFinished]);
-    query.where(events.type.equalsValue(EventType.storyCompleted));
     return query.watchSingle().map((row) {
       final at = row.readWithConverter(lastInterstitial.shownAt);
       return AdState(
         isFirstSession: isFirstSession,
-        finished: row.read(finished)!,
+        finished: row.read(finished) ?? 0,
         last: at == null ? null : (at: at, finished: row.read(lastInterstitial.storiesFinished)!),
       );
     });

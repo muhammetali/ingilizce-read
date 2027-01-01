@@ -41,7 +41,7 @@ class ProgressProjector {
           storyId!,
           (story) => story.state == StoryState.completed ? story : story.copyWith(lastSentence: Value(sentence)),
         );
-      case StoryCompleted(:final storyId, :final mode):
+      case StoryCompleted(:final storyId, :final finishesStory):
         await _story(
           storyId!,
           (story) => story.copyWith(
@@ -51,8 +51,7 @@ class ProgressProjector {
             completedAt: Value(at),
           ),
         );
-        // The second round without translations belongs to the same story.
-        if (mode == ReadingMode.listen) {
+        if (finishesStory) {
           await _day(row.localDay, (day) => day.copyWith(storiesCompleted: day.storiesCompleted + 1));
         }
       case QuizCompleted(:final storyId, :final correct, :final total):

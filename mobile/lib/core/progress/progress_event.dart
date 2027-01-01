@@ -277,6 +277,10 @@ class StoryCompleted extends ProgressEvent {
   final ReadingMode mode;
   final int seconds;
 
+  /// What "a story is finished" means, for everyone who counts stories: it was listened to its end. Going through it
+  /// once more without its translations belongs to the same story; listening to it again another time is one more.
+  bool get finishesStory => mode == ReadingMode.listen;
+
   @override
   EventType get type => EventType.storyCompleted;
   @override
