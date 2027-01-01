@@ -13,7 +13,7 @@ REPO_ACCESS := ro
 REPO_RUN = $(COMPOSE) run --rm -T --no-deps --build --quiet-build -v "$(CURDIR):/repo:$(REPO_ACCESS)" -w /repo web
 
 .DEFAULT_GOAL := help
-.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens store-pictures store-build store-try showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
+.PHONY: help setup env up down logs database migrate seed-curriculum seed-voices seed-config demo-content backup restore backup-test live-images rehearsal deploy-prod fetch-backup daily-copy daily-copy-off makemigrations admin shell lock lint format gen gen-check contract-check client-check test worker-test browser-test tools-test panel-test watch-test watchman caddy-test check mobile-check mobile-get mobile-format mobile-analyze ads-test store-screens tablet-look store-pictures store-build store-try showcase ios-test preview-test pictures pictures-check screens ssot-check source-check mobile-env mobile-run seed seed-check dart-gen dart-gen-check $(DART_PACKAGES:%=test-%)
 
 help: ## List the commands
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -205,6 +205,14 @@ store-screens: mobile-get ## Take the pictures of the app for the shops, with th
 	rm -rf mobile/build/store/$(DEVICE)
 	tools/look.sh $(or $(DEVICE),$(error Give the phone or simulator: make store-screens DEVICE=<id>)) store_test.dart build/store/$(DEVICE) \
 		--dart-define-from-file=env/prod.json
+
+# Apple's own command turns the simulator; the app cannot turn a tablet by itself.
+tablet-look: mobile-get ## See the app on a tablet simulator, on its side and upright, with the published stories: make tablet-look DEVICE=<id>
+	@test -n "$(DEVICE)" || { echo "Give the simulator: make tablet-look DEVICE=<id>"; exit 1; }
+	for way in landscapeLeft portrait; do \
+		xcrun devicectl device orientation set --device $(DEVICE) $$way && rm -rf mobile/build/tablet/$$way && \
+		tools/look.sh $(DEVICE) store_test.dart build/tablet/$$way --dart-define-from-file=env/prod.json || exit 1; \
+	done
 
 store-pictures: ## Put the pictures for the shops together: make store-pictures DEVICE=<id of store-screens> SHAPE=play|iphone|ipad
 	$(COMPOSE) build -q browser
