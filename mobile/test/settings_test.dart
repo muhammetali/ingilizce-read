@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +56,20 @@ void main() {
     return container;
   }
 
+  /// The settings of a phone whose database has lost [table] before the app started.
+  Future<void> openSettingsWithout(WidgetTester tester, String table) async {
+    final container = appContainer(content..publish(content.stories(2)), files: files);
+    await welcome(container);
+    await prepare(container);
+    await container.read(databaseProvider).customStatement('DROP TABLE $table');
+    await tester.pumpWidget(appIn(container));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: tabs, matching: find.text('İlerleme')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+  }
+
   SettingTile row(WidgetTester tester, String title) =>
       tester.widget<SettingTile>(find.ancestor(of: find.text(title), matching: find.byType(SettingTile)));
 
@@ -93,6 +108,33 @@ void main() {
       await tester.tap(find.byType(SelectBox).last);
       await tester.pumpAndSettle();
       expect(row(tester, 'Seviye').value, container.read(readerProfileProvider).level);
+    });
+
+    testWidgets('say why there is no level to choose when the levels cannot be read', (tester) async {
+      await openSettingsWithout(tester, 'levels');
+      await tester.tap(find.text('Seviye'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SelectBox), findsNothing);
+      expect(find.text('Uygulamayı kapatıp yeniden aç.'), findsOneWidget);
+    });
+
+    testWidgets('say why there is no level to choose on a phone without a catalog, and ask again', (tester) async {
+      content.broken = DioExceptionType.connectionError;
+      await openApp(tester, content, files: files);
+      await tester.tap(find.descendant(of: tabs, matching: find.text('İlerleme')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seviye'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      expect(find.descendant(of: sheet, matching: find.text('Hikâyeler yüklenemedi')), findsOneWidget);
+      content
+        ..broken = null
+        ..publish(content.stories(2));
+      await tester.tap(find.descendant(of: sheet, matching: find.text('Yeniden dene')));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: sheet, matching: find.byType(SelectBox)), findsWidgets);
     });
 
     testWidgets('change the daily goal', (tester) async {
@@ -257,6 +299,16 @@ void main() {
       expect(find.text('Hepsini sil'), findsNothing);
     });
 
+    testWidgets('that cannot be counted are not said to be none', (tester) async {
+      await openSettingsWithout(tester, 'downloads');
+      expect(row(tester, 'İndirilenler').value, isNull);
+      await tester.tap(find.text('İndirilenler'));
+      await tester.pumpAndSettle();
+      expect(find.text('İndirilmiş hikâye yok.'), findsNothing);
+      expect(find.text('Hepsini sil'), findsNothing);
+      expect(find.text('İndirilenler okunamadı. Uygulamayı kapatıp yeniden aç.'), findsOneWidget);
+    });
+
     test('are counted in whole megabytes, and none is none', () {
       final texts = AppLocalizationsTr();
       expect(downloadsSize(texts, const []), '0 MB');
@@ -380,6 +432,18 @@ void main() {
       await tester.tap(find.text('İndirilenler'));
       await tester.pumpAndSettle();
       await expectGoodScreen(tester, container, 'settings_downloads');
+    });
+
+    testOnPhones('the sheet of the levels on a phone without a catalog', (tester) async {
+      content.broken = DioExceptionType.connectionError;
+      final container = await openApp(tester, content, files: files);
+      await tester.tap(find.descendant(of: tabs, matching: find.text('İlerleme')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seviye'));
+      await tester.pumpAndSettle();
+      await expectGoodScreen(tester, container, 'settings_level_missing');
     });
 
     testOnPhones('the reminder', (tester) async {

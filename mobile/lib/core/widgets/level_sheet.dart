@@ -4,6 +4,7 @@ import 'package:litline/core/content/levels.dart';
 import 'package:litline/core/database/database.dart';
 import 'package:litline/core/progress/progress_event.dart';
 import 'package:litline/core/progress/reader_profile.dart';
+import 'package:litline/core/widgets/catalog_missing.dart';
 import 'package:litline/core/widgets/write_down.dart';
 import 'package:litline/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,18 +34,27 @@ class _LevelSheet extends ConsumerWidget {
             style: AppText.sectionTitle.copyWith(color: colors.ink),
           ),
         ),
-        for (final level in ref.watch(levelsProvider).value ?? const <LevelRow>[])
-          Padding(
-            padding: const EdgeInsets.only(top: Space.x3),
-            child: SelectBox(
-              selected: level.code == current,
-              onPressed: () => Navigator.pop(context, level.code),
-              child: LevelText(
-                level,
-                below: Text(level.description, style: AppText.bodySmall.copyWith(color: colors.pencil)),
+        ...switch (ref.watch(levelsProvider)) {
+          AsyncValue(value: final levels?) => [
+            for (final level in levels)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.x3),
+                child: SelectBox(
+                  selected: level.code == current,
+                  onPressed: () => Navigator.pop(context, level.code),
+                  child: LevelText(
+                    level,
+                    below: Text(level.description, style: AppText.bodySmall.copyWith(color: colors.pencil)),
+                  ),
+                ),
               ),
-            ),
-          ),
+          ],
+          // Nothing to choose from: the sheet says why, as the welcome does.
+          AsyncError() => const [SizedBox(height: Space.x3), CatalogMissing(unreadable: true, inSheet: true)],
+          AsyncData() => const [SizedBox(height: Space.x3), CatalogMissing(inSheet: true)],
+          // The phone answers before the eye would see a sign of waiting.
+          _ => const [],
+        },
       ],
     );
   }

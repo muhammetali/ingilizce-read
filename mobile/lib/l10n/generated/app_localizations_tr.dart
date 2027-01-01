@@ -601,6 +601,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloads_none => 'İndirilmiş hikâye yok.';
 
   @override
+  String get downloads_unreadable => 'İndirilenler okunamadı. Uygulamayı kapatıp yeniden aç.';
+
+  @override
   String get downloads_remove => 'Hepsini sil';
 
   @override

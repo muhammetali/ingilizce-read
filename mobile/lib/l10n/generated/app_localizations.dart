@@ -1084,6 +1084,12 @@ abstract class AppLocalizations {
   /// **'İndirilmiş hikâye yok.'**
   String get downloads_none;
 
+  /// In the sheet of the stories on the phone, when the database of the phone could not be read
+  ///
+  /// In tr, this message translates to:
+  /// **'İndirilenler okunamadı. Uygulamayı kapatıp yeniden aç.'**
+  String get downloads_unreadable;
+
   /// Throws the stories on the phone away
   ///
   /// In tr, this message translates to:

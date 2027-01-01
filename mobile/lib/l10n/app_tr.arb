@@ -332,6 +332,8 @@
   "@downloads_summary": {"description": "How many stories are on the phone and what they take, such as: 12 hikâye, 38 MB", "placeholders": {"stories": {"type": "int"}, "size": {"type": "String"}}},
   "downloads_none": "İndirilmiş hikâye yok.",
   "@downloads_none": {"description": "There is no story on the phone"},
+  "downloads_unreadable": "İndirilenler okunamadı. Uygulamayı kapatıp yeniden aç.",
+  "@downloads_unreadable": {"description": "In the sheet of the stories on the phone, when the database of the phone could not be read"},
   "downloads_remove": "Hepsini sil",
   "@downloads_remove": {"description": "Throws the stories on the phone away"},
   "downloads_remove_title": "İndirilen hikâyeler silinsin mi?",

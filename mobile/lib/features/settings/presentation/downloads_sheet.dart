@@ -37,7 +37,7 @@ class _Downloads extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = AppLocalizations.of(context);
     final colors = AppColors.of(context);
-    final stories = ref.watch(storiesOnPhoneProvider).value ?? const {};
+    final stories = ref.watch(storiesOnPhoneProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,20 +46,28 @@ class _Downloads extends ConsumerWidget {
           child: Text(texts.downloads_title, style: AppText.sectionTitle.copyWith(color: colors.ink)),
         ),
         const SizedBox(height: Space.x2),
-        Text(
-          stories.isEmpty
-              ? texts.downloads_none
-              : texts.downloads_summary(stories.length, downloadsSize(texts, stories.values)),
-          style: AppText.body.copyWith(color: colors.pencil),
-        ),
-        if (stories.isNotEmpty) ...[
-          const SizedBox(height: Space.x3),
-          SheetAction(
-            icon: Icons.delete_outline_rounded,
-            label: texts.downloads_remove,
-            onPressed: () => Navigator.pop(context, true),
-          ),
-        ],
+        ...switch (stories) {
+          AsyncValue(value: final stories?) => [
+            Text(
+              stories.isEmpty
+                  ? texts.downloads_none
+                  : texts.downloads_summary(stories.length, downloadsSize(texts, stories.values)),
+              style: AppText.body.copyWith(color: colors.pencil),
+            ),
+            if (stories.isNotEmpty) ...[
+              const SizedBox(height: Space.x3),
+              SheetAction(
+                icon: Icons.delete_outline_rounded,
+                label: texts.downloads_remove,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ],
+          ],
+          // Not known is not none.
+          AsyncError() => [Text(texts.downloads_unreadable, style: AppText.body.copyWith(color: colors.pencil))],
+          // The phone answers before the eye would see a sign of waiting.
+          _ => const [],
+        },
       ],
     );
   }
