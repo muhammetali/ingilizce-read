@@ -21,6 +21,7 @@ class SentenceText extends StatefulWidget {
     this.onTokenTap,
     this.onBlankTap,
     this.onLongPress,
+    this.wordLabel,
   });
 
   final ReaderSentence sentence;
@@ -38,6 +39,10 @@ class SentenceText extends StatefulWidget {
   final void Function(int token, Rect globalRect)? onTokenTap;
   final VoidCallback? onBlankTap;
   final VoidCallback? onLongPress;
+
+  /// When given, a screen reader finds every word as a thing of its own, where it is written, with this to say about
+  /// it; a tap there is a tap on the word. A whole story is not read that way, one sentence in its sheet is.
+  final AttributedString Function(int token)? wordLabel;
 
   @override
   State<SentenceText> createState() => SentenceTextState();
@@ -142,6 +147,14 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
     return null;
   }
 
+  /// A tap on a word by a screen reader, which has no finger on it.
+  void _onWordTap(int token) {
+    final paragraph = _paragraph;
+    final boxes = boxesOf(token);
+    if (paragraph == null || boxes.isEmpty) return;
+    widget.onTokenTap?.call(token, MatrixUtils.transformRect(paragraph.getTransformTo(null), boxes.first));
+  }
+
   void _onTapUp(TapUpDetails details) {
     final word = _wordAt(details.globalPosition);
     if (word == null) {
@@ -196,33 +209,85 @@ class SentenceTextState extends State<SentenceText> with SingleTickerProviderSta
     final locale = LearnedLanguage.of(context);
     final canBeTapped = widget.onTokenTap != null || widget.onBlankTap != null;
     final style = widget.style;
+    final marked = _marked(locale, style);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // Where nothing follows, a screen reader must not offer it either.
       onTapUp: canBeTapped ? _onTapUp : null,
       onLongPress: widget.onLongPress,
       child: RepaintBoundary(
-        child: _Marked(
-          state: this,
-          repaint: Listenable.merge([_motion, widget.selection]),
-          // Where the letters have that colour anyway, they are not painted a second time.
-          lettersOnMark: style.color == widget.onMarkerColor
-              ? null
-              : TextSpan(
-                  text: widget.sentence.text,
-                  style: style.copyWith(color: widget.onMarkerColor),
-                  locale: locale,
+        child: switch (widget.wordLabel) {
+          null => marked,
+          final wordLabel => Stack(
+            children: [
+              marked,
+              // Nothing to see and nothing to hit: a finger still meets the text. A word in a sentence is a link in a
+              // text, as small as the word, and it opens something.
+              Positioned.fill(
+                child: CustomMultiChildLayout(
+                  delegate: _WordPlaces(this),
+                  children: [
+                    for (final token in widget.sentence.tokens)
+                      LayoutId(
+                        id: token.index,
+                        child: Semantics(
+                          container: true,
+                          link: true,
+                          attributedLabel: wordLabel(token.index),
+                          onTap: () => _onWordTap(token.index),
+                        ),
+                      ),
+                  ],
                 ),
-          child: RichText(
-            key: _paragraphKey,
-            textScaler: TextScaler.noScaling,
-            text: TextSpan(text: widget.sentence.text, style: style, locale: locale),
-            locale: locale,
+              ),
+            ],
           ),
-        ),
+        },
       ),
     );
   }
+
+  Widget _marked(Locale? locale, TextStyle style) => _Marked(
+    state: this,
+    repaint: Listenable.merge([_motion, widget.selection]),
+    // Where the letters have that colour anyway, they are not painted a second time.
+    lettersOnMark: style.color == widget.onMarkerColor
+        ? null
+        : TextSpan(
+            text: widget.sentence.text,
+            style: style.copyWith(color: widget.onMarkerColor),
+            locale: locale,
+          ),
+    child: RichText(
+      key: _paragraphKey,
+      textScaler: TextScaler.noScaling,
+      text: TextSpan(text: widget.sentence.text, style: style, locale: locale),
+      locale: locale,
+    ),
+  );
+}
+
+/// Puts what a screen reader is told about each word where the word is written. The boxes are those that a finger is
+/// measured against: the sentence is laid out once, before this is.
+class _WordPlaces extends MultiChildLayoutDelegate {
+  _WordPlaces(this._state);
+
+  final SentenceTextState _state;
+
+  @override
+  void performLayout(Size size) {
+    for (final token in _state.widget.sentence.tokens) {
+      if (!hasChild(token.index)) continue;
+      // A word that is broken at the end of a line is one thing to say.
+      final boxes = _state.boxesOf(token.index);
+      final place = boxes.isEmpty ? Rect.zero : boxes.reduce((all, box) => all.expandToInclude(box));
+      layoutChild(token.index, BoxConstraints.tight(place.size));
+      positionChild(token.index, place.topLeft);
+    }
+  }
+
+  @override
+  bool shouldRelayout(_WordPlaces oldDelegate) => true;
 }
 
 /// The strokes of the highlighter in a sentence.

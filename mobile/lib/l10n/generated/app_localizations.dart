@@ -544,6 +544,18 @@ abstract class AppLocalizations {
   /// **'Cümleyi aç'**
   String get reader_open_sentence;
 
+  /// What a tap on a sentence does while translations wait for a tap, said by a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviriyi göster'**
+  String get reader_show_translation;
+
+  /// What a tap on a sentence does when its translation is open, said by a screen reader
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviriyi gizle'**
+  String get reader_hide_translation;
+
   /// Button beside the meaning of a word
   ///
   /// In tr, this message translates to:

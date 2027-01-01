@@ -38,6 +38,9 @@ class SentenceSheet extends StatelessWidget {
       onWordTapped: onWordTapped,
       builder: (context, words) => GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // A screen reader would take the whole sheet for one button, named after the translation, and say it before
+        // the sentence. A tap on the sentence closes the bubble for it.
+        excludeFromSemantics: true,
         onTap: words.close,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,6 +54,15 @@ class SentenceSheet extends StatelessWidget {
               selection: words.selection,
               onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),
               onBlankTap: words.close,
+              // Here a screen reader goes through the words: this is where their meanings are reached.
+              wordLabel: (token) {
+                final ReaderToken(:start, :end, :gloss) = sentence.tokens[token];
+                return learnedLabel(
+                  context,
+                  sentence.text.substring(start, end),
+                  around: gloss == null ? null : (word) => '$word: $gloss',
+                );
+              },
             ),
             if (sentence.translation != null)
               Padding(

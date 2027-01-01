@@ -267,6 +267,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get reader_open_sentence => 'Cümleyi aç';
 
   @override
+  String get reader_show_translation => 'Çeviriyi göster';
+
+  @override
+  String get reader_hide_translation => 'Çeviriyi gizle';
+
+  @override
   String get reader_speak_word => 'Kelimeyi dinle';
 
   @override

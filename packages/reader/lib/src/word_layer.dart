@@ -119,6 +119,7 @@ class WordLayerState extends State<WordLayer> {
     final token = sentence.tokens[ref.token];
     final chunk = sentence.chunkOf(ref.token);
     return WordBubble(
+      word: sentence.text.substring(token.start, token.end),
       gloss: token.gloss,
       chunk: switch (chunk) {
         null => null,

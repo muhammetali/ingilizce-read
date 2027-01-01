@@ -10,10 +10,15 @@ class WordBubble extends StatelessWidget {
     required this.dictionaryLine,
     required this.speakLabel,
     required this.onSpeak,
+    this.word,
     this.chunk,
     this.note,
     this.silentNote,
   });
+
+  /// The word as it is written in the sentence. A screen reader says it before the meaning when the bubble opens: it
+  /// cannot see which word is marked.
+  final String? word;
 
   /// Null for a word that needs none, such as a name.
   final String? gloss;
@@ -37,6 +42,10 @@ class WordBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final said = switch (word) {
+      null => null,
+      final word => learnedLabel(context, word, around: gloss == null ? null : (word) => '$word: $gloss'),
+    };
     return Container(
       constraints: const BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsetsDirectional.fromSTEB(Space.x4, Space.x3, Space.x2, Space.x2),
@@ -47,10 +56,16 @@ class WordBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final line in [
-              if (gloss case final gloss?)
-                Text(gloss, style: AppText.gloss.copyWith(color: colors.pen))
-              else
-                LearnedText(lemma, style: AppText.gloss.copyWith(color: colors.pen)),
+              // Said by itself when the bubble opens, and again when it moves to another word.
+              Semantics(
+                liveRegion: true,
+                attributedLabel: said,
+                excludeSemantics: said != null,
+                child: switch (gloss) {
+                  final gloss? => Text(gloss, style: AppText.gloss.copyWith(color: colors.pen)),
+                  null => LearnedText(lemma, style: AppText.gloss.copyWith(color: colors.pen)),
+                },
+              ),
               if (chunk case (:final text, :final gloss))
                 LearnedText(
                   text,

@@ -208,17 +208,30 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
     if (_controller.phase == ReaderPhase.waitingForTap) unawaited(_controller.play());
   }
 
-  void _onSentenceBlankTap(int index) {
+  void _onSentenceBlankTap(ReaderSentence sentence) {
     if (_closeBubble()) return;
     if (widget.translationMode == TranslationMode.onTap) {
-      setState(() {
-        if (!_revealed.remove(index)) {
-          _revealed.add(index);
-          if (_reported.add(index)) widget.onTranslationRevealed?.call(index);
-        }
-      });
+      _toggleTranslation(sentence);
     } else {
       _onPageTap();
+    }
+  }
+
+  /// Opens or closes the translation of one sentence, for a reader who wants translations on a tap.
+  void _toggleTranslation(ReaderSentence sentence) {
+    final index = sentence.index;
+    final opens = !_revealed.contains(index);
+    setState(() {
+      if (!opens) {
+        _revealed.remove(index);
+        return;
+      }
+      _revealed.add(index);
+      if (_reported.add(index)) widget.onTranslationRevealed?.call(index);
+    });
+    // Whoever cannot see it appear hears it. It is in the language of the interface, so a plain announcement will do.
+    if (sentence.translation case final translation? when opens) {
+      unawaited(SemanticsService.sendAnnouncement(View.of(context), translation, Directionality.of(context)));
     }
   }
 
@@ -486,6 +499,10 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
           TranslationMode.onTap => _revealed.contains(sentence.index),
           TranslationMode.hidden => false,
         };
+    // A screen reader is offered a tap only where a tap does something, and is told what.
+    final tapTranslates = translation != null && widget.translationMode == TranslationMode.onTap;
+    // One thing to read for each sentence: its words are reached in its sheet, which is why the sheet is also among the
+    // named actions. Not every screen reader offers a long press as one.
     // Half of the space between two sentences belongs to each of them, so that a single line can be hit as well.
     return Semantics(
       container: true,
@@ -495,11 +512,18 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
         sentence.text,
         around: showsTranslation ? (text) => '$text $translation' : null,
       ),
+      onTap: tapTranslates ? () => _toggleTranslation(sentence) : null,
+      onTapHint: !tapTranslates
+          ? null
+          : showsTranslation
+          ? widget.strings.hideTranslation
+          : widget.strings.showTranslation,
       onLongPress: () => _openSheet(sentence),
       onLongPressHint: widget.strings.openSentence,
+      customSemanticsActions: {CustomSemanticsAction(label: widget.strings.openSentence): () => _openSheet(sentence)},
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _onSentenceBlankTap(sentence.index),
+        onTap: () => _onSentenceBlankTap(sentence),
         onLongPress: () => _openSheet(sentence),
         child: Container(
           constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
@@ -528,7 +552,7 @@ class _ReaderViewState extends State<ReaderView> with SingleTickerProviderStateM
                     activeToken: _controller.activeToken,
                     selection: words.selection,
                     onTokenTap: (token, rect) => words.show(TokenRef(sentence.index, token), rect),
-                    onBlankTap: () => _onSentenceBlankTap(sentence.index),
+                    onBlankTap: () => _onSentenceBlankTap(sentence),
                     onLongPress: () => _openSheet(sentence),
                   ),
                 ),

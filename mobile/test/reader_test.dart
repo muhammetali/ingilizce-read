@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:litline/app/paths.dart';
@@ -414,6 +416,33 @@ void main() {
       await tester.tapAt(wordAt(tester, 1, 4, last: true));
       await tester.pumpAndSettle();
       expect((await written(container, EventType.wordTapped)).single['lexeme'], 'bus|NOUN');
+    });
+
+    testWidgets('is not needed: a screen reader is told what a sentence does, and reaches its words in its sheet', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final container = await openStory(tester);
+      await container.read(preferencesStoreProvider).choose(Choice.translation, TranslationMode.onTap);
+      await tester.pumpAndSettle();
+      const openSentence = CustomSemanticsAction(label: 'Cümleyi aç');
+      final sentence = find.semantics.byLabel('Deniz gets on the bus.');
+      expect(
+        sentence.evaluate().single,
+        isSemantics(onTapHint: 'Çeviriyi göster', onLongPressHint: 'Cümleyi aç', customActions: [openSentence]),
+      );
+      tester.semantics.customAction(sentence, openSentence);
+      await tester.pumpAndSettle();
+      final word = find.semantics.byLabel('gets: biner');
+      expect(partsInOtherLanguages(word.evaluate().single.attributedLabel), [('en', 'gets')]);
+      tester.semantics.tap(word);
+      await tester.pumpAndSettle();
+      expect(find.byType(WordBubble), findsOneWidget);
+      expect((await written(container, EventType.wordTapped)).single['lexeme'], 'get|VERB');
+      // The bubble says its word and the meaning by itself.
+      final said = tester.semantics.find(find.descendant(of: find.byType(WordBubble), matching: find.text('biner')));
+      expect(said, isSemantics(label: 'gets: biner', isLiveRegion: true));
+      semantics.dispose();
     });
 
     testWidgets('beside the words shows the translation when that waits for it', (tester) async {

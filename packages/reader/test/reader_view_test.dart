@@ -33,6 +33,8 @@ const strings = ReaderStrings(
   soundRefusedTitle: 'Ses şu an çalınamıyor',
   soundRefusedBody: 'Arama bitince yeniden dene.',
   wordSilent: 'Kelimenin sesi çalınamadı.',
+  showTranslation: 'Çeviriyi göster',
+  hideTranslation: 'Çeviriyi gizle',
   progress: _progress,
   dictionaryLine: _dictionaryLine,
 );
@@ -260,7 +262,13 @@ void main() {
     await pumpReader(tester, translation: TranslationMode.hidden);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    expect(tester.getSemantics(find.bySemanticsLabel('Dogs run.')), isSemantics(onLongPressHint: 'Cümleyi aç'));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Dogs run.')),
+      isSemantics(
+        onLongPressHint: 'Cümleyi aç',
+        customActions: [const CustomSemanticsAction(label: 'Cümleyi aç')],
+      ),
+    );
     // Between two sentences there is no gap that belongs to neither.
     final sentences = [
       for (final text in ['Birds sing.', 'Dogs run.']) tester.getSemantics(find.bySemanticsLabel(text)),
@@ -270,6 +278,155 @@ void main() {
     ];
     expect(first.bottom, second.top);
     semantics.dispose();
+  });
+
+  group('with a screen reader', () {
+    const openSentence = CustomSemanticsAction(label: 'Cümleyi aç');
+
+    testWidgets('a sentence says what a tap does while the translations wait for one, and the tap does it', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpReader(tester, translation: TranslationMode.onTap);
+      final hidden = find.semantics.byLabel('Dogs run.');
+      expect(
+        hidden.evaluate().single,
+        isSemantics(
+          hasTapAction: true,
+          onTapHint: 'Çeviriyi göster',
+          onLongPressHint: 'Cümleyi aç',
+          customActions: [openSentence],
+        ),
+      );
+      tester.semantics.tap(hidden);
+      await tester.pumpAndSettle();
+      expect(find.text('çeviri 1'), findsOneWidget);
+      expect(revealed, [1]);
+      expect(
+        tester.takeAnnouncements(),
+        contains(isAccessibilityAnnouncement('çeviri 1')),
+        reason: 'what was asked for is said, not only shown',
+      );
+      final shown = find.semantics.byLabel('Dogs run. çeviri 1');
+      expect(
+        shown.evaluate().single,
+        isSemantics(
+          hasTapAction: true,
+          onTapHint: 'Çeviriyi gizle',
+          onLongPressHint: 'Cümleyi aç',
+          customActions: [openSentence],
+        ),
+      );
+      tester.semantics.tap(shown);
+      await tester.pumpAndSettle();
+      expect(find.text('çeviri 1'), findsNothing);
+      expect(tester.takeAnnouncements(), isEmpty);
+      semantics.dispose();
+    });
+
+    testWidgets('a sentence offers no tap where a tap does nothing', (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final (mode, label) in [
+        (TranslationMode.shown, 'Dogs run. çeviri 1'),
+        (TranslationMode.hidden, 'Dogs run.'),
+      ]) {
+        await pumpReader(tester, translation: mode);
+        expect(find.semantics.byLabel(label).evaluate().single, isSemantics(hasTapAction: false), reason: '$mode');
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('the sheet of a sentence is among the actions of the sentence, not only behind a long press', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpReader(tester, translation: TranslationMode.hidden);
+      final sentence = find.semantics.byLabel('Dogs run.');
+      expect(
+        sentence.evaluate().single,
+        isSemantics(hasLongPressAction: true, onLongPressHint: 'Cümleyi aç', customActions: [openSentence]),
+      );
+      tester.semantics.customAction(sentence, openSentence);
+      await tester.pumpAndSettle();
+      expect(find.byType(SentenceSheet), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('the story is one thing to read for each sentence, not for each word', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpReader(tester, translation: TranslationMode.hidden);
+      final said = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal(
+          startNode: find.semantics.byLabel('Birds sing.'),
+          endNode: find.semantics.byLabel('Cats sleep.'),
+        ))
+          node.label,
+      ];
+      expect(said, ['Birds sing.', 'Dogs run.', 'Cats sleep.']);
+      semantics.dispose();
+    });
+
+    testWidgets('in the sheet of a sentence every word is reached with its meaning, each in its language', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpReader(tester, translation: TranslationMode.hidden);
+      await tester.longPressAt(charCentre(tester, 'Dogs run.', 1));
+      await tester.pumpAndSettle();
+      final first = find.semantics.byLabel('Dogs: anlam Dogs');
+      final second = find.semantics.byLabel('run: anlam run');
+      // First the sentence, then its words in their order, then what the sheet says below them.
+      final said = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal(
+          startNode: find.semantics.byLabel('Dogs run.').last,
+          endNode: find.semantics.byLabel('çeviri 1'),
+        ))
+          node.label,
+      ];
+      expect(said, ['Dogs run.', 'Dogs: anlam Dogs', 'run: anlam run', 'çeviri 1']);
+      for (final (word, text) in [(first, 'Dogs'), (second, 'run')]) {
+        final node = word.evaluate().single;
+        expect(partsInOtherLanguages(node.attributedLabel), [('en', text)], reason: 'the meaning is not English');
+        // A word in a sentence is a link in a text: it is as small as the word.
+        expect(node, isSemantics(isLink: true, hasTapAction: true));
+      }
+      // Each word lies where it is written.
+      final [dogs, run] = [
+        for (final word in [first, second])
+          MatrixUtils.transformRect(
+            word.evaluate().single.transform ?? Matrix4.identity(),
+            word.evaluate().single.rect,
+          ),
+      ];
+      expect(dogs.right, lessThanOrEqualTo(run.left));
+      expect(dogs.overlaps(run), isFalse);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      tester.semantics.tap(second);
+      await tester.pumpAndSettle();
+      expect(find.byType(WordBubble), findsOneWidget);
+      expect(find.text('anlam run'), findsOneWidget);
+      expect(tapped, [const TokenRef(1, 1)]);
+      semantics.dispose();
+    });
+
+    testWidgets('a bubble that opens says its word and the meaning by itself, each in its language', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpReader(tester);
+      await tester.tapAt(charCentre(tester, 'Dogs run.', 1));
+      await tester.pumpAndSettle();
+      final said = tester.semantics.find(find.text('anlam Dogs'));
+      expect(said, isSemantics(label: 'Dogs: anlam Dogs', isLiveRegion: true));
+      expect(partsInOtherLanguages(said.attributedLabel), [('en', 'Dogs')]);
+      // Another word is another thing to say.
+      await tester.tapAt(charCentre(tester, 'Dogs run.', 6));
+      await tester.pumpAndSettle();
+      expect(tester.semantics.find(find.text('anlam run')), isSemantics(label: 'run: anlam run', isLiveRegion: true));
+      // The way to hear the word is a thing of its own.
+      expect(tester.getSemantics(find.byTooltip('Kelimeyi dinle')), isSemantics(hasTapAction: true, isButton: true));
+      semantics.dispose();
+    });
   });
 
   testWidgets('a long press opens the sentence sheet', (tester) async {
