@@ -21,6 +21,19 @@ def test_every_image_of_ours_runs_the_python_that_the_backend_asks_for():
     }
 
 
+def test_every_place_runs_the_same_database_and_the_same_web_server():
+    """The Caddy whose rules `make caddy-test` holds is the one that serves; the Postgres of the tests, the live one."""
+    places = ("Makefile", "docker-compose.yml", "docker-compose.prod.yml", "infra/docker/caddy.Dockerfile")
+    found: dict[str, set[str]] = {"postgres": set(), "caddy": set()}
+    for place in (*places, "tools/rehearsal.sh"):
+        # Not the port of the database in its address: `@postgres:5432`.
+        for image, tag in re.findall(r"(?<!@)\b(postgres|caddy):(\d[\w.-]*)", (ROOT / place).read_text()):
+            found[image].add(f"{place}: {tag}")
+    for image, uses in found.items():
+        assert len(uses) >= 3, image
+        assert len({use.split(": ")[1] for use in uses}) == 1, sorted(uses)
+
+
 def test_the_makefile_calls_nothing_a_command_that_it_does_not_have():
     text = (ROOT / "Makefile").read_text()
     named = re.search(r"^\.PHONY:(.*)$", text, re.MULTILINE)[1].split()
